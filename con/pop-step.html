@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><span class="dim mono">12 / 13</span><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><span class="dim mono">12 / 13</span><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>12</b>　POP　·　引用 6 篇笔记</div><h1>POP 一步的流程</h1></div>
 <article>
@@ -432,6 +442,7 @@ if (!reduce && 'IntersectionObserver' in window) {
 <h2 id="source出生阶段">Source：出生阶段</h2>
 <p>用户的一句话概括：“其实就是scatter在撒点”。POP Source 从几何体向粒子系统注入新粒子，在每个子步执行：按规则采样几何 → 生成点 → 初始化属性（速度、寿命、id 等，并打入 stream_* 组）→ 并入 POP Solver（通常接第一个紫色输入）。和 POP Location（只在固定点发射）、POP Replicate（复制已有粒子）区分开。用户在页面上的评论：“一个复合节点，可以拆开看看”。</p>
 <p>关键参数：Emission Type 有 All Points / All Geometry / Points / Scatter onto Surfaces 四种，All Points 是所有原点同步发射；Scatter onto Surfaces 内部调用 Scatter，可以用 Relax Iterations 让散点互相保持间距、分布均匀（用户评论：“也就是scatter集成了泊松disk分布”），适合沙面均匀补粒，Relax Iterations / Scale Radii By / Max Relax Radius 越大越均匀但越慢。Emission Attribute 只在 Scatter 模式生效，控制每个多边形被选中的概率，不是缩放最终粒子数。Geometry Source 可以填 SOP 路径，或 Use DOP Object 只写对象名（常用于移动碰撞体的尾焰）。发射方式分 Impulse（一次性，爆炸、火花）和 Constant（按每秒发射率连续喷射）；打开 Probabilistic Emission 让出生时刻在子步内随机分布，避免固定位置结块。Max Sim Points / Max Points per Frame 设上限防失控。高速移动的发射体用 Jitter Birth Time + Interpolate Source（正负 Birth Time 与 Forward / Backwards Source 组合）做帧内插值，解决拉丝。Life Expectancy 直接写秒数，Life Variance 是绝对秒数的偏差，不是百分比。Remove Overlapping 用新粒子的 pscale 检测是否和已有粒子重叠，沙体持续补粒时避免”爆粒”。属性方面，Inherit Attributes 默认继承 v、N、pscale 等，SOP 侧准备好的自定义属性（如 Cd、p@guid（待查））也能随发射继承；没有输入 v 时可手动给初速度并用 Variance 加随机；Add ID Attributes 生成唯一的 i@id 和 i@parentid。</p>
+<figure class="ixg box"><span class="tag">原页配图 · POP Source</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/image.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/2-image.png" alt="原页配图 2" loading="lazy"></div></figure>
 <h2 id="drag阻力在积分阶段被消费">Drag：阻力在积分阶段被消费</h2>
 <p>阻尼项表示能量耗散的部分（用户评论：“能量耗散（摩擦、空气阻力）”）。POP Drag 不往 force 里加东西，而是设 airresist 和 targetv，由积分阶段把速度朝 targetv 做衰减，然后 wipe_airresist 清掉。用户在评论里的归纳：“airresist不是一个’力’（force），而是一个速度阻尼系数，控制的是速度向目标速度 (targetv) 的指数式衰减”。</p>
 <p>内部的计算：先算相对速度 v ← v − targetv，按阻力指数 dragexp 缩放，再加回 targetv。airresist 会乘上 invmass（质量倒数）来缩放，用户的评论：“这也是为什么有mass的布尔选项的原因”。三种缩放（tinc 是子步时长）：</p>
@@ -455,6 +466,7 @@ vector4 quat = quaternion(radians(spinspeed), axis);
 <pre class="c"><code>// snippet2：确保 orient 存在，默认单位四元数
 export vector4 @orient = {0, 0, 0, 1};</code></pre>
 <p>snippet1 用给定轴和角度造一个四元数，左乘到原来的 orient 上，每次执行转 spinspeed 度。原页对 VOP 网络的逐节点解释（qrotate1 转出当前方向、twoway1 和 normalize1 比较 localaxis 得到方向、bind2 读 w、length1 + radtodeg1 取 w 的大小转成角度、multiply1 方向乘大小、bind1 写回 w）前后不自洽：既直接改 orient，又输出 w，两者的关系没讲清（待查）。</p>
+<figure class="ixg box"><span class="tag">原页配图 · POP Spin（角速度）</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680359615f7d11dab7755/image.png" alt="原页配图 1" loading="lazy"></div></figure>
 <h2 id="reap按寿命删">Reap：按寿命删</h2>
 <pre class="c"><code>@age += @TimeInc;            // 只有自建 Solver 或关掉自动 Age 时才需要
 if (@age &gt; @life) i@dead = 1;</code></pre>
@@ -462,7 +474,7 @@ if (@age &gt; @life) i@dead = 1;</code></pre>
 <p>你说过：「pop不是pbd法吗，不是也可以约束迭代吗」。POP 是 Particle Operators，不是 Position Based Dynamics。POP Solver 主干是力驱动的显式积分（收集 force / 质量 → 更新 velocity → 更新 position），面板上只有 substeps，没有 constraint iterations；真正 PBD 的只有 POP Grains 和 POP Fluid，约束迭代来自这两个嵌入的子求解器，约束类型写死。纯 POP 没有通用的约束系统，只能用力式的软约束（Attract 约等于软 pin，Interact 约等于软的邻域距离，Curve / Axis Force 约等于软轨道）或者硬钳制（Speed Limit、stopped = 1、wrangle 直接改）。力法的刚度受显式积分稳定上限限制（大致要 k·dt²/m 很小），弹簧调硬就振荡、爆炸，这正是投影法要解决的问题：POP Interact 加大力会振荡飞掉，Vellum 的距离约束刚度再大也只是越来越接近刚性，「能不能无限硬」就是力法和投影法的分界。</p>
 <p>你问「所以这些设置也就是可有可无的东西了」：不是。POP 不负责结构，但在自己的领域不可替代：百万级无结构的粒子很便宜，碰撞即事件的效果只有 POP 顺手，力层跨求解器通用，Steer / Flock 没有替代。分工是：粒子之间没有结构关系用 POP，有结构关系用 Vellum，常在同一个镜头里并用。</p>
 <h2 id="群体行为写意图不写力">群体行为：写意图，不写力</h2>
-<p>POP Steer、Flock、Attract 这组节点换了一个思路：不直接给粒子加力，而是写"想往哪走"（运动意图），多条规则各自给出一个期望方向，按权重仲裁成一个最终方向，再交给积分阶段去转向。群集就是吸引加排斥：远了往群体中心靠，近了互相推开，排斥要找邻居，用 pcopen / pcfind 在 Point Cloud 里查。它们讲的是方向和意图，不是约束或积分，具体做法（鱼群工程）放在特效工程与技巧那边。</p>
+<p>POP Steer、Flock、Attract 这组节点换了一个思路：不直接给粒子加力，而是写"想往哪走"（运动意图），多条规则各自给出一个期望方向，按权重仲裁成一个最终方向，再交给积分阶段去转向。群集就是吸引加排斥：远了往群体中心靠，近了互相推开，排斥要找邻居，用 pcopen / pcfind 在 Point Cloud 里查。它们讲的是方向和意图，不是约束或积分，具体做法（鱼群工程）放在特效工程与技巧那边。POP Attract 打开 Cluster 模式时，按最近的吸引目标或 group 把粒子分成几簇，每簇对着自己的吸引中心收缩，所以能做出多中心聚团、分群这类局部结构；不开时所有粒子朝同一个目标收（原笔记的说法，待查）。</p>
 <blockquote class="src"><p>原笔记（6 篇）：POP Solver 流程、Reap Particle、POP Spin（角速度）、POP Drag阻尼项、POP Source、POP 节点目录</p>
 </blockquote>
 </article>

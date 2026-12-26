@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="render-settings.html" aria-label="上一篇">←</a><span class="dim mono">04 / 12</span><a href="openpbr.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="render-settings.html" aria-label="上一篇">←</a><span class="dim mono">04 / 12</span><a href="openpbr.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>04</b>　材质　·　引用 4 篇笔记</div><h1>材质在算什么：积分与概率</h1></div>
 <article>
@@ -88,15 +88,15 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
         Li      = trace(p, ωi)                   # 沿这个方向流进来多少光
         sum    += fr(ωi, ωo) · Li · (ωi·n) / pdf # 被积函数除以抽到它的概率
     Lo = Le + sum / N                            # 样本平均 ≈ 半球积分</code></pre>
-<p>最后一行就是随机抽样积分（Monte Carlo）的全部：抽 N 个方向，每个样本把”被积函数的值 / 抽到它的概率”加起来再平均，平均值的期望正好等于积分。材质参数只出现在 fr 和 sample 两处：fr 决定每个方向分到多少能量，sample 决定方向按什么概率去抽（补写）。</p>
+<p>最后一行就是随机抽样积分的全部：抽 N 个方向，每个样本把”被积函数的值 / 抽到它的概率”加起来再平均，平均值的期望正好等于积分。材质参数只出现在 fr 和 sample 两处：fr 决定每个方向分到多少能量，sample 决定方向按什么概率去抽（补写）。</p>
 <p>它估的是渲染方程：</p>
 <pre class="txt"><code>Lo(p, ωo) = Le(p, ωo) + ∫Ω fr(p, ωi, ωo) · Li(p, ωi) · (ωi·n) dωi</code></pre>
 <p>你在标准曲面那页写的两句是这页的起点：“标准曲面材质的本质，是在微观几何体上对半球面进行积分求解。”“与其说我们在调材质，不如说我们是在用统计学和数值积分，来近似模拟微观几何体与光子的碰撞概率。”材质里调的参数（Base Color、Roughness、Metallic 等）都在定义这个积分里的 fr（BRDF，双向反射分布函数）；渲染器的工作就是从摄像机发射射线，在曲面交点 p 处对整个半球 Ω 上的入射光 Li 做积分。</p>
 <p>积分里的一项一项，你用一个漏斗的画面记住了它：“选定一个微表面（面积 dA）。朝着光源方向设计一个微小的立体角漏斗（dωi）。计算这个漏斗里流进了多少辐射通量（入射辐射率 Li）。根据微表面的材质属性（BRDF，比如被吸收了多少，微观粗糙度散射了多少），扣除一部分能量。把剩下的辐射通量，沿着指向摄像机的立体角漏斗（dωo）发射出去，这就是最终求解出的出射辐射率 Lo。”积分号就是把所有朝光源的漏斗加起来，(ωi·n) 是斜着进来的漏斗在 dA 上摊薄的那部分。</p>
 <h2 id="fr-里面dfg">fr 里面：D、F、G</h2>
-<p>现代标准曲面材质的核心是微表面理论：把粗糙的表面看成由无数个完美的微小镜面（微面元）组成的纯几何体。所以它是一个微观层面的几何问题。镜面部分的 fr 用微表面镜面反射公式（Cook–Torrance）写：</p>
+<p>现代标准曲面材质的核心是微表面理论：把粗糙的表面看成由无数个完美的微小镜面（微面元）组成的纯几何体。所以它是一个微观层面的几何问题。镜面部分的 fr 用微表面镜面反射公式写：</p>
 <pre class="txt"><code>fr = D · F · G / (4 · (ωo·n) · (ωi·n))</code></pre>
-<p>D 是法线分布函数（NDF），一个纯几何的概率问题：在微观尺度下，有多少比例的微面元法线刚好朝向能把光反射进你眼睛的方向。你调的 Roughness 改变的就是这些微观法线的散布状态。G 是几何遮蔽函数，一个纯几何的遮挡问题：这些微观的小山峰、小坑洼之间怎样互相挡住光线（Shadowing）和视线（Masking），常用的是和分布配套的微表面遮蔽函数（Smith）。(ωi·n) 是入射方向和法线夹角的余弦，算的是几何投影面积（余弦投影定律，原名 Lambert’s Cosine Law）。原页没讲 F：F 是界面反射比（Fresnel），决定照到界面上的光有多少反射、多少进入材料，Metalness、Specular、IOR、Thin Film 这些参数都改在它上面，见 <a href="openpbr.html">OpenPBR 的参数结构</a>（补写）。</p>
+<p>D 是法线分布函数（NDF），一个纯几何的概率问题：在微观尺度下，有多少比例的微面元法线刚好朝向能把光反射进你眼睛的方向。你调的 Roughness 改变的就是这些微观法线的散布状态。G 是几何遮蔽函数，一个纯几何的遮挡问题：这些微观的小山峰、小坑洼之间怎样互相挡住光线（Shadowing）和视线（Masking），常用的是和分布配套的微表面遮蔽函数。(ωi·n) 是入射方向和法线夹角的余弦，算的是几何投影面积（余弦投影定律）。原页没讲 F：F 是界面反射比，决定照到界面上的光有多少反射、多少进入材料，Metalness、Specular、IOR、Thin Film 这些参数都改在它上面，见 <a href="openpbr.html">OpenPBR 的参数结构</a>（补写）。</p>
 <p>这样就能回答你一直有的疑问：“我时常疑惑为什么 Base/Specular/Subsurface/Fuzz 都有一个 Roughness 的调节，实际上这是一个概率相关的参数，调节的是不同基础底层的微表面法线朝向的概率密度分布。”每一层都有自己的微表面，所以每一层都有自己的 D，也就各有一个 Roughness。</p>
 <h2 id="法线分布-d一个公式换参数">法线分布 D：一个公式，换参数</h2>
 <p>法线分布函数描述微平面法线朝向的密度，决定表面在某个法线方向上反射光线的”浓度”，通常记作 D，和粗糙度参数 α 关联。你的话：“各向同性和各向异性都是对 NDF 弹出一个参数，实际上是一种公式的不同参数设定 coefficient，修改的公式的都是 NDF。”</p>
@@ -163,7 +163,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 function rng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function Dggx(c, a) { const a2 = a * a, x = c * c * (a2 - 1) + 1; return a2 / (Math.PI * x * x); }   // 各向同性 GGX，c = n·h
 function Lenv(th) { return 0.25 + 1.6 * Math.exp(-Math.pow((th - 0.42) / 0.12, 2)); }              // 环境光：偏离法线约 24° 处一圈亮带
-function truth(a) {                                    // I = 2π ∫ D·cosθ·L·sinθ dθ，辛普森积分
+function truth(a) {                                    // I = 2π ∫ D·cosθ·L·sinθ dθ，抛物线拼接积分
   const M = 20000, h = (Math.PI / 2) / M; let s = 0;
   for (let i = 0; i <= M; i++) { const th = i * h, f = Dggx(Math.cos(th), a) * Math.cos(th) * Lenv(th) * Math.sin(th); s += f * (i === 0 || i === M ? 1 : (i % 2 ? 4 : 2)); }
   return 2 * Math.PI * s * h / 3;

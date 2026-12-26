@@ -816,9 +816,19 @@ GasLab.pipeStrip = function (box, hl) {
     b.style.display = "inline-flex"; b.style.alignItems = "center"; pipe.appendChild(b);
   });
 };
-</script></head>
+</script><style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
+</head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a><span class="dim mono">17 / 19</span><a href="grid-layout.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a><span class="dim mono">17 / 19</span><a href="grid-layout.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>17</b>　Ocean　·　引用 3 篇笔记</div><h1>引导海面层：Ocean Guiding Volume</h1></div>
 <article>
@@ -993,12 +1003,13 @@ for 每个子步:
 </tbody>
 </table></div>
 <p>SideFX 文档说 Ocean 系列 Tank 多数默认开启 Narrow Band，Narrow Band 的核心目标是”在每步求解时移除深层粒子，显著节省内存”。初始状态已经很轻，窄带对粒子数的二次削减有限；但一旦有飞溅、翻滚浪或碰撞体激起的深柱流，粒子会被带进深处，窄带会自动清理，防止粒子在水下无限积累。sink 只在预设深度以下剪掉粒子，浪花被抛高再落回时，它并不会每次都贴合浪面。</p>
-<p>（原文写”开启 Narrow Band 时 Solver 只把窄带内的 cell 标成液体，其余 cell 当空气来简化泊松方程，网格线性系统显著变小”，这一句可疑：按 Houdini 文档的说法，窄带以下的深处虽然没有粒子，求解时仍按液体处理，否则液面会塌下去。这里先改成”深处仍当液体”，需要再核对（待查）。原文的”网格规模减半以上”“几乎没有副作用”没有出处，删掉。）所以常规的海面镜头里，即便只导入 Ocean Source 的 vel 和粒子，开着 Narrow Band 仍然有意义；只有深层粒子必须保留，或者做守恒实验时才考虑关掉。窄带在一般 FLIP 里的有效域见 <a href="surface.html">自由液面与窄带</a>。</p>
+<p>（原文写”开启 Narrow Band 时 Solver 只把窄带内的 cell 标成液体，其余 cell 当空气来简化有源平衡方程，网格线性系统显著变小”，这一句可疑：按 Houdini 文档的说法，窄带以下的深处虽然没有粒子，求解时仍按液体处理，否则液面会塌下去。这里先改成”深处仍当液体”，需要再核对（待查）。原文的”网格规模减半以上”“几乎没有副作用”没有出处，删掉。）所以常规的海面镜头里，即便只导入 Ocean Source 的 vel 和粒子，开着 Narrow Band 仍然有意义；只有深层粒子必须保留，或者做守恒实验时才考虑关掉。窄带在一般 FLIP 里的有效域见 <a href="surface.html">自由液面与窄带</a>。</p>
 <p>你对这一页的评论：“关键和 sink 场的功能重合了。”分拣时的看法是：两者都在删深层粒子，所以结果重合，但时机和依据不同。sink 是 SOP 侧按固定深度每帧删；窄带是求解器每个子步按离当前液面的距离删。浪花抛高再落回时，只有窄带跟得上。（补写）</p>
+<figure class="ixg box"><span class="tag">原页配图 · Ocean Guiding Volume（maintain输入到dop）</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/21a3d285472680fbbd36d41e7744fc5d/image.png" alt="原页配图 1" loading="lazy"></div></figure>
 <blockquote class="src"><p>原笔记（3 篇）：Ocean Guiding Volume（maintain输入到dop）、narrowband与sink场、输出Surface Field（SDF）</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="ocean-eval.html"><span>← 16</span>海面求值：频谱 → IFFT → 位移</a><a class="n" href="grid-layout.html"><span>18 →</span>同位与交错：值存在格子哪里</a></nav>
+<nav class="pn"><a href="ocean-eval.html"><span>← 16</span>海面求值：频谱 → 逆快速频率分解 → 位移</a><a class="n" href="grid-layout.html"><span>18 →</span>同位与交错：值存在格子哪里</a></nav>
 </main>
 </body>
 </html>

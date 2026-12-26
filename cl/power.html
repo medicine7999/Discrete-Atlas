@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="tiling.html" aria-label="上一篇">←</a><span class="dim mono">12 / 24</span><a href="compression.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="tiling.html" aria-label="上一篇">←</a><span class="dim mono">12 / 24</span><a href="compression.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>12</b>　硬件与底层 · 能耗　·　引用 2 篇笔记</div><h1>晶体管与能耗：电压–频率曲线</h1></div>
 <article>
@@ -325,7 +335,9 @@ setChip('cpu'); setU(0); setF(5.1); draw();
 </tr>
 </tbody>
 </table></div>
-<p>原页里还嵌着一个交互图 vf_power_principle.html，附件在原页里，这里看不到；本页的图按下面的推导重画了同一个意思。</p>
+<figure class="ixf box"><span class="tag">交互图 · 电压-频率曲线</span><div class="ixw" style="--h:760px"><iframe src="../ix/vf-power.html" title="电压-频率曲线" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>一条曲线两个旋钮：降压把整条曲线往下压，锁频把工作点钉在曲线左边。P = P₀ + C·V²·f。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/vf-power.html">单独打开</a></figcaption></figure>
+<p>本页后面的图按下面的推导把同一个意思又画了一遍。</p>
+
 <h2 id="从一次时钟翻转算起">从一次时钟翻转算起</h2>
 <p>按一步一步的顺序写，就是一条流水线：频率 f → 这个频率需要的电压 V(f) → 功耗 P(V, f) → 性能 perf(f)（补写）。</p>
 <p>第一步是功耗。晶体管每翻转一次，就要把一小块电容 C 充到电压 V 再放掉，消耗的能量约为 C·V²。每秒翻转 f 次，动态功耗就是 P_dyn ≈ C·V²·f。另外还有一块不随频率变化的部分 P0：CPU 的 IO die、内存控制器，GPU 的显存控制器、显存本身，还有漏电；漏电会随电压和温度上升，所以 P0 并不完全是常数，但可以先当常数看（原页这一段被你划掉了，这里只留它对 P0 的定义，因为后面的低频段和切点都要用到 P0）。架构图页把同一件事写成”总功耗 ≈ 动态功耗（C·V²·f）＋ 单管漏电 × 晶体管数”，下面讲 CPU 和 GPU 的差别时要用到后一项。对于纯算力型负载，性能约等于频率 f；如果负载被内存带宽或延迟卡住，性能就不再随 f 增长。</p>

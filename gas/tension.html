@@ -818,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="project.html" aria-label="上一篇">←</a><span class="dim mono">12 / 19</span><a href="dissipation.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="project.html" aria-label="上一篇">←</a><span class="dim mono">12 / 19</span><a href="dissipation.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>12</b>　边界与投影　·　引用 1 篇笔记</div><h1>表面张力：把曲率写进投影的右端</h1></div>
 <article>
@@ -1137,7 +1137,7 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 </script>
 </figure>
 <h2 id="它在压力方程里的位置">它在压力方程里的位置</h2>
-<p>自由液面是定值边界（Dirichlet），<code>surfacepressure</code> 把它从 p = 0 变成 p = p_surface。p_surface 是已知量，所以只进右端项 b，不改矩阵 A。A 由哪些格子是液体、哪些是空气以及体积分数权重（见 <a href="weights.html">权重进投影矩阵</a>）决定。也不是所有流体格的 b 都变，只有贴着液面的流体格才变。以二维五点差分为例，若右邻居 p(i+1,j) 是空气格，它取值 p_surface，把它移到等号右边：</p>
+<p>自由液面是定值边界，<code>surfacepressure</code> 把它从 p = 0 变成 p = p_surface。p_surface 是已知量，所以只进右端项 b，不改矩阵 A。A 由哪些格子是液体、哪些是空气以及体积分数权重（见 <a href="weights.html">权重进投影矩阵</a>）决定。也不是所有流体格的 b 都变，只有贴着液面的流体格才变。以二维五点差分为例，若右邻居 p(i+1,j) 是空气格，它取值 p_surface，把它移到等号右边：</p>
 <pre class="txt"><code>( p(i−1,j) + p(i,j+1) + p(i,j−1) − 4·p(i,j) ) / h²  =  (ρ/Δt)·div(i,j) − p_surface / h²</code></pre>
 <p>三维是七点差分，分母不变，中心系数是 6，道理一样（补写）。Variational 版还带体积分数权重。这里是标准离散推导，Houdini 的求解代码看不到。完整的投影怎么拼成 A 和 b，见 <a href="project.html">压力投影</a>。</p>
 <p>把这件事从几何一路落到求解器，是五层对应：</p>
@@ -1159,7 +1159,7 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 </tr>
 <tr class="odd">
 <td>离散算子</td>
-<td>散度 / 梯度 / 拉普拉斯 ∇²（由散度求压力的方程）</td>
+<td>散度 / 梯度 / 邻域不平衡算子 ∇²（由散度求压力的方程）</td>
 </tr>
 <tr class="even">
 <td>线性代数</td>
@@ -1180,14 +1180,14 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 @surfacepressure = 500 * @P.x;   // 只有空间变化才产生速度修正</code></pre>
 <p>（这段 wrangle 是按上面实测的写法补成代码块，补写。）</p>
 <h2 id="曲率从-sdf-到局部曲率矩阵">曲率：从 SDF 到局部曲率矩阵</h2>
-<p>界面两侧压力差等于张力乘曲率（Young–Laplace）：</p>
+<p>界面两侧压力差等于张力乘曲率：</p>
 <pre class="txt"><code>p_in − p_out = σ κ</code></pre>
 <p>FLIP 用 Level Set φ 描述液面（φ = 0 为界面，内部为负）。你在这句旁边的评论：“说白了sdf也是离散状态下的sdf。建立在体积下的sdf。”法线和曲率是：</p>
 <pre class="txt"><code>n = ∇φ / |∇φ|
 κ = ∇·n = ∇·( ∇φ / |∇φ| )</code></pre>
 <p>曲率可以展开成二阶偏导的形式：</p>
 <pre class="txt"><code>κ = trace[ (I − n nᵀ) H(φ) ] / |∇φ|</code></pre>
-<p>H(φ) 是 φ 的局部曲率矩阵（Hessian，原页链接到 Numerical Analysis 库的”黑塞矩阵：极值判定、曲率与雅可比关系”），包含 φ 的所有二阶偏导，数值上表示界面形状的二阶变化。曲率就是把局部曲率矩阵投影到界面切平面后取迹：</p>
+<p>H(φ) 是 φ 的局部曲率矩阵（局部曲率矩阵，原页链接到 Numerical Analysis 库的”局部曲率矩阵：极值判定、曲率与局部拉伸矩阵关系”），包含 φ 的所有二阶偏导，数值上表示界面形状的二阶变化。曲率就是把局部曲率矩阵投影到界面切平面后取迹：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -1221,7 +1221,7 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 </table></div>
 <p>SDF 满足 |∇φ| = 1，于是 H n = 0，切平面投影这一步自动消失：</p>
 <pre class="txt"><code>κ = trace(H) = ∇²φ</code></pre>
-<p>球形水滴 κ = 2/R，所以内部压力高于外部。你迁过来的评论把这条线串起来了：“关联局部曲率矩阵，关联曲率，关联二阶微分算子”（原评论写作黑塞矩阵，这里按术语约定改名）。也就是说，表面张力这一页和拉普拉斯 ∇²、局部曲率矩阵是同一族二阶算子（补写）。</p>
+<p>球形水滴 κ = 2/R，所以内部压力高于外部。你迁过来的评论把这条线串起来了：“关联局部曲率矩阵，关联曲率，关联二阶微分算子”。也就是说，表面张力这一页和邻域不平衡算子 ∇²、局部曲率矩阵是同一族二阶算子（补写）。</p>
 <p>Houdini 这边能从 HDK 头文件 <code>SIM_RawField.h</code> 确认的是：曲率用中心差分，基于 3³ 体素探针，并按场的分辨率钳制，防止噪声数据出现异常大的值。内部是否真的构造局部曲率矩阵再做投影，看不到。</p>
 <h2 id="另一条路线力项flip-solver-没用">另一条路线：力项（FLIP Solver 没用）</h2>
 <p>在流体运动方程里也可以把表面张力写成界面上的体积力（CSF，连续表面力，把界面上的张力抹成一薄层体积力）：</p>

@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><span class="dim mono">01 / 24</span><a href="node-vs-vex.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><span class="dim mono">01 / 24</span><a href="node-vs-vex.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>01</b>　硬件与底层 · 入口　·　引用 1 篇笔记</div><h1>一行 VEX 一路走到晶体管（入口页）</h1></div>
 <article>
@@ -92,7 +92,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
  ├─ 内存               带宽 ≈ 每秒传输次数 × 位宽 ÷ 8 × 通道数；双通道、2DPC、    页：memory
  │                      LPDDR5X vs GDDR7、SSD 映射表
  ├─ GPU                SM / warp / 寄存器预算 → lane 空转 → Tiling → Prefix Sum   页：gpu-arch · simd · tiling
- │                      → 矩阵乘加 → FFT 算子
+ │                      → 矩阵乘加 → 快速频率分解算子
  │                     VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 两个数组接起来  页：vex-opencl
  └─ 晶体管与能耗        P ≈ C·V²·f + 单管漏电 × 晶体管数；V-f 曲线、阈值电压       页：power</code></pre>
 <p>同一条线按层摊开，最后一列是在 Houdini 里摸得到它的地方：</p>
@@ -147,7 +147,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 <tr class="even">
 <td>GPU</td>
-<td><a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>（依照真实硬件绘制的架构图，吸收 SM、寄存器、寄存器编程）；<a href="tiling.html">分块与矩阵单元</a>（Tiling，吸收矩阵乘加器、FFT 算子）</td>
+<td><a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>（依照真实硬件绘制的架构图，吸收 SM、寄存器、寄存器编程）；<a href="tiling.html">分块与矩阵单元</a>（Tiling，吸收矩阵乘加器、快速频率分解 算子）</td>
 <td>RTX 5070 / GB203 的 SM、寄存器堆、L2</td>
 </tr>
 <tr class="odd">

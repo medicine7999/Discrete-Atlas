@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="breaking.html" aria-label="上一篇">←</a><span class="dim mono">10 / 13</span><a href="rod.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="breaking.html" aria-label="上一篇">←</a><span class="dim mono">10 / 13</span><a href="rod.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>10</b>　约束图与断裂　·　引用 6 篇笔记</div><h1>DOP 数据树</h1></div>
 <article>
@@ -381,7 +391,9 @@ draw();
 dopfield            : 取到一个格子
 DOP Import Records  : 取整张表，一行一个点</code></pre>
 <h2 id="约束怎么挂到树上">约束怎么挂到树上</h2>
-<p>Constraint Network 节点内部有一个 Switch，按参数决定用哪种机制建约束：是把约束建成独立的关系连接，还是把约束数据打包挂到对象上，名字叫 ConstraintGeometry。原页有一张节点网络截图，内容就是下面两条分支。</p>
+<p>Constraint Network 节点内部有一个 Switch，按参数决定用哪种机制建约束：是把约束建成独立的关系连接，还是把约束数据打包挂到对象上，名字叫 ConstraintGeometry。原页的节点网络截图放在这段后面，内容就是下面两条分支。</p>
+<figure class="ixg box"><span class="tag">原页配图 · constraint network两种模式</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/4013d2854726812fa2dcf648f13fc7f3/fd0b487b-7e25-4436-ae36-473236de7c2f.png" alt="原页配图 1" loading="lazy"></div></figure>
+
 <p>左分支基于关系（Relationship）：输入 2 → SOP Geometry（data 名 geometry）→ Constraint Network Relationship → Switch 左侧。它把约束线段读进 DOP，再由 relationship 节点在 DOP 层面创建明确的”关系实体”，约束作为独立实体存在于动力学世界中，连接不同的模拟对象。这里约束线被当作一份名为 Geometry 的普通几何数据读进来，再交给 relationship 解析。</p>
 <p>右分支基于附加数据（Data）：输入 2 → SOP Geometry（constraint_geo）→ Modify Data（set_parms）→ Switch 右侧。它不创建独立的关系实体，而是把约束几何体（线段和点属性）直接作为一个数据包挂（attach）到正在模拟的对象的数据树上。这是现在处理 RBD packed 碎片约束的主流方式。ConstraintGeometry 对 Bullet 解算器是一个保留的 Data Name：数据以这个名字挂在对象上，Bullet 每一帧都会去对象下面找它，找到后读里面的多边形线和 name（如 glue、soft）、stiffness 等属性，转成底层的刚性连接或弹簧（约束线的属性怎么分层、怎么选种类见 <a href="bullet-types.html">Bullet 约束种类与参数</a>，约束线怎么生成见 <a href="build-graph.html">约束图怎么建</a>）。</p>
 <p>用户在 attach 页的观察：rbdbulletsolver 淘汰了 constraint relationship network 这个节点而改用 attach 方式，所以 DOP 的 Geometry Spreadsheet 里不会出现约束的 sim object，约束附着在 geometry 上——用户的原话是”等价于创建了邻接矩阵以存储约束属性”。补一句：约束线是一条条两点 polyline，每条记下两端是谁，结构上更像邻接表（边表），而不是一张稠密的矩阵。</p>

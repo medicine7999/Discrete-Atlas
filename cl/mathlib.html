@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="data-stack.html" aria-label="上一篇">←</a><span class="dim mono">05 / 24</span><a href="vex-opencl.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="data-stack.html" aria-label="上一篇">←</a><span class="dim mono">05 / 24</span><a href="vex-opencl.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>05</b>　硬件与底层 · 编译与数据　·　引用 1 篇笔记</div><h1>Houdini 数学库架构</h1></div>
 <article>
@@ -324,7 +324,7 @@ draw();
   i[]@col   这一行非零元的列号                       Eigen / Spectra / PARDISO
   f[]@value 对应的值
   f@mass    separatemass 时单独放的质量矩阵</code></pre>
-<p>Laplacian SOP 是 HDA，内部全是 wrangle，用点属性存稀疏矩阵：每个点是一行，<code>i[]@col</code> 存非零元列号，<code>f[]@value</code> 存值。diffusion 输出 I + cL，separatemass 把质量矩阵单独放到 <code>f@mass</code>。这个”点属性存稀疏矩阵行”的套路可以复用：自己写的算子只要按这个格式把每行的列号和值写进点属性，就能直接接 Linear Solver（补写）。权重本身（余切权重、扩散）怎么推，见 Geometry Context 的拉普拉斯与扩散组和 Numerical Analysis 的邻域不平衡算子页。</p>
+<p>Laplacian SOP 是 HDA，内部全是 wrangle，用点属性存稀疏矩阵：每个点是一行，<code>i[]@col</code> 存非零元列号，<code>f[]@value</code> 存值。diffusion 输出 I + cL，separatemass 把质量矩阵单独放到 <code>f@mass</code>。这个”点属性存稀疏矩阵行”的套路可以复用：自己写的算子只要按这个格式把每行的列号和值写进点属性，就能直接接 Linear Solver（补写）。权重本身（余切权重、扩散）怎么推，见 Geometry Context 的邻域不平衡算子与扩散组和 Numerical Analysis 的邻域不平衡算子页。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 50%" />
@@ -404,7 +404,7 @@ draw();
 </tr>
 </tbody>
 </table></div>
-<p>这些类名是菜单上的标识符，原样保留，几个带人名的看描述就知道在做什么：LLT / LDLT 是对称正定矩阵的平方根分解（Cholesky），A = L·Lᵀ，LDLT 是把对角单独拆出来、不用开方的版本；IncompleteCholesky 是不完全平方根分解，只在原矩阵的非零位置上做分解，当预条件用；JacobiSVD 是逐对旋转求奇异值，每次挑两行两列做一个小旋转把非对角元消掉；HouseholderQR 是反射法 QR，每一步用一个镜面反射把一列下面的元素清零（这几句描述是补写）。选求解器时直接查 Eigen / Spectra 的文档就行。</p>
+<p>这些类名是菜单上的标识符，原样保留，几个带人名的看描述就知道在做什么：LLT / LDLT 是对称正定矩阵的平方根分解，A = L·Lᵀ，LDLT 是把对角单独拆出来、不用开方的版本；IncompleteCholesky 是不完全平方根分解，只在原矩阵的非零位置上做分解，当预条件用；JacobiSVD 是逐对旋转求奇异值，每次挑两行两列做一个小旋转把非对角元消掉；HouseholderQR 是反射法 QR，每一步用一个镜面反射把一列下面的元素清零（这几句描述是补写）。选求解器时直接查 Eigen / Spectra 的文档就行。</p>
 <h2 id="外部库各自的定位">外部库各自的定位</h2>
 <div class="tw"><table>
 <colgroup>
@@ -430,7 +430,7 @@ draw();
 </tr>
 <tr class="even">
 <td>Intel MKL</td>
-<td>整套数值库：BLAS / LAPACK、FFT、稀疏、随机数、向量数学 VM；VM 用 HA ≈ 1 ulp、LA ≈ 4 ulp 等档位拿精度换吞吐（待查：页内没给出处）</td>
+<td>整套数值库：BLAS / LAPACK、快速频率分解、稀疏、随机数、向量数学 VM；VM 用 HA ≈ 1 ulp、LA ≈ 4 ulp 等档位拿精度换吞吐（待查：页内没给出处）</td>
 <td>x86；Intel 走最优路径，AMD 上能跑但不保证最优</td>
 <td>静态链接，PARDISO 与 LAPACKE</td>
 </tr>
@@ -458,7 +458,7 @@ draw();
 <p>MKL 这一行库里具体怎么实现分解，见 Numerical Analysis 的「Intel MKL」页（并在那边的矩阵分解页里）。那页说”QR、LU、SVD 代码完全严格对应数学定义”说过头了：高性能库会分块、选主元、重排计算顺序，浮点结果和教科书上的步骤并不逐步一致。</p>
 <p>VEX 里只有固定尺寸的小矩阵运算：invert()、determinant()、transpose()、svddecomp()（3×3 SVD）、polardecomp()（极分解，从变形矩阵里取旋转）、eigenvalues()、solvequadratic() / solvecubic() / solvepoly()，尺寸固定，逐点各算各的。N×N 的大方程组 VEX 没有：VEX 逐元素并行，只看自己和少量邻居，大方程组是全局耦合的，合不上，所以包进节点里（Gas Project Non-Divergent、FEM）。</p>
 <h2 id="为什么不统一用-mkl">为什么不统一用 MKL</h2>
-<p>你问过：「函数用到了不同的库……还有一些自己写的。那我想知道为什么不统一起来用那个英特尔的 MKL 呢？是因为 MKL 不支持一些函数吗？」不是缺函数，是每一层的调用粒度和跨平台要求不同：向量算术（add、mul、dot、clamp）几条指令就完，必须内联、贴合 UT_Vector3 和属性数组的布局，所以是 SideFX 自写的 VM；VEX 把点打包进寄存器，sin 只是中间一步，要寄存器进、寄存器出地内联，MKL 的向量数学是数组接口，搬运开销比 sin 本身还大；标量初等函数要跨平台逐位一致（农场的 Linux 和本机的 Windows 不能让 FLIP、RBD 这种混沌系统发散），所以是 CORE-MATH；矩阵分解（LU、SVD、QR、特征值）一次大量计算，才交给静态链进 libUT 的 MKL；调度交给 TBB（MKL 也可以用 TBB 当线程后端，共用一个池）。MKL 只支持 x86，Apple Silicon 跑不了，所以越底层、越频繁的部分越倾向可移植的实现。运算越细碎、越频繁，越需要内联和可移植；运算越大块，库的优化就越值钱。你又问「像 add multi dot clump，它 core math 里面是没有吗」：CORE-MATH 只做「难算准」的超越和特殊函数（多项式逼近加误差修正）；IEEE 754 规定加减乘除、开方、fma 必须正确舍入，硬件一条指令就准；clamp 是 min / max，没有舍入；dot 每步都正确舍入，但求和顺序影响末几位（(a + b) + c ≠ a + (b + c)），SIMD 化改了顺序就有微差，那是算法里的排序问题。VM 的意义在速度，不在精度。反直觉的一点：最大的方程组通常不用 LU，百万级稀疏矩阵做 LU 会大量填充（0 变成非 0），内存爆掉，要用迭代法（预条件共轭梯度、多重网格）只反复做矩阵乘向量；MKL 的 LAPACK 适合中等规模的稠密矩阵。MKL 里也没有 RK4、抛物线求积这种名字，它只提供「数据进、数据出」的批量内核，不提供回调用户函数的算法框架：抛物线求积就是权重 (1, 4, 2, 4, …, 2, 4, 1)·h/3 和采样值的点积，RK4 的最后更新就是一次 daxpy，每段 f 求值是你自己的函数。</p>
+<p>你问过：「函数用到了不同的库……还有一些自己写的。那我想知道为什么不统一起来用那个英特尔的 MKL 呢？是因为 MKL 不支持一些函数吗？」不是缺函数，是每一层的调用粒度和跨平台要求不同：向量算术（add、mul、dot、clamp）几条指令就完，必须内联、贴合 UT_Vector3 和属性数组的布局，所以是 SideFX 自写的 VM；VEX 把点打包进寄存器，sin 只是中间一步，要寄存器进、寄存器出地内联，MKL 的向量数学是数组接口，搬运开销比 sin 本身还大；标量初等函数要跨平台逐位一致（农场的 Linux 和本机的 Windows 不能让 FLIP、RBD 这种混沌系统发散），所以是 CORE-MATH；矩阵分解（LU、SVD、QR、特征值）一次大量计算，才交给静态链进 libUT 的 MKL；调度交给 TBB（MKL 也可以用 TBB 当线程后端，共用一个池）。MKL 只支持 x86，Apple Silicon 跑不了，所以越底层、越频繁的部分越倾向可移植的实现。运算越细碎、越频繁，越需要内联和可移植；运算越大块，库的优化就越值钱。你又问「像 add multi dot clump，它 core math 里面是没有吗」：CORE-MATH 只做「难算准」的超越和特殊函数（多项式逼近加误差修正）；IEEE 754 规定加减乘除、开方、fma 必须正确舍入，硬件一条指令就准；clamp 是 min / max，没有舍入；dot 每步都正确舍入，但求和顺序影响末几位（(a + b) + c ≠ a + (b + c)），SIMD 化改了顺序就有微差，那是算法里的排序问题。VM 的意义在速度，不在精度。反直觉的一点：最大的方程组通常不用 LU，百万级稀疏矩阵做 LU 会大量填充（0 变成非 0），内存爆掉，要用迭代法（预条件共轭梯度、多重网格）只反复做矩阵乘向量；MKL 的 LAPACK 适合中等规模的稠密矩阵。MKL 里也没有 四点试探积分、抛物线求积这种名字，它只提供「数据进、数据出」的批量内核，不提供回调用户函数的算法框架：抛物线求积就是权重 (1, 4, 2, 4, …, 2, 4, 1)·h/3 和采样值的点积，四点试探积分 的最后更新就是一次 daxpy，每段 f 求值是你自己的函数。</p>
 <p>你说过：「它本身就是胡迪尼自己的程序员，他能搞清楚他怎么怎么跑的吗？我感觉他的他混了非常多的库」。我判断相反：混库是大型软件控制复杂度的常规做法，每个库的边界窄而清楚（CORE-MATH 只管给数返回 sin，MKL 只管矩阵求解，LLVM 只管把 IR 变成机器码），只需要懂接口约定。Houdini 依赖上百个第三方库（TBB、OpenVDB、USD、Embree、Alembic、OCIO、OpenSubdiv），SideFX 自己的是中间层（几何数据结构、节点系统、解算器、VEX）。真正难的是交界处：MKL 和 TBB 各开线程抢核、版本锁死、跨平台数学库差最后一位（换 CORE-MATH 的原因）。你强调过这一条「对我的知识库还是对胡迪尼来说都很重要」：CORE-MATH 包在 SYS 而不是 UT 里，对外是 SYSsin、SYSpow（SYS_Math.h），SYS 也直接导出 cr_ 函数；UT（Utility）在 SYS 之上，管向量、矩阵、求解器，包着 Eigen、Spectra、MKL。UT 是 SideFX 自写的 C++ 类库（不是 C++ 标准库），HDK 的命名规矩是「类名前缀 = 所属库」：UT_ 在 libUT，SYS_ 在 libSYS，GU_ 在 libGU；常用的有 UT_Vector3、UT_Matrix4D、UT_Array（约等于 std::vector）、UT_String、UT_SparseMatrix、UT_MatrixSolver，模板如 UT_Vector3T&lt;T&gt;，UT_Vector3F / D 是 float / double 版本。可以把它理解成 SideFX 版的「C++ 标准库 + 线性代数库」。</p>
 <p>上面导入表的结论曾经引起争论，你说：「我本地跑出来的测试结果，你敢质疑这个结果吗？说明你还是太菜了」，又说「你来检测结果吧」。实测解析 libVEX.dll 的导入表：数学函数全从 libSYS 导入，没有任何 __svml_ 导入，$HFS/bin 里也没有 SVML 的实现。报告里出现的 __svml_sin4 字符串，是内嵌的 LLVM 自带的「标量函数 → 各平台向量库函数名」映射表（VecFuncs.def，旁边还有 macOS 的 fwrite$UNIX2003），不代表真的调用。用 DLL 里的字符串推断库来源偶尔会误判。</p>
 

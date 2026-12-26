@@ -1,0 +1,392 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>数值逼近图谱</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=Noto+Sans+SC:wght@400;500&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* layout: single reading column, each concept = short prose + one live figure card */
+:root{
+  --bg:#f3f5f7;--panel:#ffffff;--ink:#18212c;--muted:#5a6573;--rule:#d3d9e1;--accent:#0f6d8c;
+  --c-true:#2a62c4;--c-approx:#cf5628;--c-spline:#14916a;--c-rk:#6a4dcf;
+  --f-display:"Noto Serif SC","Songti SC",serif;--f-body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;--f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1318;--panel:#161b22;--ink:#e2e7ed;--muted:#97a2b0;--rule:#2a323c;--accent:#5bb6d5;--c-true:#6e9df0;--c-approx:#ef8758;--c-spline:#3ec394;--c-rk:#a28df2;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1318;--panel:#161b22;--ink:#e2e7ed;--muted:#97a2b0;--rule:#2a323c;--accent:#5bb6d5;--c-true:#6e9df0;--c-approx:#ef8758;--c-spline:#3ec394;--c-rk:#a28df2;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.75}
+main{max-width:760px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:48px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(30px,7vw,44px);line-height:1.2;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:700;font-size:24px;margin:0;text-wrap:balance}
+h3{font-size:16px;font-weight:500;margin:0}
+p{margin:0;max-width:65ch}
+section{display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--accent)}
+.lede{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{font-size:13px;color:var(--ink);text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:4px 12px;background:var(--panel)}
+nav a:hover,nav a:focus-visible{border-color:var(--accent);color:var(--accent);outline:none}
+.fig{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.fig canvas{display:block;width:100%;touch-action:none}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:14px;color:var(--muted)}
+.ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.val{font-family:var(--f-mono);font-size:13px;color:var(--ink);min-width:44px;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13px;color:var(--muted);background:transparent;border:0;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:16px;height:0;border-top:2.5px solid currentColor}
+.sw.d{border-top-style:dashed}
+.note{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.note b{color:var(--ink);font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.grid2>div{min-width:0}
+.cap{font-family:var(--f-mono);font-size:11px;color:var(--muted);margin-bottom:4px}
+.map{overflow-x:auto}
+.map svg{display:block;width:100%;max-width:520px;margin:0 auto;height:auto}
+.chain{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.chain li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.chain li strong{font-weight:500;color:var(--accent)}
+code{font-family:var(--f-mono);font-size:.9em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <div class="eyebrow">TAYLOR · INTERPOLATION · QUADRATURE · RUNGE–KUTTA · SPLINES</div>
+  <h1>数值逼近图谱</h1>
+  <p class="lede">泰勒展开、插值、样条、求积、龙格库塔、Bézier 和 NURBS 看起来是七门课，其实共享一个骨架：用有限个样本的加权组合去逼近一个函数或它的积分。每节一张可以拖动的图。</p>
+  <nav aria-label="目录">
+    <a href="#map">关系总图</a><a href="#taylor">泰勒</a><a href="#interp">插值与样条</a><a href="#quad">求积</a><a href="#rk">龙格库塔</a><a href="#curve">Bézier 与 NURBS</a><a href="#dims">一维到高维</a><a href="#sum">一句话串起来</a>
+  </nav>
+</header>
+
+<section id="map">
+  <h2>关系总图</h2>
+  <p>泰勒展开是裁判，负责判定“几阶精度”。插值构造近似函数，对插值积分得到求积权重。龙格库塔借用了加权求和的形式，再用泰勒展开定系数。曲线建模把同样的分段多项式拿去画形状。所有这些推广到高维时，基本是逐分量复制，真正的新问题在耦合和稳定性。</p>
+  <div class="fig map">
+    <svg viewBox="0 0 360 340" role="img" aria-label="七个概念的关系图">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--muted)"/></marker></defs>
+      <g fill="none" stroke="var(--muted)" stroke-width="1.2" marker-end="url(#ar)">
+        <path d="M150,52 L100,100"/><path d="M210,52 L262,190"/>
+        <path d="M150,122 L212,122"/><path d="M280,144 L280,190"/>
+        <path d="M90,144 L90,190"/>
+        <path d="M100,234 L150,280"/><path d="M262,234 L212,280"/>
+      </g>
+      <g font-size="10.5" fill="var(--muted)" font-family="var(--f-body)">
+        <text x="78" y="78">误差分析</text><text x="244" y="100">判定阶数</text>
+        <text x="158" y="114">对它积分</text><text x="286" y="172">加权求和</text>
+        <text x="20" y="172">分段多项式</text>
+        <text x="60" y="270">逐分量</text><text x="252" y="270">逐分量+耦合</text>
+      </g>
+      <g font-family="var(--f-body)">
+        <rect x="110" y="10" width="140" height="44" rx="8" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="180" y="30" text-anchor="middle" font-size="14" font-weight="500" fill="var(--ink)">泰勒展开</text>
+        <text x="180" y="46" text-anchor="middle" font-size="10.5" fill="var(--muted)">裁判：对齐到 hⁿ</text>
+        <rect x="20" y="100" width="140" height="44" rx="8" fill="var(--panel)" stroke="var(--c-spline)" stroke-width="1.5"/>
+        <text x="90" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="var(--ink)">插值 / 样条</text>
+        <text x="90" y="136" text-anchor="middle" font-size="10.5" fill="var(--muted)">已知样本，重建函数</text>
+        <rect x="212" y="100" width="140" height="44" rx="8" fill="var(--panel)" stroke="var(--c-true)" stroke-width="1.5"/>
+        <text x="282" y="120" text-anchor="middle" font-size="14" font-weight="500" fill="var(--ink)">求积</text>
+        <text x="282" y="136" text-anchor="middle" font-size="10.5" fill="var(--muted)">梯形、Simpson</text>
+        <rect x="20" y="190" width="140" height="44" rx="8" fill="var(--panel)" stroke="var(--c-spline)" stroke-width="1.5"/>
+        <text x="90" y="210" text-anchor="middle" font-size="14" font-weight="500" fill="var(--ink)">Bézier / NURBS</text>
+        <text x="90" y="226" text-anchor="middle" font-size="10.5" fill="var(--muted)">控制点就是系数</text>
+        <rect x="212" y="190" width="140" height="44" rx="8" fill="var(--panel)" stroke="var(--c-rk)" stroke-width="1.5"/>
+        <text x="282" y="210" text-anchor="middle" font-size="14" font-weight="500" fill="var(--ink)">龙格库塔</text>
+        <text x="282" y="226" text-anchor="middle" font-size="10.5" fill="var(--muted)">步内多次采样斜率</text>
+        <rect x="80" y="282" width="200" height="44" rx="8" fill="var(--panel)" stroke="var(--rule)" stroke-width="1.5"/>
+        <text x="180" y="302" text-anchor="middle" font-size="14" font-weight="500" fill="var(--ink)">高维与耦合</text>
+        <text x="180" y="318" text-anchor="middle" font-size="10.5" fill="var(--muted)">曲面、状态空间、稳定性</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section id="taylor">
+  <div class="eyebrow">01 · 只用一个点</div>
+  <h2>泰勒展开：局部准，远处飞</h2>
+  <p>泰勒多项式只用展开点处的函数值和各阶导数。离展开点越近越准，阶数越高，准的范围越宽。数值方法说“n 阶”，意思就是和这个展开对齐到 hⁿ 项。</p>
+  <div class="fig">
+    <div class="ctl"><label for="tN">阶数</label><input type="range" id="tN" min="1" max="11" step="1" value="3"><span class="val" id="tNv">3</span></div>
+    <canvas id="cTaylor" role="img" aria-label="sin x 与其泰勒多项式"></canvas>
+    <div class="leg"><span style="color:var(--c-true)"><i class="sw"></i>sin x</span><span style="color:var(--c-approx)"><i class="sw d"></i>泰勒多项式（展开点 x₀ = 0.8）</span></div>
+  </div>
+</section>
+
+<section id="interp">
+  <div class="eyebrow">02 · 穿过所有样本</div>
+  <h2>插值与样条：一个高次式，还是很多段低次式</h2>
+  <p>同一组等距样本，用一个整体高次多项式穿过它们，点越多两端震荡越凶，这叫 Runge 现象。三次样条每两点之间一段三次多项式，接点处要求一阶、二阶导数连续，所以始终平稳。</p>
+  <p>这个函数 1/(1+25x²) 在实数轴上完全光滑，但在复平面 x = ±i/5 有极点。高次多项式插值震荡和它在 0 点的泰勒级数只在 |x| &lt; 0.2 收敛，是同一个原因。</p>
+  <div class="fig">
+    <div class="ctl"><label for="iN">样本点数</label><input type="range" id="iN" min="4" max="17" step="1" value="11"><span class="val" id="iNv">11</span></div>
+    <canvas id="cInterp" role="img" aria-label="多项式插值与三次样条对比"></canvas>
+    <div class="leg"><span style="color:var(--c-true)"><i class="sw"></i>真函数</span><span style="color:var(--c-approx)"><i class="sw d"></i>整体多项式插值</span><span style="color:var(--c-spline)"><i class="sw"></i>三次样条</span></div>
+  </div>
+</section>
+
+<section id="quad">
+  <div class="eyebrow">03 · 插值之后再积分</div>
+  <h2>求积：权重从哪里来</h2>
+  <p>先用样本做插值，再对插值多项式积分，结果总能写成“样本 × 固定权重”。每段用直线连，就是梯形法，权重 ½、½；每两段用一条抛物线，就是 Simpson 法，权重 ⅙、⁴⁄₆、⅙。阴影就是实际被积分的形状。</p>
+  <div class="fig">
+    <div class="ctl"><span class="seg" id="qM"><button data-v="trap" aria-pressed="true">梯形</button><button data-v="simp" aria-pressed="false">Simpson</button></span></div>
+    <div class="ctl"><label for="qN">区间数</label><input type="range" id="qN" min="1" max="6" step="1" value="1"><span class="val" id="qNv">2</span></div>
+    <canvas id="cQuad" role="img" aria-label="梯形法与 Simpson 法的积分形状"></canvas>
+    <p class="note" id="qInfo"></p>
+  </div>
+</section>
+
+<section id="rk">
+  <div class="eyebrow">04 · 不知道未来，只知道斜率规则</div>
+  <h2>龙格库塔：步内多看几眼斜率</h2>
+  <p>龙格库塔解的是 y′ = f(t, y)。难点在于积分路径上的 y 本身未知，所以它先用已有斜率“试探着”走到步内几个位置，在那里重新求斜率，再加权平均。紫色短线是 RK4 的四次采样，最后按 1:2:2:1 平均。如果 f 只依赖 t，RK4 就退化成 Simpson 法。</p>
+  <div class="fig">
+    <div class="ctl"><label for="rH">步长 h</label><input type="range" id="rH" min="2" max="20" step="1" value="12"><span class="val" id="rHv">1.2</span></div>
+    <canvas id="cRK" role="img" aria-label="欧拉、RK2、RK4 走一步"></canvas>
+    <div class="leg"><span style="color:var(--c-true)"><i class="sw"></i>真解 exp(sin t)</span><span style="color:var(--c-approx)"><i class="sw d"></i>欧拉</span><span style="color:var(--c-spline)"><i class="sw d"></i>RK2 中点</span><span style="color:var(--c-rk)"><i class="sw d"></i>RK4 与 4 个采样斜率</span></div>
+    <p class="note" id="rInfo"></p>
+  </div>
+  <h3>“几阶”在图上长什么样</h3>
+  <p>把步长不断减半，记录误差。对数坐标下，n 阶方法是一条斜率为 n 的直线：步长缩小 10 倍，欧拉误差缩小 10 倍，RK4 缩小 10000 倍。RK4 在最右下角变平，是撞上了双精度浮点的舍入误差。</p>
+  <div class="fig">
+    <canvas id="cConv" role="img" aria-label="三种方法误差随步长变化的对数图"></canvas>
+    <div class="leg"><span style="color:var(--c-approx)"><i class="sw"></i>欧拉 · 1 阶</span><span style="color:var(--c-spline)"><i class="sw"></i>RK2 · 2 阶</span><span style="color:var(--c-rk)"><i class="sw"></i>RK4 · 4 阶</span></div>
+  </div>
+</section>
+
+<section id="curve">
+  <div class="eyebrow">05 · 控制点就是系数</div>
+  <h2>Bézier 与 NURBS：反复做 lerp</h2>
+  <p>Bézier 曲线不穿过中间的控制点，而是被它们“拉”过去。求值用 de Casteljau 算法：相邻两点按 t 做线性插值，得到少一个的点，反复做到只剩一个点。每次 lerp 就是一次 <code>a + t·(b−a)</code>，也就是一次 FMA。可以拖动控制点。</p>
+  <p>NURBS 给每个控制点加一个权重，曲线变成两个多项式相除。中间点权重取 √2/2 ≈ 0.707 时，三个控制点画出的正好是精确的四分之一圆，普通多项式只能近似。</p>
+  <div class="fig">
+    <div class="ctl"><span class="seg" id="bM"><button data-v="bez" aria-pressed="true">三次 Bézier</button><button data-v="nurbs" aria-pressed="false">有理（NURBS）圆弧</button></span></div>
+    <div class="ctl" id="bTrow"><label for="bT">参数 t</label><input type="range" id="bT" min="0" max="100" step="1" value="40"><span class="val" id="bTv">0.40</span></div>
+    <div class="ctl" id="bWrow" hidden><label for="bW">中点权重 w</label><input type="range" id="bW" min="10" max="300" step="1" value="100"><span class="val" id="bWv">1.00</span><button type="button" id="bExact" style="font:inherit;font-size:13px;border:1px solid var(--rule);background:transparent;color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer">设为 0.707</button></div>
+    <canvas id="cBez" role="img" aria-label="Bézier 曲线与 de Casteljau 构造"></canvas>
+    <p class="note" id="bInfo"></p>
+  </div>
+</section>
+
+<section id="dims">
+  <div class="eyebrow">06 · 为什么二维图够用，又在哪里不够</div>
+  <h2>从一维到高维</h2>
+  <h3>逐分量：一条平面曲线就是两条一维曲线</h3>
+  <p>这些方法对样本都是线性的，所以同一组权重分别作用在 x 和 y 上就行。下面左边的平面 Bézier，拆开就是右边两条一维 Bézier：横轴都是 t，各自的控制值摆在 t = 0, ⅓, ⅔, 1 处。三维再加一条 z(t)，几百万维也一样。</p>
+  <div class="fig">
+    <div class="ctl"><label for="dT">参数 t</label><input type="range" id="dT" min="0" max="100" step="1" value="35"><span class="val" id="dTv">0.35</span></div>
+    <div class="grid2">
+      <div><div class="cap">平面曲线 (x(t), y(t))</div><canvas id="cDim" role="img" aria-label="平面 Bézier 曲线"></canvas></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><div><div class="cap">x(t)</div><canvas id="cDimX" role="img" aria-label="x 分量"></canvas></div><div><div class="cap">y(t)</div><canvas id="cDimY" role="img" aria-label="y 分量"></canvas></div></div>
+    </div>
+  </div>
+
+  <h3>耦合：RK 的一条曲线是状态空间里的一个切面</h3>
+  <p>弹簧振子 q″ = −q，状态是 (位置, 速度) 两维，两个分量互相决定对方的导数。真解在相平面上是一个圆，位置分量随时间就是 sin。欧拉每步都往外偏，螺旋飞出；RK4 几乎贴着圆；辛欧拉不追求高阶，但能长期守住能量。FLIP 里几百万个粒子的状态拼成一个向量，也是这样一个点在走。</p>
+  <div class="fig">
+    <div class="ctl"><span class="seg" id="oM"><button data-v="euler" aria-pressed="true">欧拉</button><button data-v="symp" aria-pressed="false">辛欧拉</button><button data-v="rk2" aria-pressed="false">RK2</button><button data-v="rk4" aria-pressed="false">RK4</button></span></div>
+    <div class="ctl"><label for="oH">步长 h</label><input type="range" id="oH" min="5" max="100" step="5" value="30"><span class="val" id="oHv">0.30</span></div>
+    <div class="grid2">
+      <div><div class="cap">相平面（位置, 速度）</div><canvas id="cOsc" role="img" aria-label="振子相平面轨迹"></canvas></div>
+      <div><div class="cap">位置随时间，t ∈ [0, 30]</div><canvas id="cOscT" role="img" aria-label="位置随时间"></canvas><p class="note" id="oInfo" style="margin-top:8px"></p></div>
+    </div>
+  </div>
+
+  <h3>稳定性：平面图画不出来的地方</h3>
+  <p>分析稳定性时用测试方程 y′ = λy。每走一步，解乘一个放大因子 R(z)，z = λh 是复数。|R(z)| ≤ 1 的区域就是稳定区，必须画在复平面上。振子对应的 λ 是纯虚数 ±i，落在虚轴上：欧拉的稳定区是一个圆盘，碰不到虚轴（原点除外），所以上面那张图一定螺旋飞出。拖动圆点看 |R| 的变化。</p>
+  <div class="fig">
+    <div class="ctl"><span class="seg" id="sM"><button data-v="1" aria-pressed="true">欧拉</button><button data-v="2" aria-pressed="false">RK2</button><button data-v="4" aria-pressed="false">RK4</button></span></div>
+    <canvas id="cStab" role="img" aria-label="复平面稳定区"></canvas>
+    <p class="note" id="sInfo"></p>
+  </div>
+  <p>另外一个具体的“一维图会骗人”的地方：龙格库塔的阶条件，对单个方程和方程组在 4 阶以内完全相同，从 5 阶开始不同，有的方法在标量方程上是 5 阶，用在方程组上会掉阶。</p>
+</section>
+
+<section id="sum">
+  <h2>一句话串起来</h2>
+  <ul class="chain">
+    <li><strong>泰勒展开</strong><span>只用一个点的导数信息，局部最准；作为标尺，定义“n 阶”。</span></li>
+    <li><strong>插值</strong><span>已知样本，构造穿过它们的近似函数；高次整体式会震荡，分段低次式（样条）更稳。</span></li>
+    <li><strong>求积</strong><span>对插值积分，得到“样本 × 权重”的公式。梯形 = 线性插值，Simpson = 二次插值。</span></li>
+    <li><strong>龙格库塔</strong><span>形式借用加权求积，但采样点要靠前面的斜率预测，系数靠泰勒对齐来定。</span></li>
+    <li><strong>Bézier / NURBS</strong><span>同样是分段多项式（或其比值），控制点直接当系数；求值是一串 lerp，也就是一串 FMA。</span></li>
+    <li><strong>高维</strong><span>线性结构让它们逐分量成立；新问题来自分量之间的耦合，以及要在复平面上看的稳定性。</span></li>
+  </ul>
+</section>
+</main>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function mk(id,h,view,equal){
+  const cv=$(id),ctx=cv.getContext('2d');
+  const P={cv,ctx,W:0,H:h,V:view.slice(),base:view.slice()};
+  P.size=()=>{const d=window.devicePixelRatio||1,w=Math.max(120,cv.parentElement.clientWidth);P.W=w;cv.width=Math.round(w*d);cv.height=Math.round(h*d);cv.style.height=h+'px';ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+    if(equal){const b=P.base,cx=(b[0]+b[1])/2,ry=(b[3]-b[2])/2,rx=ry*w/h;P.V=[cx-rx,cx+rx,b[2],b[3]];}};
+  P.X=x=>(x-P.V[0])/(P.V[1]-P.V[0])*P.W;
+  P.Y=y=>P.H-(y-P.V[2])/(P.V[3]-P.V[2])*P.H;
+  P.ix=px=>P.V[0]+px/P.W*(P.V[1]-P.V[0]);
+  P.iy=py=>P.V[2]+(P.H-py)/P.H*(P.V[3]-P.V[2]);
+  P.axes=()=>{ctx.save();ctx.strokeStyle=tok('--rule');ctx.lineWidth=1;ctx.beginPath();
+    if(P.V[2]<0&&P.V[3]>0){ctx.moveTo(0,P.Y(0));ctx.lineTo(P.W,P.Y(0));}
+    if(P.V[0]<0&&P.V[1]>0){ctx.moveTo(P.X(0),0);ctx.lineTo(P.X(0),P.H);}ctx.stroke();ctx.restore();};
+  P.path=(pts,col,w,dash)=>{ctx.save();ctx.beginPath();ctx.rect(0,0,P.W,P.H);ctx.clip();ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+    pts.forEach((p,i)=>{const x=P.X(p[0]),y=Math.max(-4000,Math.min(4000,P.Y(p[1])));i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();ctx.restore();};
+  P.fn=(f,col,w,dash,n)=>{n=n||400;const pts=[];for(let i=0;i<=n;i++){const x=P.V[0]+(P.V[1]-P.V[0])*i/n;pts.push([x,f(x)]);}P.path(pts,col,w,dash);};
+  P.fill=(pts,col)=>{ctx.save();ctx.globalAlpha=.16;ctx.fillStyle=col;ctx.beginPath();pts.forEach((p,i)=>{i?ctx.lineTo(P.X(p[0]),P.Y(p[1])):ctx.moveTo(P.X(p[0]),P.Y(p[1]));});ctx.closePath();ctx.fill();ctx.restore();};
+  P.dot=(x,y,col,r)=>{ctx.beginPath();ctx.arc(P.X(x),P.Y(y),r||4.5,0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=tok('--panel');ctx.stroke();};
+  P.text=(s,x,y,col,al,size)=>{ctx.fillStyle=col||tok('--muted');ctx.font=(size||11)+'px '+tok('--f-mono');ctx.textAlign=al||'left';ctx.fillText(s,x,y);};
+  return P;}
+const C=()=>({t:tok('--c-true'),a:tok('--c-approx'),s:tok('--c-spline'),r:tok('--c-rk'),m:tok('--muted'),ink:tok('--ink'),rule:tok('--rule')});
+function seg(id,cb){const el=$(id);let v=el.querySelector('[aria-pressed="true"]').dataset.v;el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));v=b.dataset.v;cb();}));return()=>v;}
+const draws=[];
+
+/* taylor */
+const pT=mk('#cTaylor',260,[-3,5,-2.2,2.2]);
+function dTaylor(){const c=C(),n=+$('#tN').value;$('#tNv').textContent=n;pT.size();pT.axes();const x0=.8,ds=[Math.sin,Math.cos,x=>-Math.sin(x),x=>-Math.cos(x)];
+  const P=x=>{let s=0,f=1;for(let k=0;k<=n;k++){if(k)f*=k;s+=ds[k%4](x0)*Math.pow(x-x0,k)/f;}return s;};
+  pT.fn(Math.sin,c.t,2);pT.fn(P,c.a,2,[6,4]);pT.dot(x0,Math.sin(x0),c.a,5);}
+$('#tN').addEventListener('input',dTaylor);draws.push(dTaylor);
+
+/* interp */
+const pI=mk('#cInterp',260,[-1.05,1.05,-0.7,1.5]);
+function dInterp(){const c=C(),N=+$('#iN').value;$('#iNv').textContent=N;pI.size();pI.axes();
+  const f=x=>1/(1+25*x*x),xs=[],ys=[];for(let i=0;i<N;i++){const x=-1+2*i/(N-1);xs.push(x);ys.push(f(x));}
+  const L=x=>{let s=0;for(let i=0;i<N;i++){let p=ys[i];for(let j=0;j<N;j++)if(j!==i)p*=(x-xs[j])/(xs[i]-xs[j]);s+=p;}return s;};
+  const h=2/(N-1),M=new Array(N).fill(0),b=[],cc=[],d=[];for(let i=1;i<N-1;i++){b.push(4);cc.push(1);d.push(6*(ys[i-1]-2*ys[i]+ys[i+1])/(h*h));}
+  const m=d.length;for(let i=1;i<m;i++){const w=1/b[i-1];b[i]-=w*cc[i-1];d[i]-=w*d[i-1];}
+  for(let i=m-1;i>=0;i--)M[i+1]=(d[i]-(i<m-1?cc[i]*M[i+2]:0))/b[i];
+  const S=x=>{const i=Math.min(N-2,Math.max(0,Math.floor((x+1)/h))),xi=xs[i],xj=xs[i+1];return (M[i]*Math.pow(xj-x,3)+M[i+1]*Math.pow(x-xi,3))/(6*h)+(ys[i]/h-M[i]*h/6)*(xj-x)+(ys[i+1]/h-M[i+1]*h/6)*(x-xi);};
+  pI.fn(f,c.t,2);pI.fn(L,c.a,2,[6,4],600);pI.fn(S,c.s,2);xs.forEach((x,i)=>pI.dot(x,ys[i],c.t,3.5));}
+$('#iN').addEventListener('input',dInterp);draws.push(dInterp);
+
+/* quadrature */
+const pQ=mk('#cQuad',240,[-0.1,3.1,-0.25,2.8]);
+const qf=x=>Math.sin(x)+1.2+0.3*Math.cos(3*x),qF=x=>-Math.cos(x)+1.2*x+0.1*Math.sin(3*x),qEx=qF(3)-qF(0);
+const qMode=seg('#qM',dQuad);
+function dQuad(){const c=C(),n=+$('#qN').value,N=2*n,h=3/N;$('#qNv').textContent=N;pQ.size();pQ.axes();
+  const xs=[],ys=[];for(let i=0;i<=N;i++){xs.push(i*h);ys.push(qf(i*h));}
+  let tr=0;for(let i=0;i<=N;i++)tr+=(i===0||i===N?.5:1)*ys[i];tr*=h;
+  let sp=0;for(let i=0;i<=N;i++)sp+=(i===0||i===N?1:(i%2?4:2))*ys[i];sp*=h/3;
+  const shape=[[0,0]];
+  if(qMode()==='trap'){for(let i=0;i<=N;i++)shape.push([xs[i],ys[i]]);}
+  else{for(let k=0;k<n;k++){const a=xs[2*k],m=xs[2*k+1],bb=xs[2*k+2],fa=ys[2*k],fm=ys[2*k+1],fb=ys[2*k+2];
+    for(let j=0;j<=24;j++){const x=a+(bb-a)*j/24;const v=fa*(x-m)*(x-bb)/((a-m)*(a-bb))+fm*(x-a)*(x-bb)/((m-a)*(m-bb))+fb*(x-a)*(x-m)/((bb-a)*(bb-m));shape.push([x,v]);}}}
+  shape.push([3,0]);pQ.fill(shape,c.a);pQ.path(shape.slice(1,-1),c.a,2,[5,4]);pQ.fn(qf,c.t,2);xs.forEach((x,i)=>pQ.dot(x,ys[i],c.t,3.5));
+  $('#qInfo').innerHTML=`真值 <b>${qEx.toFixed(6)}</b> · 梯形 ${tr.toFixed(6)}（误差 ${Math.abs(tr-qEx).toExponential(1)}） · Simpson ${sp.toFixed(6)}（误差 ${Math.abs(sp-qEx).toExponential(1)}）。同样多的样本，二次插值准得多。`;}
+$('#qN').addEventListener('input',dQuad);draws.push(dQuad);
+
+/* rk step */
+const pR=mk('#cRK',260,[-0.1,2.3,0.4,3.5]);
+const rf=(t,y)=>Math.cos(t)*y,rex=t=>Math.exp(Math.sin(t));
+function stepE(t,y,h){return y+h*rf(t,y);}
+function stepM(t,y,h){return y+h*rf(t+h/2,y+h/2*rf(t,y));}
+function step4(t,y,h){const k1=rf(t,y),k2=rf(t+h/2,y+h/2*k1),k3=rf(t+h/2,y+h/2*k2),k4=rf(t+h,y+h*k3);return y+h/6*(k1+2*k2+2*k3+k4);}
+function dRK(){const c=C(),h=+$('#rH').value/10;$('#rHv').textContent=h.toFixed(1);pR.size();pR.axes();pR.fn(rex,c.t,2);
+  const k1=rf(0,1),k2=rf(h/2,1+h/2*k1),k3=rf(h/2,1+h/2*k2),k4=rf(h,1+h*k3);
+  const st=[[0,1,k1],[h/2,1+h/2*k1,k2],[h/2,1+h/2*k2,k3],[h,1+h*k3,k4]];
+  st.forEach(([t,y,k])=>{const dx=0.14/Math.sqrt(1+k*k);pR.path([[t-dx,y-k*dx],[t+dx,y+k*dx]],c.r,2.5);pR.dot(t,y,c.r,3);});
+  const e=stepE(0,1,h),m=stepM(0,1,h),r4=step4(0,1,h);
+  pR.path([[0,1],[h,e]],c.a,1.5,[4,4]);pR.path([[0,1],[h,m]],c.s,1.5,[4,4]);pR.path([[0,1],[h,r4]],c.r,1.5,[4,4]);
+  pR.dot(h,e,c.a);pR.dot(h,m,c.s);pR.dot(h,r4,c.r);pR.dot(h,rex(h),c.t);pR.dot(0,1,c.t);
+  const er=v=>Math.abs(v-rex(h)).toFixed(4);
+  $('#rInfo').innerHTML=`y′ = cos(t)·y，从 (0, 1) 走一步。误差：欧拉 <b>${er(e)}</b>，RK2 <b>${er(m)}</b>，RK4 <b>${er(r4)}</b>。`;}
+$('#rH').addEventListener('input',dRK);draws.push(dRK);
+
+/* convergence */
+const pC=mk('#cConv',260,[-2.6,0.25,-15.5,0.5]);
+function dConv(){const c=C();pC.size();const ctx=pC.ctx;
+  ctx.save();ctx.strokeStyle=c.rule;ctx.lineWidth=1;
+  for(let e=0;e>=-14;e-=2){const y=pC.Y(e);ctx.beginPath();ctx.moveTo(34,y);ctx.lineTo(pC.W,y);ctx.stroke();pC.text('1e'+e,2,y+4,c.m);}
+  [[0,'1'],[-1,'0.1'],[-2,'0.01']].forEach(([lx,s])=>{const x=pC.X(lx);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,pC.H-14);ctx.stroke();pC.text('h='+s,x,pC.H-2,c.m,'center');});ctx.restore();
+  const T=2,ex=rex(T),meth=[[stepE,c.a,'1'],[stepM,c.s,'2'],[step4,c.r,'4']];
+  meth.forEach(([st,col,lab])=>{const pts=[];for(let k=1;k<=9;k++){const n=Math.pow(2,k),h=T/n;let y=1;for(let i=0;i<n;i++)y=st(i*h,y,h);const err=Math.max(Math.abs(y-ex),1e-16);pts.push([Math.log10(h),Math.log10(err)]);}
+    pC.path(pts,col,2);pts.forEach(p=>pC.dot(p[0],p[1],col,3.5));const q=pts[pts.length-1];pC.text('斜率 '+lab,pC.X(q[0])+6,pC.Y(q[1])+4,col,'left',12);});}
+draws.push(dConv);
+
+/* bezier / nurbs */
+const pB=mk('#cBez',290,[-0.05,1.05,-0.05,1.05],true);
+let bp=[[0.08,0.12],[0.25,0.92],[0.78,0.95],[0.92,0.15]];
+const bMode=seg('#bM',()=>{const nb=bMode()==='nurbs';$('#bTrow').hidden=nb;$('#bWrow').hidden=!nb;dBez();});
+const lerp=(a,b,t)=>[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+function casteljau(pts,t){const lv=[pts];while(lv[lv.length-1].length>1){const p=lv[lv.length-1],q=[];for(let i=0;i<p.length-1;i++)q.push(lerp(p[i],p[i+1],t));lv.push(q);}return lv;}
+const NP=[[0.9,0.1],[0.9,0.9],[0.1,0.9]],NC=[0.1,0.1],NR=0.8;
+function dBez(){const c=C();pB.size();
+  if(bMode()==='bez'){const t=+$('#bT').value/100;$('#bTv').textContent=t.toFixed(2);
+    pB.path(bp,c.m,1.2,[4,4]);const cur=[];for(let i=0;i<=200;i++){const l=casteljau(bp,i/200);cur.push(l[l.length-1][0]);}pB.path(cur,c.t,2.5);
+    const lv=casteljau(bp,t);pB.path(lv[1],c.a,1.5);pB.path(lv[2],c.s,1.5);lv[1].forEach(p=>pB.dot(p[0],p[1],c.a,3.5));lv[2].forEach(p=>pB.dot(p[0],p[1],c.s,3.5));pB.dot(lv[3][0][0],lv[3][0][1],c.r,6);
+    bp.forEach((p,i)=>{pB.dot(p[0],p[1],c.ink,6);pB.text('P'+i,pB.X(p[0])+9,pB.Y(p[1])-8,c.ink,'left',12);});
+    $('#bInfo').innerHTML='4 个控制点 → 3 次 lerp 得 3 个点（橙）→ 2 个点（绿）→ 1 个点（紫，就是曲线上 t 处的点）。共 6 次 lerp，也就是 6 次 FMA。';}
+  else{const w=+$('#bW').value/100;$('#bWv').textContent=w.toFixed(2);
+    const arc=[];for(let i=0;i<=100;i++){const a=i/100*Math.PI/2;arc.push([NC[0]+NR*Math.cos(a),NC[1]+NR*Math.sin(a)]);}pB.path(arc,c.m,1.5,[5,4]);
+    pB.path(NP,c.m,1.2,[2,4]);let maxe=0;const cur=[];
+    for(let i=0;i<=200;i++){const t=i/200,B=[(1-t)*(1-t),2*t*(1-t),t*t],W=[1,w,1];let sx=0,sy=0,s=0;for(let k=0;k<3;k++){const bw=B[k]*W[k];sx+=bw*NP[k][0];sy+=bw*NP[k][1];s+=bw;}const p=[sx/s,sy/s];cur.push(p);maxe=Math.max(maxe,Math.abs(Math.hypot(p[0]-NC[0],p[1]-NC[1])-NR));}
+    pB.path(cur,c.t,2.5);NP.forEach((p,i)=>pB.dot(p[0],p[1],i===1?c.r:c.ink,i===1?7:5.5));pB.text('w',pB.X(NP[1][0])+10,pB.Y(NP[1][1])+4,c.r,'left',12);
+    $('#bInfo').innerHTML=`虚线是真圆弧。当前与圆的最大径向偏差 <b>${(maxe/NR*100).toFixed(3)}%</b>。w = 1 时就是普通二次 Bézier，只是近似。`;}}
+$('#bT').addEventListener('input',dBez);$('#bW').addEventListener('input',dBez);$('#bExact').addEventListener('click',()=>{$('#bW').value=71;dBez();});
+(function(){let drag=-1;const cv=pB.cv;
+  cv.addEventListener('pointerdown',e=>{if(bMode()!=='bez')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=-1,bd=24;bp.forEach((p,i)=>{const d=Math.hypot(pB.X(p[0])-x,pB.Y(p[1])-y);if(d<bd){bd=d;best=i;}});if(best>=0){drag=best;cv.setPointerCapture(e.pointerId);e.preventDefault();}});
+  cv.addEventListener('pointermove',e=>{if(drag<0)return;const r=cv.getBoundingClientRect();bp[drag]=[Math.max(pB.V[0],Math.min(pB.V[1],pB.ix(e.clientX-r.left))),Math.max(-0.04,Math.min(1.04,pB.iy(e.clientY-r.top)))];dBez();});
+  const up=()=>{drag=-1;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);})();
+draws.push(dBez);
+
+/* dims: componentwise */
+const DP=[[0.1,0.15],[0.05,0.95],[0.95,-0.05],[0.85,0.9]];
+const pD=mk('#cDim',230,[-0.08,1.08,-0.12,1.08],true),pDX=mk('#cDimX',100,[-0.04,1.04,-0.15,1.15]),pDY=mk('#cDimY',100,[-0.04,1.04,-0.2,1.15]);
+function bern3(v,t){const u=1-t;return u*u*u*v[0]+3*u*u*t*v[1]+3*u*t*t*v[2]+t*t*t*v[3];}
+function dDims(){const c=C(),t=+$('#dT').value/100;$('#dTv').textContent=t.toFixed(2);
+  pD.size();pD.path(DP,c.m,1.2,[4,4]);const cur=[];for(let i=0;i<=200;i++){const s=i/200;cur.push([bern3(DP.map(p=>p[0]),s),bern3(DP.map(p=>p[1]),s)]);}pD.path(cur,c.t,2.5);DP.forEach(p=>pD.dot(p[0],p[1],c.ink,4.5));
+  const px=bern3(DP.map(p=>p[0]),t),py=bern3(DP.map(p=>p[1]),t);pD.dot(px,py,c.r,6);
+  [[pDX,0,c.a],[pDY,1,c.s]].forEach(([P,k,col])=>{P.size();const v=DP.map(p=>p[k]);P.path(v.map((y,i)=>[i/3,y]),c.m,1.2,[4,4]);v.forEach((y,i)=>P.dot(i/3,y,c.ink,3.5));P.fn(s=>bern3(v,s),col,2.2);const ctx=P.ctx;ctx.save();ctx.strokeStyle=c.r;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(P.X(t),0);ctx.lineTo(P.X(t),P.H);ctx.stroke();ctx.restore();P.dot(t,bern3(v,t),c.r,5);});}
+$('#dT').addEventListener('input',dDims);draws.push(dDims);
+
+/* oscillator */
+const pO=mk('#cOsc',230,[-2.2,2.2,-2.2,2.2],true),pOT=mk('#cOscT',150,[0,30,-2.4,2.4]);
+const oMode=seg('#oM',dOsc);
+function oStep(m,q,p,h){
+  if(m==='euler')return[q+h*p,p-h*q];
+  if(m==='symp'){const p1=p-h*q;return[q+h*p1,p1];}
+  const F=(q,p)=>[p,-q];
+  if(m==='rk2'){const k1=F(q,p),k2=F(q+h/2*k1[0],p+h/2*k1[1]);return[q+h*k2[0],p+h*k2[1]];}
+  const k1=F(q,p),k2=F(q+h/2*k1[0],p+h/2*k1[1]),k3=F(q+h/2*k2[0],p+h/2*k2[1]),k4=F(q+h*k3[0],p+h*k3[1]);
+  return[q+h/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]),p+h/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1])];}
+function dOsc(){const c=C(),h=+$('#oH').value/100,m=oMode();$('#oHv').textContent=h.toFixed(2);
+  const col={euler:c.a,symp:c.s,rk2:c.t,rk4:c.r}[m];
+  const n=Math.ceil(30/h);let q=0,p=1;const ph=[[q,p]],qt=[[0,q]];for(let i=1;i<=n;i++){[q,p]=oStep(m,q,p,h);ph.push([q,p]);qt.push([i*h,q]);}
+  pO.size();pO.axes();const circ=[];for(let i=0;i<=120;i++){const a=i/120*2*Math.PI;circ.push([Math.cos(a),Math.sin(a)]);}pO.path(circ,c.m,1.5,[5,4]);pO.path(ph,col,1.8);pO.dot(0,1,c.ink,4.5);pO.dot(q,p,col,5);
+  pOT.size();pOT.axes();pOT.fn(Math.sin,c.m,1.5,[5,4]);pOT.path(qt,col,1.8);
+  const E=(q*q+p*p);$('#oInfo').innerHTML=`走了 ${n} 步后，能量 = 初始的 <b>${E>1e4?E.toExponential(1):E.toFixed(3)}</b> 倍。虚线是真解。`;}
+$('#oH').addEventListener('input',dOsc);draws.push(dOsc);
+
+/* stability */
+const pS=mk('#cStab',280,[-3.6,1.2,-3.1,3.1],true);
+let sz=[0,0.3];const sMode=seg('#sM',dStab);
+function R(order,a,b){let ra=1,rb=0,ta=1,tb=0;for(let k=1;k<=order;k++){const na=(ta*a-tb*b)/k,nb=(ta*b+tb*a)/k;ta=na;tb=nb;ra+=ta;rb+=tb;}return Math.hypot(ra,rb);}
+function hex2rgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255];}
+function dStab(){const c=C(),o=+sMode();pS.size();const ctx=pS.ctx,d=window.devicePixelRatio||1,W=pS.cv.width,H=pS.cv.height,img=ctx.createImageData(W,H),rgb=hex2rgb(tok('--c-rk')||'#6a4dcf'),st=3;
+  for(let py=0;py<H;py+=st)for(let px=0;px<W;px+=st){const a=pS.ix(px/d),b=pS.iy(py/d);if(R(o,a,b)<=1){for(let yy=py;yy<Math.min(H,py+st);yy++)for(let xx=px;xx<Math.min(W,px+st);xx++){const k=(yy*W+xx)*4;img.data[k]=rgb[0];img.data[k+1]=rgb[1];img.data[k+2]=rgb[2];img.data[k+3]=56;}}}
+  ctx.putImageData(img,0,0);ctx.setTransform(d,0,0,d,0,0);pS.axes();
+  for(let x=-3;x<=1;x++){pS.text(String(x),pS.X(x),pS.Y(0)+14,c.m,'center');}
+  for(let y=-3;y<=3;y++){if(y)pS.text(y+'i',pS.X(0)+5,pS.Y(y)+4,c.m);}
+  pS.text('实部 Re(λh)',pS.W-6,pS.Y(0)-6,c.m,'right');pS.text('虚部 Im(λh)',pS.X(0)+6,12,c.m);
+  pS.dot(sz[0],sz[1],c.a,7);
+  const fm=k=>R(k,sz[0],sz[1]).toFixed(4);
+  $('#sInfo').innerHTML=`紫色区域：当前方法 |R(z)| ≤ 1。橙点 z = ${sz[0].toFixed(2)} ${sz[1]>=0?'+':'−'} ${Math.abs(sz[1]).toFixed(2)}i：欧拉 |R| = <b>${fm(1)}</b>，RK2 <b>${fm(2)}</b>，RK4 <b>${fm(4)}</b>。大于 1 就会越走越大。`;}
+(function(){let drag=false;const cv=pS.cv;const mv=e=>{const r=cv.getBoundingClientRect();sz=[Math.max(pS.V[0],Math.min(pS.V[1],pS.ix(e.clientX-r.left))),Math.max(-3,Math.min(3,pS.iy(e.clientY-r.top)))];dStab();};
+  cv.addEventListener('pointerdown',e=>{drag=true;cv.setPointerCapture(e.pointerId);mv(e);e.preventDefault();});cv.addEventListener('pointermove',e=>{if(drag)mv(e);});
+  const up=()=>{drag=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);})();
+draws.push(dStab);
+
+const all=()=>draws.forEach(f=>{try{f();}catch(e){console.error(e);}});
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(all,120);});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);}catch(e){}
+try{new MutationObserver(all).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});}catch(e){}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(all);
+all();
+})();
+</script>
+
+</body></html>

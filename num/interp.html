@@ -68,17 +68,27 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="poisson.html" aria-label="上一篇">←</a><span class="dim mono">13 / 22</span><a href="kernels.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="poisson.html" aria-label="上一篇">←</a><span class="dim mono">13 / 22</span><a href="kernels.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>13</b>　离散　·　引用 2 篇笔记</div><h1>插值：嵌套 lerp</h1></div>
 <article>
 <p>VEX 里所有插值类函数，都是 lerp 套几层，或者在几个方向上各做一次 lerp；名字不同，动作相同。先分清三个常被混用的词：加权平均是手段，插值是目的（结果必须穿过已知点），逼近是类别（只要尽量靠近），插值是误差为 0 的逼近。</p>
 <h2 id="手段目的类别">手段、目的、类别</h2>
 <p>插值、加权平均、逼近的关系其实是：手段 vs 目的 vs 类别。</p>
-<p>加权平均是最底层的算术动作，不管做插值还是做逼近，写成代码几乎都是它：Σ（数值 × 权重）。它是你手里的那把锤子。lerp(A, B, t) 本质是 A(1 − t) + B·t；pcfilter() 本质是 Σ(Value × Weight) / Σ Weight。它不代表结果是对还是错，它只是计算过程。时间方向也一样：数值积分、四点试探积分（RK4）都是对不同采样点加权求和。差分的权重有正有负、总和为 0，所以严格说是加权和，不是平均（差分就是插值权重的另一种选法，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>）。</p>
-<p>插值是对结果的强硬要求：我不管你怎么算（通常也是用加权平均算的），但结果曲线必须精准穿过所有的已知点，本质是连点成线，不允许有误差。Houdini 里的样子：Ramp 参数的插值类型为 Linear、Catmull-Rom、Monotone Cubic 时，曲线一定经过每个 Key；B-spline、Bezier 类型不经过中间的 Key，它们属于逼近。Keyframe 动画也是插值：在第 10 帧 K 了位置，播放头走到第 10 帧时物体必须就在那个位置，不能偏。代价是：如果用单个高次多项式一次穿过所有点，曲线会在两端剧烈振荡（龙格现象，Runge）。改用分段低次插值（样条）就能避免；分段三次插值最多在 Key 附近有一点过冲（比如 Catmull-Rom），所以 Houdini 另外提供了不过冲的 Monotone Cubic。</p>
+<p>加权平均是最底层的算术动作，不管做插值还是做逼近，写成代码几乎都是它：Σ（数值 × 权重）。它是你手里的那把锤子。lerp(A, B, t) 本质是 A(1 − t) + B·t；pcfilter() 本质是 Σ(Value × Weight) / Σ Weight。它不代表结果是对还是错，它只是计算过程。时间方向也一样：数值积分、四点试探积分都是对不同采样点加权求和。差分的权重有正有负、总和为 0，所以严格说是加权和，不是平均（差分就是插值权重的另一种选法，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>）。</p>
+<p>插值是对结果的强硬要求：我不管你怎么算（通常也是用加权平均算的），但结果曲线必须精准穿过所有的已知点，本质是连点成线，不允许有误差。Houdini 里的样子：Ramp 参数的插值类型为 Linear、Catmull-Rom、Monotone Cubic 时，曲线一定经过每个 Key；B-spline、Bezier 类型不经过中间的 Key，它们属于逼近。Keyframe 动画也是插值：在第 10 帧 K 了位置，播放头走到第 10 帧时物体必须就在那个位置，不能偏。代价是：如果用单个高次多项式一次穿过所有点，曲线会在两端剧烈振荡。改用分段低次插值（样条）就能避免；分段三次插值最多在 Key 附近有一点过冲（比如 Catmull-Rom），所以 Houdini 另外提供了不过冲的 Monotone Cubic。</p>
 <p>函数逼近是数学上的大分类，或者一种容许误差的策略：找一个函数，让它尽可能靠近这些点，但不一定要穿过它们。插值是函数逼近的一个特例（误差为 0 的逼近），但在工程术语里说”逼近”时，通常暗示平滑、拟合、去噪，即不穿过点。拟合（Fitting）是逼近最常见的手段：先假设模型形状（直线、多项式），再按某个准则（如最小二乘）定参数。Houdini 里的样子：Smooth SOP、Attribute Blur（点在这里，但我希望线平滑一点，不要完全跟着点走）；最小二乘是很多解算器的内部逻辑。逼近的好处是：通过放弃”精准”，换取了”平滑”和”物理稳定性”。</p>
 <div class="tw"><table>
 <colgroup>
@@ -117,7 +127,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tbody>
 </table></div>
 <p>注意：VEX 的 fit 不是”拟合”。它是精确的线性区间映射（先 invlerp 再 lerp），和数据拟合（curve fitting）无关，只是名字容易误会。</p>
-<p>顺带一个好例子：B 样条曲线上的每个点，也是控制点的加权平均，但结果不经过控制点。可见”用加权平均”和”是不是插值”是两回事。径向基函数（RBF）也一样，用加权平均这个动作，既可以实现插值，也可以实现逼近。RBF 插值经过精密的数学求解（解线性方程组算出特殊权重），强迫结果穿过点，方程组是稠密的，代价高，算出的权重可能为负。直接按距离加权平均则是用距离算权重，再除以权重之和做归一化（pcfilter 就是这样），结果平滑、不穿过点；严格说这更接近距离加权平均（Shepard 方法）或核平滑，“RBF”一般指前一种先解方程求权重的做法。这些按距离给权重的函数，见 <a href="kernels.html">权重函数家族</a>。</p>
+<p>顺带一个好例子：B 样条曲线上的每个点，也是控制点的加权平均，但结果不经过控制点。可见”用加权平均”和”是不是插值”是两回事。径向基函数（RBF）也一样，用加权平均这个动作，既可以实现插值，也可以实现逼近。RBF 插值经过精密的数学求解（解线性方程组算出特殊权重），强迫结果穿过点，方程组是稠密的，代价高，算出的权重可能为负。直接按距离加权平均则是用距离算权重，再除以权重之和做归一化（pcfilter 就是这样），结果平滑、不穿过点；严格说这更接近距离加权平均或核平滑，“RBF”一般指前一种先解方程求权重的做法。这些按距离给权重的函数，见 <a href="kernels.html">权重函数家族</a>。</p>
 <p>三句话收住：加权平均是你写的代码；插值是你想要实现的精准连线；逼近是你为了平滑数据而做的整体拟合。</p>
 <h2 id="核心动作lerp-invlerp-fit">核心动作：lerp / invlerp / fit</h2>
 <pre class="txt"><code>lerp(a, b, t)   = a + t(b − a) = (1 − t)·a + t·b       # 在 a、b 的连线上走 t 的比例（linear interpolation 的缩写）
@@ -126,7 +136,7 @@ fit(x, omin, omax, nmin, nmax) = lerp(nmin, nmax, invlerp(omin, omax, x))，结�
 <p>efit 不钳制，可以外推。fit01 / fit10 / fit11 只是把输入区间固定成 (0,1) / (1,0) / (−1,1)。VOP 里的 Mix 就是 lerp。</p>
 <p>成本：lerp 先算 b − a（一次减法），再算 a + t·(b − a)（一条 FMA），只有 b − a 预先算好时才是单条 FMA。fit 是两次减法 + 一次除法 + 一条 FMA + clamp（min / max），除法的延迟是乘加的数倍，是 fit 的主要开销；输入区间是常量时，可以预先算好 1/(omax − omin)，把除法换成乘法。浮点小细节：a + t(b − a) 在 t = 1 时不一定精确等于 b；(1 − t)a + tb 两个端点都精确，但多一次乘法。</p>
 <h2 id="一维值-值的曲线">一维：值 → 值的曲线</h2>
-<p>为什么要分段：一个高次多项式一次穿过所有点会剧烈振荡（上面的龙格现象），所以改成每两个相邻点之间用一段低次多项式，再拼起来，这就是样条插值。按每段多项式的次数分级：</p>
+<p>为什么要分段：一个高次多项式一次穿过所有点会剧烈振荡（上面的高次插值两端振荡），所以改成每两个相邻点之间用一段低次多项式，再拼起来，这就是样条插值。按每段多项式的次数分级：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -392,6 +402,8 @@ draw();
 <p>USD 里还有一个 varying，它和 vertex 的区别要放到细分曲面或曲线上才看得出来：vertex 按表面自己的基函数插值，细分曲面就按细分规则走，B 样条曲线就按 B 样条走，对应上面的嵌套 lerp；varying 不管表面是什么类型，一律只做线性或双线性插值，对应最前面的 lerp。所以这张表就是 primuv 的另一种说法：先看值存在点、角还是面上，再决定在面内套几层 lerp。Scene Graph 的 USD 笔记链到这张表，那边不再写一份。</p>
 <h2 id="旋转slerp">旋转：slerp</h2>
 <p>两个四元数直接 lerp，结果长度会变，转动速度也不均匀。slerp 沿球面上的大圆走，转速恒定；slerpv 对两个向量做同样的事。</p>
+<p>下面这张图谱把插值放回整个逼近家族里：局部逐阶多项式逼近当裁判定阶数，插值造近似函数，对插值积分得到求积权重，多点试探积分借用加权求和的形式，曲线建模把同样的分段多项式拿去画形状。每节一张可以拖动的图。</p>
+<figure class="ixf box"><span class="tag">交互图 · 数值逼近图谱</span><div class="ixw" style="--h:1400px"><iframe src="../ix/approx-atlas.html" title="数值逼近图谱" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>七门课一个骨架：用有限个样本的加权组合去逼近一个函数或它的积分。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/approx-atlas.html">单独打开</a></figcaption></figure>
 <h2 id="一句话总结">一句话总结</h2>
 <p>fit = invlerp + lerp；曲线 = 分段 + 每段多项式（或嵌套 lerp）；几何体上的插值 = 在 1 / 2 / 3 个方向上各做 lerp。</p>
 <p>不同领域对同一个东西的叫法：</p>

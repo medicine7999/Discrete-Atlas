@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="decomp.html" aria-label="上一篇">←</a><span class="dim mono">21 / 22</span><a href="order.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="decomp.html" aria-label="上一篇">←</a><span class="dim mono">21 / 22</span><a href="order.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>21</b>　时间积分与误差　·　引用 1 篇笔记</div><h1>时间积分（Gas Integrator）</h1></div>
 <article>
@@ -255,7 +255,7 @@ draw();
 </thead>
 <tbody>
 <tr class="odd">
-<td>切线一步外推（Euler）</td>
+<td>切线一步外推</td>
 <td>1</td>
 <td>1</td>
 <td>最快，但可能需要很小的子步才能稳定</td>
@@ -264,28 +264,28 @@ draw();
 <td>中点法（Midpoint）</td>
 <td>2</td>
 <td>2</td>
-<td>先走半步取中点的导数，再走整步；等价于一种二点试探积分（RK2）</td>
+<td>先走半步取中点的导数，再走整步；等价于一种二点试探积分</td>
 </tr>
 <tr class="odd">
-<td>四点试探积分（Runge-Kutta）</td>
+<td>四点试探积分</td>
 <td>4</td>
 <td>4</td>
-<td>标准 RK4，更慢也更稳定</td>
+<td>标准 四点试探积分，更慢也更稳定</td>
 </tr>
 <tr class="even">
-<td>嵌入式四五阶试探积分（Runge-Kutta-Fehlberg）</td>
+<td>嵌入式四五阶试探积分</td>
 <td>4 + 5</td>
 <td>6</td>
 <td>同时算 4 阶和 5 阶，差值当误差估计，自适应决定子步长</td>
 </tr>
 <tr class="odd">
-<td>嵌入式二（一）阶试探积分（Runge-Kutta 2(1)）</td>
+<td>嵌入式二（一）阶试探积分</td>
 <td>2 + 1</td>
 <td>2</td>
 <td>廉价的自适应版本</td>
 </tr>
 <tr class="even">
-<td>嵌入式三（二）阶试探积分（Runge-Kutta 3(2)）</td>
+<td>嵌入式三（二）阶试探积分</td>
 <td>3 + 2</td>
 <td>3</td>
 <td>精度和成本的折中</td>
@@ -486,7 +486,7 @@ staticLayer(); compute(); draw();
 </tr>
 <tr class="even">
 <td>Integrate Velocity</td>
-<td>只在 Euler 模式下有效</td>
+<td>只在 切线一步外推 模式下有效</td>
 </tr>
 <tr class="odd">
 <td>Integrate Orientation</td>
@@ -549,8 +549,8 @@ staticLayer(); compute(); draw();
 </table></div>
 <p>FLIP Solver 文档里也提到这一点：FLIP 每帧只需要很少的时间步，而 SPH 往往需要 7 到 20 步甚至更多才能稳定（待查：步数没有对过文档原文）。</p>
 <p>相关的两页在 Gas Dynamics 库：Gas Advect Field（网格侧的”时间积分”是回溯路径，Trace Method 也有同样的阶数取舍），Gas External Force（给速度场加力的网格版）。</p>
-<p>你说过：「这个应该就是 gas integrator 的一个原理，它其实是对一个常微分方程的一个嗯泰勒展开进行不同截段重排加权组合。」对显式方法成立：真实解一步后 x(t + h) = x + h·x′ + h²/2·x″ + h³/6·x‴ + …；前向一步法截到第一项（一阶）；多点斜率积分不直接算高阶导，而是在路径上几处算 f 再加权，权重选成让展开逐项吻合，吻合到几阶就是几阶（中点法正好多出 h²/2·x″）。另两种不属于这一类：后向一步法要解方程；辛积分保能量，POP 和 Vellum 常用。Gas Integrator 有 Euler、中点、RK 和自适应 RK，自适应 RK2(1) 用高低阶两种组合之差估误差、自动调步长。原笔记的标题「Taylor integration」在教材里是另一种具体方法，这里叫「常微分方程时间积分」，都可以从局部多项式展开来理解。</p>
-<p>你还说过：「RK3/4其实就是数值积分，在形式上和辛普森积分形式是一样的」。只在特例成立：y′ = f(t, y) 里 f 不依赖 y（纯求积）时，k2 = k3 = f(t + h/2)，四段试探积分 y += h/6·(k1 + 2k2 + 2k3 + k4) 退化成抛物线求积 h/6·(f0 + 4·f_half + f1)，经典三阶也退化成它。f 依赖 y 时各段串行嵌套（k2 用 k1 推出来的 y），已经是在解常微分方程，不是加权求和。Gas Advect 的 Trace RK3 / RK4 沿速度场回溯，速度依赖当前位置，不能看成抛物线求积。</p>
+<p>你说过：「这个应该就是 gas integrator 的一个原理，它其实是对一个常微分方程的一个嗯泰勒展开进行不同截段重排加权组合。」对显式方法成立：真实解一步后 x(t + h) = x + h·x′ + h²/2·x″ + h³/6·x‴ + …；前向一步法截到第一项（一阶）；多点斜率积分不直接算高阶导，而是在路径上几处算 f 再加权，权重选成让展开逐项吻合，吻合到几阶就是几阶（中点法正好多出 h²/2·x″）。另两种不属于这一类：后向一步法要解方程；辛积分保能量，POP 和 Vellum 常用。Gas Integrator 有 切线一步外推、中点、多点试探积分 和自适应 多点试探积分，自适应 两点试探积分(1) 用高低阶两种组合之差估误差、自动调步长。原笔记的标题「Taylor integration」在教材里是另一种具体方法，这里叫「常微分方程时间积分」，都可以从局部多项式展开来理解。</p>
+<p>你还说过：「RK3/4其实就是数值积分，在形式上和辛普森积分形式是一样的」。只在特例成立：y′ = f(t, y) 里 f 不依赖 y（纯求积）时，k2 = k3 = f(t + h/2)，四段试探积分 y += h/6·(k1 + 2k2 + 2k3 + k4) 退化成抛物线求积 h/6·(f0 + 4·f_half + f1)，经典三阶也退化成它。f 依赖 y 时各段串行嵌套（k2 用 k1 推出来的 y），已经是在解常微分方程，不是加权求和。Gas Advect 的 Trace 三点试探积分 / 四点试探积分 沿速度场回溯，速度依赖当前位置，不能看成抛物线求积。</p>
 
 <h2 id="术语约定">术语约定</h2>
 <div class="tw"><table>

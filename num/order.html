@@ -68,13 +68,23 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="step.html" aria-label="上一篇">←</a><span class="dim mono">22 / 22</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="step.html" aria-label="上一篇">←</a><span class="dim mono">22 / 22</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>22</b>　时间积分与误差　·　引用 1 篇笔记</div><h1>阶数与 Big-O：误差阶 vs 复杂度</h1></div>
 <article>
-<p>方程的阶数和格式的阶数，“嗯 一个说问题 一个说解法”。“方程的阶看最高阶导数 决定解的性质 适定性 还有边界条件要几个”；“格式的阶是泰勒展开出来的截断误差 h 的指数 说的是离散近似有多准 收敛有多快”（泰勒展开即局部逐阶多项式逼近）。</p>
+<p>方程的阶数和格式的阶数，“嗯 一个说问题 一个说解法”。“方程的阶看最高阶导数 决定解的性质 适定性 还有边界条件要几个”；“格式的阶是泰勒展开出来的截断误差 h 的指数 说的是离散近似有多准 收敛有多快”（局部逐阶多项式逼近即局部逐阶多项式逼近）。</p>
 <p>方程的阶数描述问题本身，格式的阶数描述求解方法，两者是不同的概念。</p>
 <div class="tw"><table>
 <colgroup>
@@ -96,7 +106,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <td>方程的阶数</td>
 <td>物理问题</td>
 <td>方程中导数的最高阶数</td>
-<td>黏性流体动量方程（Navier–Stokes）是二阶非线性 PDE，黏性项含二阶空间导数；无论用什么方法求解，这一点都不变</td>
+<td>黏性流体动量方程是二阶非线性 PDE，黏性项含二阶空间导数；无论用什么方法求解，这一点都不变</td>
 </tr>
 <tr class="even">
 <td>格式的阶数</td>
@@ -152,7 +162,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tbody>
 </table></div>
 <h2 id="常见方法的阶数">常见方法的阶数</h2>
-<p>阶数就是方法能匹配局部逐阶多项式逼近（泰勒展开）的项数。</p>
+<p>阶数就是方法能匹配局部逐阶多项式逼近的项数。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -168,32 +178,32 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </thead>
 <tbody>
 <tr class="odd">
-<td>切线一步外推（Forward Euler）</td>
+<td>切线一步外推</td>
 <td>一阶</td>
 <td>逐阶逼近截到一阶</td>
 </tr>
 <tr class="even">
-<td>先速度后位置一步法（Semi-implicit Euler）</td>
+<td>先速度后位置一步法</td>
 <td>一阶</td>
 <td>一阶，但更新顺序改变，保持辛结构</td>
 </tr>
 <tr class="odd">
-<td>终点斜率一步法（Backward Euler）</td>
+<td>终点斜率一步法</td>
 <td>一阶</td>
 <td>隐式一阶</td>
 </tr>
 <tr class="even">
-<td>二点试探积分（RK2：中点法、两端斜率平均法 Heun）</td>
+<td>二点试探积分</td>
 <td>二阶</td>
 <td>用两次采样模拟逐阶逼近的二阶项</td>
 </tr>
 <tr class="odd">
-<td>三点 / 四点试探积分（RK3 / RK4）</td>
+<td>三点 / 四点试探积分</td>
 <td>三阶 / 四阶</td>
 <td>用加权多次采样逼近逐阶逼近的高阶项</td>
 </tr>
 <tr class="even">
-<td>回溯取样平流（Semi-Lagrangian）</td>
+<td>回溯取样平流</td>
 <td>一阶</td>
 <td>轨迹方程的逐阶逼近一阶（实际阶数取决于插值阶，三线性回溯是一阶）</td>
 </tr>
@@ -243,11 +253,11 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <tr class="odd">
 <td>数值方法层</td>
 <td>时间离散 / 时间积分方法</td>
-<td>切线一步外推（Euler）、多点试探积分（Runge–Kutta）、多步法都归这层</td>
+<td>切线一步外推、多点试探积分、多步法都归这层</td>
 </tr>
 <tr class="even">
 <td>数值方法层</td>
-<td>多点试探积分（Runge–Kutta，RK n 阶）</td>
+<td>多点试探积分</td>
 <td>只是一类 ODE 时间积分方法，别和特征线法、对流格式混起来</td>
 </tr>
 <tr class="odd">
@@ -422,7 +432,9 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<p>原页这里有一张知乎配图（推测是各种复杂度的增长曲线），这里看不到。</p>
+<p>原页这里的配图放在下面。</p>
+<figure class="ixg box"><span class="tag">原页配图 · 阶数与 Big-O：误差阶 vs 复杂度</span><div class="ims"><img src="../notion-raw/numerical-analysis/assets/1df3d28547268178bf52c77b3f4af4ce/v2-be62f08853e749efd83733d9bbbcc7eb_1440w.png" alt="原页配图 1" loading="lazy"></div></figure>
+
 <div class="tw"><table>
 <thead>
 <tr class="header">

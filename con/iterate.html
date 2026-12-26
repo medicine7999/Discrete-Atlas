@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="layers.html" aria-label="上一篇">←</a><span class="dim mono">03 / 13</span><a href="matrix.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="layers.html" aria-label="上一篇">←</a><span class="dim mono">03 / 13</span><a href="matrix.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>03</b>　原理　·　引用 2 篇笔记</div><h1>即时回写与冻结旧态</h1></div>
 <article><style>
@@ -303,11 +303,10 @@ pos, rot = integrate(v)              // 积分：非常适合 GPU</code></pre>
 <p>PhysX 的对策是静态和运动学物体不参与着色、分区数设上限、超出的约束退化成冻结旧态式处理。窄相里还可以在迭代中途压缩掉已经收敛的线程，减少 warp 空转。</p>
 <p>规模也是因素：每轮迭代之间要全局同步，刚体只有几百个时，kernel 启动加同步的开销大于计算，CPU 按岛（island）并行更快，这就是 Houdini Bullet 的思路；大堆碎块连成一个巨岛时岛级并行失效，几万到几十万碎块才是 GPU 着色求解占优的区间。AVBD 以刚体为单位着色加局部求解，在 GPU 上比冻结旧态式稳定。Bullet 的约束求解有两种模式：Parallel Gauss-Seidel (Islands) 按互不接触的团块分线程，适合大量分散的小团块；(Graph Coloring) 用于少数巨大团块，比如整栋楼倒塌，深入到约束层着色，都跑在 CPU 线程池上。你问过「bullet的约束求解不是也有graphcoloring，没有用GPU吗」：图着色是并行策略，和 GPU 无关。</p>
 <p>你又问「为什么 Bullet Solver 不把约束求解放在 GPU 上跑呢？」只挪约束大概率不提速甚至更慢：约束求解通常不是大头，碰撞检测（宽相加窄相逐对求接触点和法线）更重，而且正是 GPU 最不擅长的，只挪约束的话每个子步接触数据要上传、速度要回传，来回交接；刚体约束图不规则、每个子步都变，着色每步重做；规模小、kernel 启动次数多（20 色 × 10 迭代 × 10 子步）。</p>
-<p>更一般地，不适合 GPU 的原因有三种，各有改写办法：串行依赖改成多趟、每趟全并行（跳点洪泛 log₂N 趟算距离场和 Voronoi，标签传播加指针跳跃做连通区域，并行扫描做前缀和）；写冲突改成原子加、改成 gather（空间哈希分桶）、或排序后归约（FLIP 的 P2G 就在这几种之间权衡）；全局耦合用冻结旧态迭代、红黑棋盘格、多重网格；另外还有负载不均，用 stream compaction。改不动、量又小，就回 CPU（SOP 加 VEX），一整段管线留在一边。你说「其实大规模并行就是对每个位置来求解一个物理属性比如压力？而函数或者数学公式描述的就是一组连续的位置」，对，但并行计算不等于独立求解：平流、加重力这类每格读旧值一步就完；压力是全局约束，只能用局部模板反复迭代拼成全局解，所以一个 wrangle 写不出 Gas Project Non Divergent。</p>
+<p>更一般地，不适合 GPU 的原因有三种，各有改写办法：串行依赖改成多趟、每趟全并行（跳点洪泛 log₂N 趟算距离场和 最近点分区，标签传播加指针跳跃做连通区域，并行扫描做前缀和）；写冲突改成原子加、改成 gather（空间哈希分桶）、或排序后归约（FLIP 的 P2G 就在这几种之间权衡）；全局耦合用冻结旧态迭代、红黑棋盘格、多重网格；另外还有负载不均，用 stream compaction。改不动、量又小，就回 CPU（SOP 加 VEX），一整段管线留在一边。你说「其实大规模并行就是对每个位置来求解一个物理属性比如压力？而函数或者数学公式描述的就是一组连续的位置」，对，但并行计算不等于独立求解：平流、加重力这类每格读旧值一步就完；压力是全局约束，只能用局部模板反复迭代拼成全局解，所以一个 wrangle 写不出 Gas Project Non Divergent。</p>
 
 <p>结论：GPU 刚体单次迭代的收敛通常更差，要靠规模和更多迭代换回来。它适合大量松散碎片，最怕高堆叠和强胶合约束，而这又恰好是破碎里最常见的情况。</p>
 <p>相关：<a href="layers.html">位置层与速度层</a>、<a href="matrix.html">约束的矩阵形式</a>、<a href="bullet-step.html">Bullet 一步的流程</a></p>
-<p>检索用旧称：即时回写 = Gauss-Seidel / PGS；冻结旧态 = Jacobi；分批即时回写 = Colored Gauss-Seidel。</p>
 <blockquote class="src"><p>原笔记（2 篇）：即时回写 vs 冻结旧态：约束迭代的两种写回时机、bullet GPU化</p>
 </blockquote>
 </article>

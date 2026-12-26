@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="flipbook.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="flipbook.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>12</b>　调度　·　引用 1 篇笔记</div><h1>Task Graph 调度模型</h1></div>
 <article>
@@ -87,7 +97,9 @@ schedule(ready items, slots) → 派给调度器
 cook(item)                   → 输出文件 + 属性</code></pre>
 <p>这页放在场景与管线这一块里，但它不在”场景描述 → 渲染”那条链上：调度器把整条链当成一个个任务去展开、排队和恢复，组织的是计算，不是计算本身（补写）。</p>
 <h2 id="总览调度图">总览：调度图</h2>
-<p>原页这里嵌着一张交互调度图 pdg_scheduler.html，在原页里，这里看不到；下面的图是照原页文字重做的同一个”2 个 wedge、4 帧”结构（补写），每个任务的耗时同样是演示值。</p>
+<figure class="ixf box"><span class="tag">交互图 · PDG 调度图</span><div class="ixw" style="--h:640px"><iframe src="../ix/pdg-scheduler.html" title="PDG 调度图" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>左边是 TOP 节点规则，右边是展开后的 work item 依赖图：2 个 wedge 扇出到 8 个渲染任务，再按帧汇聚。改 slot 数，点运行或单步。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/pdg-scheduler.html">单独打开</a></figcaption></figure>
+<p>下面那张是照原页文字重做的同一个结构，每个任务的耗时是演示值。</p>
+
 <p>图的左边是 TOP 节点，也就是生成任务的规则；右边是展开后的 work item，才是真正被调度的东西。这个”2 个 wedge、4 帧”的结构，和 Houdini 里实测的扇出扇入形状一致。节点名取自官方的渲染拼图示例，每个任务的耗时是演示值。</p>
 <p>运行时可以盯着三件事看。第一，圆点变成 ready 只取决于依赖，和节点顺序无关，所以 w0 和 w1 的同帧任务可以同时跑。第二，把 slot 数从 2 改成 4，图本身一条线都不变，只是完成得更快：这组演示耗时下，1、2、4 个 slot 分别用 32、17、10 步。这就是 schedule 和 graph 解耦。第三，方块是 Partition，它不占 slot，只负责等待和汇合，所以 f2 的分区不用等 f1 的分区。</p>
 <figure class="f-sg-taskgraph box"><span class="tag">图 · 2 wedge × 4 帧调度</span>

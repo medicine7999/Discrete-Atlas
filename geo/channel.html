@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>时间曲线 channel · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：时间曲线 channel。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="nurbs-brep.html" aria-label="上一篇">←</a><span class="dim mono">19 / 32</span><a href="pc-query.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="nurbs-brep.html" aria-label="上一篇">←</a><span class="dim mono">19 / 32</span><a href="pc-query.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>19</b>　曲线</div><h1>时间曲线 channel</h1></div>
 <article>
@@ -558,7 +559,7 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 <td>Spectrum</td>
 <td>频谱分析</td>
 <td>D</td>
-<td>VEX 没有 FFT，手写可以但不划算</td>
+<td>VEX 没有 快速频率分解，手写可以但不划算</td>
 </tr>
 </tbody>
 </table></div>

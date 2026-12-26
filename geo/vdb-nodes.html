@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VDB 节点一览 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：VDB 节点一览。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -67,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="spgrid.html" aria-label="上一篇">←</a><span class="dim mono">11 / 32</span><a href="volume-index.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="spgrid.html" aria-label="上一篇">←</a><span class="dim mono">11 / 32</span><a href="volume-index.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>11</b>　Volume</div><h1>VDB 节点一览</h1></div>
 <article><style>
@@ -131,7 +142,7 @@ VDB           VDB Combine      VDB Merge</code></pre>
 <li>一个节点两种都吃：Volume Combine（把它和 VDB Combine 配成一对是错的）、Volume Mix（只在目标活跃区写）、Wrangle / VOP、Volume Rasterize Attributes（名叫 Volume 却输出 VDB）。</li>
 <li>只有一边有：原生独有 Volume FFT（要 2 的幂的规则稠密数组）、Volume Splice（要轴对齐、同体素尺寸）、HeightField；VDB 独有 VDB Rasterize Frustum、VDB Activate、VDB Topology to SDF、VDB Segment by Connectivity、VDB Fracture、VDB LOD、VDB Visualize Tree、VDB Points 系列。</li>
 </ul>
-<p>对不上的原因：数学操作与存储无关的，两边都有；概念只存在于稀疏树里的（活跃体素、tile、窄带、层级）只有 VDB 有，Volume Mix 只能在已有活跃区写值就是证据，通用节点没法改变稀疏拓扑；依赖规则稠密数组的（FFT、二维高度场、对齐拼接）只有原生有；还有历史原因，原生节点大多是早期版本写的，VDB 节点是在 OpenVDB 现成库之上建的。</p>
+<p>对不上的原因：数学操作与存储无关的，两边都有；概念只存在于稀疏树里的（活跃体素、tile、窄带、层级）只有 VDB 有，Volume Mix 只能在已有活跃区写值就是证据，通用节点没法改变稀疏拓扑；依赖规则稠密数组的（快速频率分解、二维高度场、对齐拼接）只有原生有；还有历史原因，原生节点大多是早期版本写的，VDB 节点是在 OpenVDB 现成库之上建的。</p>
 <p>你问「分类这些有什么意义呢」。一是避免节点静默失效：接上 VDB 不报错，只是原样透传。二是控制内存：原生 Volume 跟着包围盒走，VDB 跟着活跃体素走，链路中间插一个原生节点就要 Convert 成稠密，可能撑爆内存，一条链路尽量同一种类型。三是 Volume Wrangle 在原生 Volume 上遍历整个盒子，在 VDB 上只遍历活跃体素，写入也不会扩大激活区，要做膨胀、扩散先用 VDB Activate 或 VDB Combine 扩拓扑。经验：Volume 开头的专用节点只配原生体积，VDB 开头的只配 VDB，Wrangle / VOP 和 VEX 函数两边都能用，两种类型之间只通过 Convert VDB 转换。</p>
 <p>OpenVDB 没有稠密版本的 VDB 网格。tools::Dense 是一个工具类，不是网格类型：一块按包围盒排好的连续数组，copyToDense 展开给不认识 VDB 的代码用（自己写的求解器、GPU kernel、numpy），copyFromDense 带容差压回去并重新稀疏化；DenseSparseTools.h 做稠密与稀疏之间的逐点运算。它是和外部交互的转换桥，不属于结构分类。</p>
 <h2 id="各节点背后的核函数与算子">各节点背后的核函数与算子</h2>
@@ -169,16 +180,16 @@ VDB           VDB Combine      VDB Merge</code></pre>
 </tr>
 <tr class="odd">
 <td>VDB Smooth SDF</td>
-<td>均值、钟形、曲率流、拉普拉斯流</td>
+<td>均值、钟形、曲率流、不平衡流</td>
 <td>曲率流（几何扩散）</td>
 <td>非线性偏微分算子</td>
 <td>SDF 重建、表面张力感、保形</td>
 </tr>
 <tr class="even">
-<td>VDB Analysis（Laplacian）</td>
+<td>VDB Analysis</td>
 <td>二阶导数核</td>
 <td>高通 / 边缘算子（微分卷积）</td>
-<td>拉普拉斯算子</td>
+<td>邻域不平衡算子</td>
 <td>特征提取、锐化、形态约束</td>
 </tr>
 <tr class="odd">
@@ -197,8 +208,9 @@ VDB           VDB Combine      VDB Merge</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>（原表把拉普拉斯一行写作 VDB Filter (Laplacian / LoG)，把 Dilate / Erode 写成独立节点；Houdini 里没有叫 VDB Filter 的节点，单独输出拉普拉斯的是 VDB Analysis，Dilate / Erode 是 VDB Reshape SDF 的模式，这里改正。另外 VDB Smooth SDF 的 Laplacian Flow 模式是把拉普拉斯当扩散用，效果是平滑，属于低通；同一个算子当输出看是高通，当速度用就是扩散。）</p>
-<p>平滑核、拉普拉斯、曲率流为什么是同一件事的不同用法，扩散与拉普拉斯那篇有完整解释，见 <a href="diffusion.html">扩散与拉普拉斯</a>。原页末尾有一张图，在原笔记里。</p>
+<p>（原表把邻域不平衡算子一行写作 VDB Filter (Laplacian / LoG)，把 Dilate / Erode 写成独立节点；Houdini 里没有叫 VDB Filter 的节点，单独输出邻域不平衡算子的是 VDB Analysis，Dilate / Erode 是 VDB Reshape SDF 的模式，这里改正。另外 VDB Smooth SDF 的 Laplacian Flow 模式是把邻域不平衡算子当扩散用，效果是平滑，属于低通；同一个算子当输出看是高通，当速度用就是扩散。）</p>
+<p>平滑核、邻域不平衡算子、曲率流为什么是同一件事的不同用法，扩散与邻域不平衡算子那篇有完整解释，见 <a href="diffusion.html">扩散与邻域不平衡算子</a>。原页末尾有一张图，在原笔记里。</p>
+<figure class="ixg box"><span class="tag">原页配图 · VDB 一览</span><div class="ims"><img src="../notion-raw/geometry-context/assets/2553d285472680098d5ccf1f08f7232f/image.png" alt="原页配图 1" loading="lazy"></div></figure>
 </article>
 <nav class="pn"><a href="spgrid.html"><span>← 10</span>稀疏网格对比</a><a class="n" href="volume-index.html"><span>12 →</span>Volume 的索引坐标与 VEX</a></nav>
 </main>

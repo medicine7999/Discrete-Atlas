@@ -816,9 +816,19 @@ GasLab.pipeStrip = function (box, hl) {
     b.style.display = "inline-flex"; b.style.alignItems = "center"; pipe.appendChild(b);
   });
 };
-</script></head>
+</script><style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
+</head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="tension.html" aria-label="上一篇">←</a><span class="dim mono">13 / 19</span><a href="surface.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="tension.html" aria-label="上一篇">←</a><span class="dim mono">13 / 19</span><a href="surface.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>13</b>　耗散、液面与存储　·　引用 4 篇笔记</div><h1>耗散与补偿：能量被谁吃掉了</h1></div>
 <article><style>
@@ -929,9 +939,9 @@ v_p = g2p(u, particles)       # 仅 FLIP：PIC 整值收回，每圈丢掉网格
 <p>比线性更高阶的细节仍然会丢。MLS-MPM 沿用同样的仿射思路，用于材料破坏这类仿真。三种方法怎么取舍见 <a href="p2g.html">PIC / FLIP / APIC</a>。</p>
 <h2 id="volume-loss小体积高速的水">Volume Loss：小体积、高速的水</h2>
 <p>你的问题是”如何解决小体积高速移动的水造成的 volume loss”。原页的结论：“放大流体比例、增加子步、降低 CFL 数，本质上都是降低速度相对于网格 / 时间步的无量纲比值”，这能减少 FLIP 粒子与网格交换过程中的数值耗散，从而缓解 volume loss。</p>
-<pre class="txt"><code>CFL = U · Δt / Δx              # 每步最多走几格（CFL）
-增加 substep  → 每子步 Δt 变小 → 单步 CFL 直接降低 → 搬运误差减少 → volume loss 变小</code></pre>
-<p>实际操作优先加子步：它在同一模拟时长里做更多求解，等于隐式降低每步的 CFL。原页里用 Froude 数（U / √(gL)）推”放大流体比例为什么有效”的那一段删掉了（公式已坏，推理也站不住）；表里”降低 CFL 可以靠增大 Δx（更粗的网格）“也删掉，更粗的网格会让小体积的水更加解析不足，volume loss 只会更严重（原文写作”Δt ↓ 或 Δx ↑ 都能减小 volume loss”，这里改正，只保留减小 Δt）。另一条路是直接往投影里注入体积：投影方程右边的目标散度 g 就是这个口子。</p>
+<pre class="txt"><code>单步跨格数 = U · Δt / Δx              # 每步最多走几格
+增加 substep  → 每子步 Δt 变小 → 单步跨格数直接降低 → 搬运误差减少 → volume loss 变小</code></pre>
+<p>实际操作优先加子步：它在同一模拟时长里做更多求解，等于隐式降低每步的 单步跨格数。原页里用 Froude 数（U / √(gL)）推”放大流体比例为什么有效”的那一段删掉了（公式已坏，推理也站不住）；表里”降低 单步跨格数 可以靠增大 Δx（更粗的网格）“也删掉，更粗的网格会让小体积的水更加解析不足，volume loss 只会更严重（原文写作”Δt ↓ 或 Δx ↑ 都能减小 volume loss”，这里改正，只保留减小 Δt）。另一条路是直接往投影里注入体积：投影方程右边的目标散度 g 就是这个口子。</p>
 <h2 id="涡度旋度和-vortex-confinement">涡度、旋度和 Vortex Confinement</h2>
 <p>你的两条评论：“FLIP 中，旋度是数学操作，涡度是物理量的名称，数值上是一样的。”以及：“好像 gas confinement 也是计算涡度。”</p>
 <p>第二条是对的：Gas Vortex Confinement 先算涡度 ω = ∇×u，再沿 |ω| 增大的方向补一个力，把网格上被抹掉的小涡补回来。</p>
@@ -948,7 +958,9 @@ u     = u + Δt · f_vc                        # 和其他加力节点一样，�
 <p>所以「涡度 ≠ 肉眼打转」：纯剪切流不转圈，但涡度不为零；理想无旋涡（速度按 1/r 衰减）在转圈，但中心以外涡度为零，流体团只公转不自转。FLIP 里看涡度，看的是局部自旋。投影只减掉速度里的梯度部分，梯度的旋度恒为零，所以投影不改变涡量；涡的损失来自平流的数值耗散。</p>
 
 <h2 id="advection-reflection把投影丢掉的那一半反射回来">Advection-Reflection：把投影丢掉的那一半反射回来</h2>
-<p>主页的说法：Advection-Reflection 把投影前后的速度差按比例重新注入；Single-Project 性价比高，Double-Project 更稳但更慢（出处是 Sparse Pyro Solver 文档）。原页只有一个嵌入的交互图附件”反射三档动能衰减曲线.html”，在原页里，没有正文文字。</p>
+<p>主页的说法：Advection-Reflection 把投影前后的速度差按比例重新注入；Single-Project 性价比高，Double-Project 更稳但更慢（出处是 Sparse Pyro Solver 文档）。原页只有下面这张实测曲线：第 15 帧以后不再加外力，三档各自还保留多少动能。</p>
+<figure class="ixf box"><span class="tag">交互图 · 三档动能衰减</span><div class="ixw" style="--h:440px"><iframe src="../ix/reflection-energy.html" title="三档动能衰减" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>Disabled 衰减到 29%，Single-Project 保留 63%，Double-Project 保留 65%。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/reflection-energy.html">单独打开</a></figcaption></figure>
+
 <p>按原论文的做法，它把一个子步拆成两半（补写）：</p>
 <pre class="txt"><code>u_half  = advect(u, u, Δt/2)
 u_p     = project(u_half)            # 第一次投影
@@ -981,7 +993,7 @@ u_next  = project(u_next)            # 第二次投影</code></pre>
 <blockquote class="src"><p>原笔记（4 篇）：数值耗散问题、Volume Loss、Vorticity涡度旋度、Advection-Reflection</p>
 </blockquote>
 
-<p>你问过反射保留动能的原理：「它保留动能的原理是什么」。无散场被平流之后一般不再无散；投影把速度拆成无散部分（保留）和有散部分（扔掉），两者正交，投影前的能量 = 保留的能量 + 扔掉的能量，每步扔一块。物理上不可压流体的压力只改方向、不做净功，这部分损失是拆步造成的数值假象。你接着问「这是否是解决了数值耗散问题呢」。没有，只解决了一块。数值耗散有四个来源：平流时的插值（半拉格朗日的三线性插值像局部平均，把场抹平，通常说的数值耗散主要指这个）；投影丢能量（反射唯一解决的就是这个）；时间积分误差（回溯用直线近似弯曲轨迹）；网格分辨率（比格子小的涡表示不了）。实测开了反射仍丢 37% 的动能，剩下的主要是插值耗散；加子步插值次数更多，反而更差。</p>
+<p>你问过反射保留动能的原理：「它保留动能的原理是什么」。无散场被平流之后一般不再无散；投影把速度拆成无散部分（保留）和有散部分（扔掉），两者正交，投影前的能量 = 保留的能量 + 扔掉的能量，每步扔一块。物理上不可压流体的压力只改方向、不做净功，这部分损失是拆步造成的数值假象。你接着问「这是否是解决了数值耗散问题呢」。没有，只解决了一块。数值耗散有四个来源：平流时的插值（回溯取样的三线性插值像局部平均，把场抹平，通常说的数值耗散主要指这个）；投影丢能量（反射唯一解决的就是这个）；时间积分误差（回溯用直线近似弯曲轨迹）；网格分辨率（比格子小的涡表示不了）。实测开了反射仍丢 37% 的动能，剩下的主要是插值耗散；加子步插值次数更多，反而更差。</p>
 <p>各个来源的治法：插值耗散用高阶平流（MacCormack、BFECC，先估出插值误差再补回去，可能振荡，要限幅）或粒子方法（FLIP、APIC 的粒子带着速度，不每步在网格上重采样，这是 FLIP 更「活」的原因）；分辨率不够只能加分辨率，或者用 Turbulence、Disturbance 补亚格子细节；Vortex Confinement 是在症状上补偿，检测到涡旋就往里加力、注入能量，加多了显得沸腾。反射是修掉一个本不该存在的损失，几种手段叠加使用，不互相替代。FLIP 这边对抗耗散靠调 PIC 的比例（PIC 越多越黏）。</p>
 
 </article>

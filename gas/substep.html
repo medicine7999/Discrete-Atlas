@@ -816,9 +816,19 @@ GasLab.pipeStrip = function (box, hl) {
     b.style.display = "inline-flex"; b.style.alignItems = "center"; pipe.appendChild(b);
   });
 };
-</script></head>
+</script><style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
+</head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><span class="dim mono">01 / 19</span><a href="field-ops.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><span class="dim mono">01 / 19</span><a href="field-ops.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>01</b>　总纲　·　引用 5 篇笔记</div><h1>子步与 DOP 框架</h1></div>
 <article>
@@ -855,7 +865,7 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 <tr class="odd">
 <td>时间步与框架（本页）</td>
 <td>TimeInc、gassubstep</td>
-<td>加 CFL 自适应子步</td>
+<td>加 单步跨格数 自适应子步</td>
 <td>同 FLIP</td>
 </tr>
 <tr class="even">
@@ -916,7 +926,7 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 <td><a href="ocean-eval.html">海面本身</a></td>
 <td>无</td>
 <td>无</td>
-<td>频谱 → IFFT → 位移</td>
+<td>频谱 → 逆快速频率分解 → 位移</td>
 </tr>
 </tbody>
 </table></div>
@@ -940,12 +950,14 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 <h2 id="三个判断">三个判断</h2>
 <p>第一，Pyro 和 FLIP 的所有分歧都来自”有没有粒子和自由液面”。Extrapolate、P2G / G2P、Variational 投影、surface weights、表面张力都是因为有液面才存在，Pyro 一概不需要。表里 FLIP 那列比 Pyro 多出来的格子就是这句话。</p>
 <p>第二，加力这一格的所有节点都是 u ← u + Δt·f，完全不管散度，统一交给后面的投影清理；而投影只删掉有散度的部分，“动能只会减少”（Gas External Force 页的结论）。所以力场组的每篇都挂在投影前一格，耗散组讲的就是投影和搬运各自吃掉了多少能量。</p>
-<p>第三，场运算这一族其实是 SOP 的 Volume 运算换了个名字。“Volume Source 实际上是打包了 merge field 和 gas calculate / gas linear combination”，“Cooling Rate 实际上是一个 binding 了 temperature 场的 gas dissipate”，“它只是一个数值衰减，完全可以用 linear combination 再加一个 Gaussian blur 解决”；Gas Dissipate 也就是 Wrangle 加 Gas Blur；Blur、Diffuse、Viscosity 都是拉普拉斯 ∇²。所以这些节点的理论部分放在 Memories 的”扩散与拉普拉斯”“体积的索引坐标与 VEX”，本库只留它们在子步里的位置和参数。这也是 Dynalink 文档里”几何运算在框内框外是同一个节点”的依据。</p>
+<p>第三，场运算这一族其实是 SOP 的 Volume 运算换了个名字。“Volume Source 实际上是打包了 merge field 和 gas calculate / gas linear combination”，“Cooling Rate 实际上是一个 binding 了 temperature 场的 gas dissipate”，“它只是一个数值衰减，完全可以用 linear combination 再加一个 Gaussian blur 解决”；Gas Dissipate 也就是 Wrangle 加 Gas Blur；Blur、Diffuse、Viscosity 都是邻域不平衡算子 ∇²。所以这些节点的理论部分放在 Memories 的”扩散与邻域不平衡算子”“体积的索引坐标与 VEX”，本库只留它们在子步里的位置和参数。这也是 Dynalink 文档里”几何运算在框内框外是同一个节点”的依据。</p>
 <p>Pyro 和 FLIP 共用好几个算子：Gas Advect Field（Pyro 用它平流所有场；FLIP 只平流 surface 以外的附加场，主速度不走这里）；Gas Project Non Divergent（Pyro 是全域流体的标准投影；FLIP 有自由表面，用 Variational，液面是 p = 0 的定值边界）；Gas Enforce Boundary（FLIP 另加 Stick on Collision）；Gas Vortex Confinement（Pyro 用来补被耗散掉的小涡，液体少用）；Gas Viscosity（Pyro 基本不用，是黏性液体的主力）。</p>
-<p>分辨率一变，后面是一串连锁：体素变小，同样的速度一步跨过的格子更多，要提高 CFL 子步，否则快速区出现锯齿拖影；网格越大压力投影要的迭代越多，不够就残留散度、体积膨胀；薄的碰撞体在低精度下会漏烟；Sparse 的 Bounds Padding、活跃阈值是不是按体素计，会影响内存和速度。</p>
+<p>分辨率一变，后面是一串连锁：体素变小，同样的速度一步跨过的格子更多，要提高 单步跨格数 子步，否则快速区出现锯齿拖影；网格越大压力投影要的迭代越多，不够就残留散度、体积膨胀；薄的碰撞体在低精度下会漏烟；Sparse 的 Bounds Padding、活跃阈值是不是按体素计，会影响内存和速度。</p>
 <h2 id="dop-框架画图按照-dop-的节点顺序">DOP 框架：画图按照 DOP 的节点顺序</h2>
 <p>“让自己思维和 dop 统一，画图按照 dop 的节点顺序，也就是树状而非箭头直线。”原页附了一张按这个原则画的图。</p>
-<p>这句原则和上面的函数流水线是同一件事的两种画法：流水线写成一行行函数调用，DOP 网络里这些调用是挂在 Solver 输入上的一棵树，gassubstep 从输入 1 开始依次执行接进来的微解算器，所以树的顺序就是调用顺序（补写）。“框架”页存了两张截图 pyro.png 和 sop_pyro.png，从文件名看分别是 DOP 里 Pyro Solver 的网络和 SOP Pyro 的网络，图在原页里。</p>
+<p>这句原则和上面的函数流水线是同一件事的两种画法：流水线写成一行行函数调用，DOP 网络里这些调用是挂在 Solver 输入上的一棵树，gassubstep 从输入 1 开始依次执行接进来的微解算器，所以树的顺序就是调用顺序（补写）。“框架”页存了两张截图 pyro.png 和 sop_pyro.png，从文件名看分别是 DOP 里 Pyro Solver 的网络和 SOP Pyro 的网络，两张图放在下面。</p>
+<figure class="ixg box"><span class="tag">原页配图 · 框架</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/pyro.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/sop_pyro.png" alt="原页配图 2" loading="lazy"></div></figure>
+
 <h2 id="sop-solver每个时间步借一次-sop">SOP Solver：每个时间步借一次 SOP</h2>
 <p>SOP Solver 在 DOP Network 里提供 SOP Context，允许在每个时间步（TimeInc）执行自定义的几何操作。每次算完，SOP Solver 把 SOP Context 的输出写回 DOP 对应的数据字段，最终数据导出到 geometry data 上。</p>
 <pre class="txt"><code>for 每个时间步:
@@ -959,7 +971,7 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
          （普通 SOP 里，不在任何求解器中，@TimeInc 就停在这一级，永远等于 1/$FPS）
 第 2 级  DOP Network 的 Substeps     Timestep 默认表达式 1/($FPS × Substeps)
          Substeps = 2                0.04167 / 2               = 0.02083 秒
-第 3 级  求解器内部再切一次          FLIP 的 Min/Max Substeps（按 CFL 自适应）、Pyro 的 Substeps、gassubstep
+第 3 级  求解器内部再切一次          FLIP 的 Min/Max Substeps（按单步跨格数自适应）、Pyro 的 Substeps、gassubstep
          这一步再切 2 份             0.02083 / 2               = 0.01042 秒
          （自适应时每一步的长度可能都不一样）
 第 4 级  节点上的 Time Scale         Geometry Wrangle、Gas 微解算器（Pyro Solver 的 Time Scale 最终也作用在这一级）
@@ -985,7 +997,7 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 <td>步长 ÷ N</td>
 </tr>
 <tr class="odd">
-<td>求解器内部 substeps / CFL</td>
+<td>求解器内部 substeps / 单步跨格数</td>
 <td>步长再 ÷ M（可能自适应变化）</td>
 </tr>
 <tr class="even">
@@ -998,7 +1010,7 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 </tr>
 </tbody>
 </table></div>
-<p>第 3 级里的 CFL 条件说的是”每步最多走几格”（CFL，Courant–Friedrichs–Lewy）：速度越大，一帧要切的子步越多，保证一步之内流体不会穿过太多格子（补写）。</p>
+<p>第 3 级里的 单步跨格数条件说的是”每步最多走几格”：速度越大，一帧要切的子步越多，保证一步之内流体不会穿过太多格子（补写）。</p>
 <h2 id="gassubstep两层子步">gassubstep：两层子步</h2>
 <p>gassubstep 有两个作用：一是按顺序执行，从输入 1 开始依次执行接进来的微解算器；二是把一帧切成几个子步，每个子步把这一串完整跑一遍。Pyro Solver 里现在有两层 gassubstep：</p>
 <pre class="txt"><code>substep 层（外层，真正的子步）:
@@ -1009,6 +1021,7 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
                           第 2 遍 反射、对流、投影    # 靠 update_pass 翻转一个开关区分第几遍
             single 模式 / 关闭:  只跑 1 遍</code></pre>
 <p>外层这一层必须保留。内层 reflection 是 SideFX 为 Advection-Reflection 的 double 模式准备的，原理见 <a href="dissipation.html">耗散与补偿</a>。CONTROLS、cflcond、update_pass 这些内部节点名是拆 Pyro Solver 网络时读出来的，还要在网络里再确认一次（待查）。</p>
+<figure class="ixg box"><span class="tag">原页配图 · 画图按照dop的节点顺序</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/34f3d285472681569913f8476bad8361/1ef41f9fa51c5d7e317194f00ab4b5b1.png" alt="原页配图 1" loading="lazy"></div></figure>
 <blockquote class="src"><p>原笔记（5 篇）：画图按照dop的节点顺序、框架、SOP Solver、TimeInc、gassubstep</p>
 </blockquote>
 </article>

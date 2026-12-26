@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="local-iter.html" aria-label="上一篇">←</a><span class="dim mono">19 / 22</span><a href="decomp.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="local-iter.html" aria-label="上一篇">←</a><span class="dim mono">19 / 22</span><a href="decomp.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>19</b>　求解　·　引用 1 篇笔记</div><h1>对角占优与迭代收敛</h1></div>
 <article><style>
@@ -130,10 +130,10 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <p>原表最后一行”数值稳定性：一般 / 高”和原页”二、2. 稳定性”一段（“可显著降低舍入误差传播”）删掉，理由见下面行和圆盘一节：严格占优推不出条件数小。</p>
 <h2 id="迭代为什么会收敛">迭代为什么会收敛</h2>
 <p>把 A 拆成 A = D + L + U：D 是对角部分，L 是严格下三角，U 是严格上三角。</p>
-<p>冻结旧态、归并修正式迭代（Jacobi）每个分量只读上一轮：</p>
+<p>冻结旧态、归并修正式迭代每个分量只读上一轮：</p>
 <pre class="txt"><code>xᵢ⁽ᵏ⁺¹⁾ = ( bᵢ − Σⱼ≠ᵢ aᵢⱼ xⱼ⁽ᵏ⁾ ) / aᵢᵢ
 矩阵写法：x⁽ᵏ⁺¹⁾ = D⁻¹( b − (L + U) x⁽ᵏ⁾ )，迭代矩阵 B_J = −D⁻¹(L + U)</code></pre>
-<p>即时回写式迭代（Gauss-Seidel）用本轮已经算好的分量：</p>
+<p>即时回写式迭代用本轮已经算好的分量：</p>
 <pre class="txt"><code>x⁽ᵏ⁺¹⁾ = (D + L)⁻¹( b − U x⁽ᵏ⁾ )，迭代矩阵 B_GS = −(D + L)⁻¹ U</code></pre>
 <p>（原文两个迭代矩阵写作 D⁻¹(L + U) 和 (D + L)⁻¹U，漏了负号，这里改正；负号不影响谱半径，所以收敛结论不变。）谱半径 ρ(B) &lt; 1 就收敛。A 严格对角占优时可以证明 ρ(B_J) &lt; 1、ρ(B_GS) &lt; 1，两者都收敛。</p>
 <p>（补写）冻结旧态式的那一条可以直接看出来：误差 e = x − x* 每过一轮变成 B_J·e，第 i 个分量是 −Σⱼ≠ᵢ (aᵢⱼ/aᵢᵢ) eⱼ，它的绝对值不超过 (Σⱼ≠ᵢ |aᵢⱼ| / |aᵢᵢ|) · max|eⱼ|。严格占优正好说括号里每一行都小于 1，所以最大误差每轮至少按一个小于 1 的倍数缩小。弱占优时这个倍数可以等于 1，就得靠别的条件。</p>

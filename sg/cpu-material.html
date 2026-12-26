@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="openpbr.html" aria-label="上一篇">←</a><span class="dim mono">06 / 12</span><a href="volume-shading.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="openpbr.html" aria-label="上一篇">←</a><span class="dim mono">06 / 12</span><a href="volume-shading.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　材质　·　引用 1 篇笔记</div><h1>为什么复杂材质还得回 CPU</h1></div>
 <article>
@@ -298,7 +298,7 @@ for 每个新点:
     position += offset                  # 不只是上下起伏，浪尖会被挤尖
     cusp, foam = ...                    # 同时生成 primvar，给材质画白浪和泡沫</code></pre>
 <p>（上面的流水线写法是按原页三步改写的。）（补写）细分出来的新点本来没有浪的信息，每个点都按当前时间的波谱单独算偏移，大浪和小波都来自同一个波谱。</p>
-<p>cusp 的来历：对水平置换求偏导得到 2×2 的局部拉伸矩阵 J（原文写作雅可比矩阵）。det J ≈ 1 是没有变形，det J &lt; 1 是被挤压（接近浪尖），det J &lt; 0 是水面翻折。Houdini 里 cusp 低于 0 表示被拉开、大于 1 表示翻折，和 cusp ≈ 1 − det J 吻合，但具体公式文档没写，属于推断。局部拉伸矩阵怎么从频谱算出来，见 Gas Dynamics 的海面求值页。</p>
+<p>cusp 的来历：对水平置换求偏导得到 2×2 的局部拉伸矩阵 J（原文写作局部拉伸矩阵）。det J ≈ 1 是没有变形，det J &lt; 1 是被挤压（接近浪尖），det J &lt; 0 是水面翻折。Houdini 里 cusp 低于 0 表示被拉开、大于 1 表示翻折，和 cusp ≈ 1 − det J 吻合，但具体公式文档没写，属于推断。局部拉伸矩阵怎么从频谱算出来，见 Gas Dynamics 的海面求值页。</p>
 <h2 id="为什么不直接输入高精度-mesh">为什么不直接输入高精度 mesh</h2>
 <p>可以直接用。默认用渲染时置换，主要是为了大场景、长镜头。数据量：4096×4096 的 mesh 约 1680 万点，每帧约 700 MB，240 帧上百 GB（粗略估算）。精度分配：渲染时置换按相机自动分配密度。加载：Solaris 视口和 USD 场景更轻。所以小范围、短镜头直接缓存高精度 mesh 更简单；大海面、能看到地平线、长镜头时渲染时置换更划算。</p>
 <p>原页参考了 SideFX 文档的 Houdini Procedural: Ocean（Solaris 与 20.5 的 LOP 节点页）、Karma XPU、Ocean Surface 材质、Ocean Evaluate SOP，以及一篇 Karma XPU and Guided Oceans in Houdini 20 的文章。</p>

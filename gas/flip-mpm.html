@@ -818,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="grid-layout.html" aria-label="上一篇">←</a><span class="dim mono">19 / 19</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="grid-layout.html" aria-label="上一篇">←</a><span class="dim mono">19 / 19</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>19</b>　粒子与网格</div><h1>FLIP、APIC 与 MPM：同一套粒子网格框架</h1></div>
 <article><style>
@@ -848,7 +848,7 @@ GasLab.pipeStrip = function (box, hl) {
 
 <h2 id="一步">MPM 一步</h2>
 <p>写成函数流水线：粒子把速度和质量撒到节点；每个粒子按自己的 F 算应力，stress = material(F)，意思是「被拉成这样，我想往回弹多大的劲」；回弹力按权重分给节点、更新节点速度；粒子读回速度，用相邻节点的速度差更新 F；移动。你问「逐粒子算应力怎么解释」，每个粒子三步：从网格取速度梯度（节点速度乘核函数梯度的加权和）；更新 F ← (I + dt · 速度梯度) · F；用本构关系算应力，比如 fixed corotated：P = 2μ(F − R) + λ(J − 1)·J·F^(−T)，R 是 F 极分解出来的旋转（用 SVD 求），J = det(F)。下一步 P2G 时的力是 f_i = −Σ V0 · P · Fᵀ · 核梯度。应力只取决于自己的 F，几百万个粒子完全并行；塑性是在 SVD 之后把奇异值夹在 [1 − θc, 1 + θs] 里，超出的部分转进塑性部分 Fp。显式积分要求 dt &lt; Δx / c，声速 c = √(E/ρ)，材料越硬越慢。</p>
-<p>你的总结：「说白了mpm就是粒子这一步多做些积分，不要给我补充别的，我知道mpm没有压力投影去散等等」。认可：G2P 时多积分一个 F，P2G 时把 F 换算成的应力一并撒到网格，其余和 FLIP 一样。纯从工程看有三处对不上：网格和插值核（MPM 用同位网格加二次或三次 B 样条，线性核的梯度在格边不连续，粒子跨格时力会跳，不稳）；粒子不能随意增删（每个粒子带着 F 和初始体积 V0，FLIP 那套 reseed 基本用不上）；子步可能是 FLIP 的几倍到几十倍，CFL 要按材料声速重写。</p>
+<p>你的总结：「说白了mpm就是粒子这一步多做些积分，不要给我补充别的，我知道mpm没有压力投影去散等等」。认可：G2P 时多积分一个 F，P2G 时把 F 换算成的应力一并撒到网格，其余和 FLIP 一样。纯从工程看有三处对不上：网格和插值核（MPM 用同位网格加二次或三次 B 样条，线性核的梯度在格边不连续，粒子跨格时力会跳，不稳）；粒子不能随意增删（每个粒子带着 F 和初始体积 V0，FLIP 那套 reseed 基本用不上）；子步可能是 FLIP 的几倍到几十倍，单步跨格数 要按材料声速重写。</p>
 <p>在本机核实过 Houdini 的 MPM 是 MLS-MPM：houdini/ocl/sim/mpm.cl（3372 行）加 include/mpm_internal.h，NanoVDB 稀疏网格，mass_grid 是标量、vel_grid 是 vec3，节点在体素中心（coord + 0.5），同位；二次 B 样条 quadratic_stencil 覆盖 3×3×3；F = F·(I + dt·C)；应力用 SVD 加 fixed corotated，材料分支有 elastic、chunky、liquid、viscous、sandy。affine = stress + mass·C（stress 里已经乘了 −dt·V0·D_inv），D_inv = 4·dx_inv²（二次 B 样条惯性张量的逆），P2G 就是一行 grid_vel += weight · (p_mass·p_vel + affine·diff)，借用 C 这个属性存 affine 来省显存。</p>
 
 <h2 id="分叉">分叉在哪</h2>
@@ -856,11 +856,11 @@ GasLab.pipeStrip = function (box, hl) {
 <p>你又问「flip不也是逐个粒子算质量得到密度吗」。区别不在「逐粒子」这个形式，而在产生力的那个量能不能逐粒子定下来：不可压 FLIP 的力是压力，要满足全场散度为零，只能解全局方程，变密度时 density 只是方程里的系数；MPM 的力就是本构(F)。原始的可压 FLIP 用状态方程 p = k(ρ/ρ0 − 1) 局部显式地求压力，结构上和 MPM 同构（密度约等于体积版的 F，状态方程约等于本构），所以可压 FLIP 到 MPM 几乎是平滑过渡；不可压 FLIP 用全局投影代替了状态方程，两者才真正分开。你接着问「mpm产生力，不依靠格子的惯性吗」：依靠，节点质量 m_i = Σ w · m_p，v_i += dt · f_i / m_i。区别在惯性进来的时机：MPM 显式，力自己算好，最后除以惯性；不可压 FLIP 是惯性参与决定力本身（u − dt·∇p/ρ 必须无散，ρ 作为系数进压力方程联立）。隐式 MPM 要解 (M + dt²·K)Δv = …，结构上又像 FLIP 的压力求解了。</p>
 
 <h2 id="工程">Houdini 22 的 mpmsolver 里看到的</h2>
-<p>标准循环：初始化 Domain、Geometry、CFL、Collider → 重建 Grid（host / device 两条路，可选 NanoVDB）→ 按 CFL 和材料自适应子步 → P2G（确定性和非确定性二选一）→ 变形更新、内力和应力、外力积分 → 网格速度投影，SDF 与 HeightField 碰撞 → G2P → 粒子级的二次碰撞和死亡粒子清理 → NaN、Inf、CFL 检测。网格上的运算基本是 gasopencl，粒子几何操作走 sopsolver；碰撞两级；大量 if_not_all_sleeping 跳过静止区；激活方式有 omnidirectional 和 vel_based 两种。</p>
+<p>标准循环：初始化 Domain、Geometry、单步跨格数、Collider → 重建 Grid（host / device 两条路，可选 NanoVDB）→ 按 单步跨格数 和材料自适应子步 → P2G（确定性和非确定性二选一）→ 变形更新、内力和应力、外力积分 → 网格速度投影，SDF 与 HeightField 碰撞 → G2P → 粒子级的二次碰撞和死亡粒子清理 → NaN、Inf、单步跨格数 检测。网格上的运算基本是 gasopencl，粒子几何操作走 sopsolver；碰撞两级；大量 if_not_all_sleeping 跳过静止区；激活方式有 omnidirectional 和 vel_based 两种。</p>
 <p>非确定性的 P2G 存在的原因：P2G 是散射写入，多个粒子往同一个网格节点原子地加浮点数，浮点加法不满足结合律，(a + b) + c ≠ a + (b + c)，线程顺序每次不同，结果就有微小差别，几十帧后看得出来；确定性版本先排序、分组，按固定顺序累加，慢但可复现。两轮测试最终粒子数略有不同（111,576 和 111,903）就是这个现象。</p>
 <p>你问过：「它为什么不用已经写好的 Gas Integrator 打开一个 OpenCL 的模式就可以了？它要反过去用一个 OpenCL 节点重写一遍？」两者积分的不是同一种东西：Gas Integrator 是粒子积分器，用点属性 force、mass 更新 velocity、position；MPM 的力积分在网格上，velocity_grid = momentum_grid / mass_grid，velocity_grid += dt · (f_internal + f_external) / mass_grid，粒子位置要等 G2P 才动，还要处理质量接近 0 的阈值、只算活跃体素、跳过睡眠区。数据布局是 MPM 自己维护的稀疏网格。自己写 kernel 还能做融合：一次读入、全部算完、一次写出，内存流量降到几分之一。</p>
 <p>存储上三者也不同：FLIP 每步压力解前的网格速度是从粒子重新撒出来的，本质是重建，真正被平流的是粒子，稠密的 UT_VoxelArray 容器常驻，包围盒变了才重分配；DOP Sparse Pyro 的容器常驻，tile 按需压缩成常数或展开，Gas Reset Inactive 清零后 tile 被压缩，平流写进临时场后用 steal() 直接拿走底层数组、不复制；COP Pyro 的 NanoVDB 树只读，逻辑上每步一棵新树，物理显存是否复用无法确认。</p>
-<p>同样点数下，MPM 和 Vellum 每帧耗时接近（约 11 万粒子 0.65 秒对约 12 万点 0.68 秒），但 MPM 每个粒子每个子步要做的事重得多（P2G 原子加、网格力积分和碰撞、变形梯度更新常带 SVD、G2P，网格体素数常常多于粒子数，子步数由 CFL 和材料刚度自适应），Vellum 每个约束只做几次 XPBD 投影；生产中 MPM 镜头慢，主要是因为规模（几百万粒子）和材料，不算效率低。</p>
+<p>同样点数下，MPM 和 Vellum 每帧耗时接近（约 11 万粒子 0.65 秒对约 12 万点 0.68 秒），但 MPM 每个粒子每个子步要做的事重得多（P2G 原子加、网格力积分和碰撞、变形梯度更新常带 SVD、G2P，网格体素数常常多于粒子数，子步数由 单步跨格数 和材料刚度自适应），Vellum 每个约束只做几次 XPBD 投影；生产中 MPM 镜头慢，主要是因为规模（几百万粒子）和材料，不算效率低。</p>
 <p>拿 MPM 做布料（Bifrost）和 Vellum 比：MPM 所有接触都在背景网格上，同一格只有一个速度场，层与层之间天然不穿透，不需要自碰撞检测；短板全部来自网格分辨率，接触间隔约一个格子的「空气层」（Bifrost 的斗篷浮在肩上，要把 Detail Size Scale 调到 0.3 到 0.4）、细褶皱要极细的网格、P2G / G2P 来回有数值耗散显得发闷、贴近的两层被拖着一起动像有黏性、钉住和缝合和撕裂这类美术控制差。Vellum 的短板正相反：极端挤压、多层堆叠、高速时自碰撞会穿透和抖动。服装、旗帜、窗帘用 Vellum；大量布料揉成团、被沙土掩埋、和雪或流体双向耦合用 MPM。Houdini 22 的 MPM 没有专门的布料工作流。</p>
 <p>网格布局为什么一个用 MAC 一个用同位，见 <a href="grid-layout.html">同位与交错</a>；P2G / G2P 的细节见 <a href="p2g.html">粒子与网格之间搬速度</a>。</p>
 

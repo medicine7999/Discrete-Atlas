@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="semantic.html" aria-label="上一篇">←</a><span class="dim mono">18 / 24</span><a href="physics.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="semantic.html" aria-label="上一篇">←</a><span class="dim mono">18 / 24</span><a href="physics.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>18</b>　方法论　·　引用 2 篇笔记</div><h1>范畴论与布尔巴基：修正，不是颠覆</h1></div>
 <article>
@@ -289,7 +289,7 @@ draw();
 <h2 id="一个例子理性力学站在布尔巴基这边">一个例子：理性力学站在布尔巴基这边</h2>
 <p>这一节原在连续介质假设那页的第二节，两页本来在用同一个对比，挪到这里合成一份。</p>
 <p>20 世纪中叶，特鲁斯德尔（Truesdell）与诺尔（Noll）指出当时工程界的连续介质力学在数学与逻辑体系上不够严谨，存在大量经验主义拼凑。他们发起理性力学运动，引入现代张量分析、微分几何与公理化方法重建了连续介质力学的数学基础。（原文接着说”这一体系成为现代高阶有限元与计算力学软件的底层理论”，说得太满，这里删去。）</p>
-<p>理性力学在方法论上属于布尔巴基学派的结构主义路线，而非范畴论路线。它是公理化演绎：从少数基本公理（质量、动量、能量守恒，熵增原理，标架无关性）出发进行严格推演。它是基本结构的复合：拓扑与微分流形结构，连续体被视为欧氏空间中的嵌入，形变由光滑映射描述；张量与代数结构，通过张量描述应力与应变，构建本构方程，借用邻域不平衡算子（拉普拉斯 ∇²）描述动量与热量的扩散；分析与测度结构，守恒律以积分形式定义，经通量守恒定理（高斯散度定理：边界流出总量 = 内部散度总和）导出局部偏微分方程。</p>
+<p>理性力学在方法论上属于布尔巴基学派的结构主义路线，而非范畴论路线。它是公理化演绎：从少数基本公理（质量、动量、能量守恒，熵增原理，标架无关性）出发进行严格推演。它是基本结构的复合：拓扑与微分流形结构，连续体被视为平直空间中的嵌入，形变由光滑映射描述；张量与代数结构，通过张量描述应力与应变，构建本构方程，借用邻域不平衡算子（邻域不平衡算子 ∇²）描述动量与热量的扩散；分析与测度结构，守恒律以积分形式定义，经通量守恒定理（通量守恒定理：边界流出总量 = 内部散度总和）导出局部偏微分方程。</p>
 <p>它不属于范畴论，因为核心研究对象是连续体内部点与点之间的变形梯度与应力分布，高度依赖集合内部元素的微积分性质，而非不同力学系统之间的态射、函子或泛性质。用上面的对比表说，它要的正是范畴论丢掉的那部分：对象内部的元素。</p>
 <p>它也有抽象的界限：布尔巴基学派追求纯粹形式化并剥离物理直观；而连续介质力学必须描述真实物理世界，依赖实验测定的本构参数，因此无法走向绝对的纯数学抽象。</p>
 <p>连续介质假设那页的其余部分（连续是离散粒子的统计平均、学科架构）在<a href="physics.html">物理理论层级</a>；第四节（连续与离散的对偶、离散微分几何）去了 Geometry Context。</p>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>连通分量与分岛 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：连通分量与分岛。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="sdf-boolean.html" aria-label="上一篇">←</a><span class="dim mono">27 / 32</span><a href="particles-to-volume.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="sdf-boolean.html" aria-label="上一篇">←</a><span class="dim mono">27 / 32</span><a href="particles-to-volume.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>27</b>　运算</div><h1>连通分量与分岛</h1></div>
 <article>
@@ -104,10 +105,10 @@ for (int i = 0; i &lt; np; i++)
 <p>这样得到的岛编号是根点的序号，不是从 0 连续排的，需要连续编号时再按出现顺序重映射一次。要做 Primitive 连通，就把”面元”换成节点、把”共享边”当作合并条件。</p>
 <h2 id="bfs从一个点向外扩">BFS：从一个点向外扩</h2>
 <p>需要局部查询、或者想一边走一边记录走了几步时，用 BFS。它依赖底层维护”点 → 包含它的面元”的反查表（HDK 的 GA_Topology 默认维护）。步骤：选一个未标记的起点，推入队列，记下它的分量编号；队列不空时取出一个点，查出包含它的所有面元，再收集这些面元上的点并去重，得到它的直接邻居；把其中未标记的点赋同一个编号、打上标记、推入队列；重复直到队列为空，就提取出一个完整的岛。然后从下一个未标记的点开始下一个岛。</p>
-<p>（原文说 VEX 的 neighbours() 封装了这个 BFS 逻辑，这里改正：neighbours() 只返回一个点通过边直接相连的邻居，相当于 BFS 里”查直接邻居”那一步，整个遍历要自己写循环。原文还说 BFS 用来算测地距离，这里改正：BFS 给的是走了几步（跳数），不是沿表面的真实长度；按边长算最短路要用按距离逐个确定的最短路径，真正的测地距离见 <a href="diffusion.html">扩散与拉普拉斯</a> 里的热方法。）</p>
+<p>（原文说 VEX 的 neighbours() 封装了这个 BFS 逻辑，这里改正：neighbours() 只返回一个点通过边直接相连的邻居，相当于 BFS 里”查直接邻居”那一步，整个遍历要自己写循环。原文还说 BFS 用来算测地距离，这里改正：BFS 给的是走了几步（跳数），不是沿表面的真实长度；按边长算最短路要用按距离逐个确定的最短路径，真正的测地距离见 <a href="diffusion.html">扩散与邻域不平衡算子</a> 里的热方法。）</p>
 <h2 id="分岛与矩阵分块">分岛与矩阵分块</h2>
 <p>在物理求解器里，图的顶点是物理实体（粒子、刚体、软体顶点），边是实体之间的约束或碰撞接触。历史顺序是先有图论里无向图连通分量的概念，后来被引入刚体动力学，定名为约束岛（Constraint Islands），也叫碰撞岛。不同岛之间没有共享的顶点和边，所以它们的方程互不相干。</p>
-<p>在线性代数里，分岛等价于矩阵重排。求出每个顶点的岛编号后，按编号重新排序全局索引，相当于构造一个置换矩阵 P 做基变换：P·A·Pᵀ = diag(A₁, A₂, …, A_k)，Aₖ 是第 k 个岛内部的非零子矩阵，对角块以外全是 0。这说明各岛的子方程组完全独立，可以并发求解。（原文写作”全局求解矩阵（例如雅可比矩阵）会呈现严格的块对角结构”，这里改正：约束的局部拉伸矩阵 J 是”约束数 × 自由度数”的长方形矩阵，按岛重排行和列后是长方形的分块对角；严格方形块对角的是求解用的系统矩阵 A = J·M⁻¹·Jᵀ。）</p>
+<p>在线性代数里，分岛等价于矩阵重排。求出每个顶点的岛编号后，按编号重新排序全局索引，相当于构造一个置换矩阵 P 做基变换：P·A·Pᵀ = diag(A₁, A₂, …, A_k)，Aₖ 是第 k 个岛内部的非零子矩阵，对角块以外全是 0。这说明各岛的子方程组完全独立，可以并发求解。（原文写作”全局求解矩阵（例如局部拉伸矩阵）会呈现严格的块对角结构”，这里改正：约束的局部拉伸矩阵 J 是”约束数 × 自由度数”的长方形矩阵，按岛重排行和列后是长方形的分块对角；严格方形块对角的是求解用的系统矩阵 A = J·M⁻¹·Jᵀ。）</p>
 <h2 id="volume-上的连通">Volume 上的连通</h2>
 <p>这一格原笔记缺。Volume 没有面元，邻接关系来自体素索引：一个激活体素（或 SDF 里 φ &lt; 0 的内部体素）和它的 6 个面邻居（或 18、26 个邻居）相连，在这张图上做同样的连通分量搜索，就把一个 Volume 拆成互不相连的几块。Houdini 里对应的是 VDB Segment by Connectivity，它把每一块输出成单独的 VDB，常用来把一团 SDF 拆成独立的碎块再分别处理（VDB 一览页把它列在 Clip / Activate / Segment 一类里，见 <a href="vdb-nodes.html">VDB 节点一览</a>）。Point Cloud 同样没有现成的拓扑，要先用半径查询把近邻连起来，才谈得上连通。</p>
 </article>

@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="cpu-material.html" aria-label="上一篇">←</a><span class="dim mono">07 / 12</span><a href="camera.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="cpu-material.html" aria-label="上一篇">←</a><span class="dim mono">07 / 12</span><a href="camera.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>07</b>　材质　·　引用 4 篇笔记</div><h1>Volume 着色：Standard Volume 与 Whitewater</h1></div>
 <article>
@@ -95,7 +105,7 @@ pixel = L + T · background</code></pre>
         + ∫₀ᴰ T(t) · σe(t) dt                                       # 自发光贡献
 
 T(t) = exp(−∫₀ᵗ σt(s) ds)，σt = σa + σs</code></pre>
-<p>原页的话：“体积着色不是单一事件，而是沿光线路径积分（光在路径中不断与介质相互作用）。最终光强 = 散射贡献 + 自发光贡献。”T(t) 就是流水线里那个一路乘下来的 T：光从 t 处走到相机还剩多少，按指数衰减吸收（Beer–Lambert）累积。控制各向异性的是散射积分里的相函数 p(ω′, ω)：里面那层 ∫S² p(ω′, ω)·L_in dω′ 决定散射方向的分布。</p>
+<p>原页的话：“体积着色不是单一事件，而是沿光线路径积分（光在路径中不断与介质相互作用）。最终光强 = 散射贡献 + 自发光贡献。”T(t) 就是流水线里那个一路乘下来的 T：光从 t 处走到相机还剩多少，按指数衰减吸收累积。控制各向异性的是散射积分里的相函数 p(ω′, ω)：里面那层 ∫S² p(ω′, ω)·L_in dω′ 决定散射方向的分布。</p>
 <figure class="f-sg-volume-shading box"><span class="tag">图 · 光线步进</span>
 <style>
 .f-sg-volume-shading{margin:2.2em 0;padding:34px 20px 18px}
@@ -300,7 +310,7 @@ staticLayer(); recompute(false);
 <p>第二，烟本身就没有硬边。锯齿出现在”突变”的地方。烟的密度从浓到淡逐渐衰减，模拟里的平流和扩散又会进一步把它抹平，所以插值很容易把它表现得很顺。液体正好相反：它有一个锐利的界面，直接在网格上插值会糊或者出台阶，所以 FLIP 要先转成 level set 再变成表面（见 Gas Dynamics 的自由液面与窄带页）。</p>
 <p>第三，体积积分在做平均。一条光线会在体积里采几十到几百个样本，累积透射率和散射光，每个像素的颜色是沿途很多次采样的加权结果，本身就带很强的平滑作用。再加上像素滤波、每像素多次采样和运动模糊，单个体素的边界基本不可能显现出来。</p>
 <p>第四，体素通常比像素小或差不多大。以常见的分辨率，一个体素投影到屏幕上往往不到几个像素。只有镜头贴得很近、体素分辨率又低的时候，才会看到”糊”或者”块状”，而且通常先看到的是糊（插值把细节抹平），而不是锯齿。</p>
-<p>什么时候会穿帮：分辨率太低时烟会像一团棉花，缺少细节；镜头贴近烟的边缘时，偶尔能看出体素的格子纹理。前者靠提高分辨率或上采样解决，后者在渲染器里把体积滤波换成更宽的钟形（Gaussian）或三次滤波通常就能抹掉。插值本身的理论在 Geometry Context 的 Volume 笔记里。</p>
+<p>什么时候会穿帮：分辨率太低时烟会像一团棉花，缺少细节；镜头贴近烟的边缘时，偶尔能看出体素的格子纹理。前者靠提高分辨率或上采样解决，后者在渲染器里把体积滤波换成更宽的钟形或三次滤波通常就能抹掉。插值本身的理论在 Geometry Context 的 Volume 笔记里。</p>
 <h2 id="参数吸收散射相函数发光">参数：吸收、散射、相函数、发光</h2>
 <p>体积着色基于辐射传输方程（Radiative Transfer Equation），核心包含三个过程：</p>
 <div class="tw"><table>
@@ -336,7 +346,7 @@ staticLayer(); recompute(false);
 </table></div>
 <p>能量损失来自两个系数：吸收系数控制光被吸收的概率，散射系数控制光被随机散射的概率，二者单位都是 m⁻¹，也就是每走一米发生一次的期望次数。它们在流水线里乘上 density，所以 density 越大、这一步扣掉的透射率越多。</p>
 <p>体积分布函数（Volume Distribution Function, VDF）描述参与介质中光的散射分布。原页写”VDF 总是归一化——对所有方向积分为 1.0，只控制光线改变方向的概率，不改变能量总量”，这句说的其实是相函数：相函数 p 对所有方向积分为 1，只决定散射后往哪个方向走、不改变能量；VDF 除了相函数还带着吸收和散射系数，能量损失正是它管的（原文把相函数的性质写在了 VDF 上，这里改正）。</p>
-<p>相函数是定义在球面上的函数（输入方向 ω′、输出方向 ω），可以用球谐函数（Spherical Harmonics）展开表示；BRDF 表示各向异性反射时也可以在角度空间里用球谐函数展开。MaterialX 用的是单参数前后向相函数（Henyey-Greenstein），一个 anisotropy 参数就够：−1 是全部往回散（后向），0 是各向同性，+1 是全部往前散（前向）。烟和云一般偏前向，所以逆光看烟边会亮（补写）。</p>
+<p>相函数是定义在球面上的函数（输入方向 ω′、输出方向 ω），可以用球谐函数（Spherical Harmonics）展开表示；BRDF 表示各向异性反射时也可以在角度空间里用球谐函数展开。MaterialX 用的是单参数前后向相函数，一个 anisotropy 参数就够：−1 是全部往回散（后向），0 是各向同性，+1 是全部往前散（前向）。烟和云一般偏前向，所以逆光看烟边会亮（补写）。</p>
 <p>体积自身也可以发光，用发光分布函数（Emission Distribution Function, EDF）。体积发光的单位是 W·m⁻³·sr⁻¹，和面光源 EDF 的单位（W·m⁻²·sr⁻¹）不同（原文单位写成被 $ 包进中文括号的残缺公式，这里改正）：体积发光是”每走一米加多少辐射亮度”，沿光线积分一段长度才变成像素上的亮度，所以多一个 m⁻¹（补写）。这个单位是否和 MaterialX 规范原文一致（待查）。</p>
 <p>MaterialX 里和体积有关的几种类型：</p>
 <div class="tw"><table>
@@ -396,7 +406,8 @@ staticLayer(); recompute(false);
 <h2 id="pyro-着色曲线映射">Pyro 着色：曲线映射</h2>
 <p>用 Source Range 选定一段温度，映射到曲线的横轴上，再用曲线高度决定这段温度的亮度或颜色。</p>
 <p>你录的原话：“曲线跟这个 temperature 的值。 source range 从左到右会根据我输入的这个值去 temp 把 temperature 场这一这一排的数组给映射进去。如果说它 temperature 场它高于二，那我这个场就映射不到，那我这个曲线就映射不到了。”整理成一句：Source Range 把一段温度映射到曲线横轴，超出最大值（这里是 2）的温度在曲线上没有自己的位置。下面一节会写清楚，“映射不到”不等于不发光：高于最大值的温度被钳到最右端，仍然发光，只是彼此没有亮度差别。</p>
-<p>原页嵌了一个你做的 Source Range 交互图（pyro_ramp_source_range_mapping.html），在原页里，这里看不到；下面第二张图按这页的说法重画了一个。</p>
+<figure class="ixf box"><span class="tag">交互图 · Source Range 与 ramp 曲线</span><div class="ixw" style="--h:760px"><iframe src="../ix/pyro-source-range.html" title="Source Range 与 ramp 曲线" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>拖 Source Range 的最小值、最大值和某点的 temperature，看它落在曲线哪里；超出范围的温度被钳到曲线两端。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/pyro-source-range.html">单独打开</a></figcaption></figure>
+
 <p>调曲线：</p>
 <ul>
 <li>高温更强：拉高右边</li>
@@ -579,7 +590,7 @@ staticLayer(); draw();
 <ul>
 <li>Absorption / Scattering：物理系数（单位 m⁻¹），可按 RGB 分别设；density 不再直接接入，要自己乘到这两个系数上</li>
 <li>Anisotropy：−1～1，负值后向散射，正值前向散射，0 均匀；超过 ±0.8 容易出 fireflies（经验值，待查）</li>
-<li>Reflect Color / Reflect Roughness：反射层染色和粗糙度（没有旧版 PBR Non-Metallic 的 IOR / 界面反射比（Fresnel）等参数）</li>
+<li>Reflect Color / Reflect Roughness：反射层染色和粗糙度（没有旧版 PBR Non-Metallic 的 IOR / 界面反射比等参数）</li>
 <li>Gradient：世界空间法线，只给反射层用</li>
 </ul>
 <p>新旧对比：</p>

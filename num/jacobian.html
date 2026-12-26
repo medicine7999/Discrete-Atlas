@@ -68,13 +68,23 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="derivative.html" aria-label="上一篇">←</a><span class="dim mono">08 / 22</span><a href="autodiff.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="derivative.html" aria-label="上一篇">←</a><span class="dim mono">08 / 22</span><a href="autodiff.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>08</b>　局部线性化　·　引用 2 篇笔记</div><h1>局部拉伸矩阵与局部曲率矩阵</h1></div>
 <article>
-<p>两个矩阵都在做同一件事：在一点附近把映射局部线性化。局部拉伸矩阵 J（Jacobian）是一阶，把映射在这点附近近似成一个线性变换；局部曲率矩阵 H（Hessian）是二阶，告诉你这点附近是碗、倒碗还是马鞍。两者用一句话连起来：H = J(∇f)，局部曲率矩阵就是梯度的局部拉伸矩阵。</p>
+<p>两个矩阵都在做同一件事：在一点附近把映射局部线性化。局部拉伸矩阵 J是一阶，把映射在这点附近近似成一个线性变换；局部曲率矩阵 H是二阶，告诉你这点附近是碗、倒碗还是马鞍。两者用一句话连起来：H = J(∇f)，局部曲率矩阵就是梯度的局部拉伸矩阵。</p>
 <p>你在原页边上写过一句”多变量函数不就完了”。确实如此：J 就是一元导数 f′ 搬到多变量、多输出的函数上，H 就是二阶导 f″ 搬到多变量上，下面只按这个思路写，定义只留一份。</p>
 <h2 id="局部拉伸矩阵多维的一阶导数">局部拉伸矩阵：多维的一阶导数</h2>
 <p>局部拉伸矩阵是标量函数一阶导数在多维空间（多变量和向量值函数）中的直接推广，本质就是描述多维空间下的局部线性变化率矩阵。对 f: ℝⁿ → ℝᵐ，它是一个 m×n 的矩阵，元素 J_ij = ∂f_i/∂x_j。</p>
@@ -273,7 +283,7 @@ staticLayer(); draw();
 
 二维时  H = | f_xx  f_xy |
             | f_yx  f_yy |</code></pre>
-<p>二阶偏导在该点及邻域连续时，混合偏导与求导次序无关（克莱罗，Clairaut），f_xy = f_yx，所以 H 是实对称矩阵：可以正交对角化，特征值全是实数。这一条是后面能用特征值判极值的前提。</p>
+<p>二阶偏导在该点及邻域连续时，混合偏导与求导次序无关，f_xy = f_yx，所以 H 是实对称矩阵：可以正交对角化，特征值全是实数。这一条是后面能用特征值判极值的前提。</p>
 <p>和局部拉伸矩阵的关系就是核心式</p>
 <pre class="txt"><code>H(f) = J(∇f)      ∇f = [∂f/∂x1, ∂f/∂x2, …, ∂f/∂xn]ᵀ</code></pre>
 <p>对梯度再求一次局部拉伸矩阵，第 i 行是 ∂f/∂x_i 对各个 x_j 的偏导，正好就是二阶偏导矩阵。有些书写成 J(∇f)ᵀ，只是行列排列约定不同；H 对称，两种写法是同一个矩阵。注意向量值函数没有”一个”局部曲率矩阵，每个输出分量各有一个。</p>
@@ -288,8 +298,8 @@ staticLayer(); draw();
 <thead>
 <tr class="header">
 <th>层面</th>
-<th>一阶（Jacobian）</th>
-<th>二阶（Hessian）</th>
+<th>一阶</th>
+<th>二阶</th>
 </tr>
 </thead>
 <tbody>
@@ -310,7 +320,7 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<p>常用微分算子都能从这两个矩阵里读出来：标量场的梯度就是它的局部拉伸矩阵（只有一行）；向量场的散度 = 它的局部拉伸矩阵的迹，旋度 = 它的反对称部分；邻域不平衡算子 ∇²f = tr H，局部曲率矩阵的迹（原文写作”梯度、散度、旋度、拉普拉斯就是对 Jacobian、Hessian 的抽象”，说得太宽，这里改成逐个对应）。迹这条线接<a href="laplacian.html">邻域不平衡算子</a>。</p>
+<p>常用微分算子都能从这两个矩阵里读出来：标量场的梯度就是它的局部拉伸矩阵（只有一行）；向量场的散度 = 它的局部拉伸矩阵的迹，旋度 = 它的反对称部分；邻域不平衡算子 ∇²f = tr H，局部曲率矩阵的迹（原文写作”梯度、散度、旋度、邻域不平衡算子就是对 局部拉伸矩阵、局部曲率矩阵 的抽象”，说得太宽，这里改成逐个对应）。迹这条线接<a href="laplacian.html">邻域不平衡算子</a>。</p>
 <p>你在页边的另一条评论是”关联流体的曲率算法”：液面的曲率就是从这里来的，表面张力要的离散曲率见 Gas Dynamics 的表面张力页。</p>
 <h2 id="极值判定碗倒碗马鞍">极值判定：碗、倒碗、马鞍</h2>
 <p>流程六步：</p>
@@ -340,7 +350,7 @@ staticLayer(); draw();
 </tr>
 <tr class="even">
 <td>④</td>
-<td>二阶局部逐阶多项式逼近（泰勒展开）</td>
+<td>二阶局部逐阶多项式逼近</td>
 <td>局部近似函数形状</td>
 </tr>
 <tr class="odd">
@@ -408,16 +418,18 @@ det(H − λI) = (6 − λ)(10 − λ) − 4 = λ² − 16λ + 56 = 0
 λ = 8 ± 2√2  ≈  10.83, 5.17</code></pre>
 <p>（原文写作 λ = 8 ± √5，算错了，由 λ² − 16λ + 56 = 0 得 8 ± 2√2，这里改正；结论不变。）两个特征值都为正，H 正定，唯一临界点 (0, 0) 是局部极小值。用二维判别式也一样：D = 6·10 − 2² = 56 &gt; 0 且 f_xx = 6 &gt; 0。</p>
 <h2 id="切线迭代用曲率修正梯度">切线迭代：用曲率修正梯度</h2>
-<p>局部曲率矩阵是数值优化里二阶信息的来源。切线迭代（Newton）找临界点的更新是</p>
+<p>局部曲率矩阵是数值优化里二阶信息的来源。切线迭代找临界点的更新是</p>
 <pre class="txt"><code>x_{k+1} = x_k − H(x_k)⁻¹ ∇f(x_k)</code></pre>
-<p>近似曲率切线迭代（拟牛顿，如 BFGS）用 H 的近似代替精确值。这类方法用曲率修正梯度方向，比只用梯度的一阶方法更快逼近最优解。对上面那种二次函数，二阶展开就是它本身，所以一步就跳到临界点；但它找的是临界点，碰上马鞍也会跳到鞍点上（补写）。每一步其实是解一个线性方程 H Δx = −∇f，接<a href="solve.html">线性求解</a>那页”非线性靠切线迭代，每一步都在切线上解线性方程”。</p>
+<p>近似曲率切线迭代用 H 的近似代替精确值。这类方法用曲率修正梯度方向，比只用梯度的一阶方法更快逼近最优解。对上面那种二次函数，二阶展开就是它本身，所以一步就跳到临界点；但它找的是临界点，碰上马鞍也会跳到鞍点上（补写）。每一步其实是解一个线性方程 H Δx = −∇f，接<a href="solve.html">线性求解</a>那页”非线性靠切线迭代，每一步都在切线上解线性方程”。</p>
 <h2 id="离散局部曲率矩阵">离散局部曲率矩阵</h2>
 <p>在步长为 h 的二维 Volume 格子上，用相邻点做二阶展开再相加抵消一阶项，得到三个二阶偏导的差分式：</p>
 <pre class="txt"><code>f_xx ≈ [ f(x+h, y) − 2f(x, y) + f(x−h, y) ] / h²
 f_yy ≈ [ f(x, y+h) − 2f(x, y) + f(x, y−h) ] / h²
 f_xy ≈ [ f(x+h, y+h) − f(x−h, y+h) − f(x+h, y−h) + f(x−h, y−h) ] / (4h²)</code></pre>
 <p>五点差分格式本质上是离散局部曲率矩阵的迹的展开结果：把 f_xx 与 f_yy 相加（即取迹），合并同类项就是标准的五点格式。差分模板怎么变成稀疏矩阵的一行，见<a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。</p>
-<p>原笔记"密切圆"只有一个交互附件：曲面上一点的切平面、两个主方向的密切圆和密切抛物面，可拖动旋转、调点的位置，看主曲率 k₁、k₂ 和两者乘积怎么变，<a href="https://medicine7999.github.io/Dynalink-Memories/notion-raw/numerical-analysis/assets/4013d2854726807b9799f6c0f40c56bc/surface_tangent_plane_principal_circles_volume.html">打开交互图</a>。两个主曲率就是局部曲率矩阵的两个特征值。</p>
+<p>下面是"密切圆"那张图：曲面 z = f(x, y) 上一点的切平面、两个主方向的密切圆、密切抛物面，还有曲面下用柱子累加的体积。拖动旋转，调点的位置，看主曲率 k₁、k₂ 和它们的乘积怎么变。两个主曲率就是局部曲率矩阵的两个特征值，两个主方向就是它的两个特征向量；k₁·k₂ 是局部曲率矩阵的行列式，判定碗、山顶还是马鞍。</p>
+<figure class="ixf box"><span class="tag">交互图 · 密切圆与主曲率</span><div class="ixw" style="--h:760px"><iframe src="../ix/osculating-circles.html" title="密切圆与主曲率" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>切平面就是一阶（局部拉伸）那层；密切抛物面就是二阶（局部曲率矩阵）那层。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/osculating-circles.html">单独打开</a></figcaption></figure>
+
 <blockquote class="src"><h2 id="你的链条">你的链条，和它在模拟里的位置</h2>
 <p>你最早的说法（语音输入）：「就是一个函数它的一阶微分所系数所组成的矩阵叫做亚克比矩阵。它的二级微温的系数组成的矩阵叫黑塞矩阵。对这两个矩阵分析可以得到分别是盘数上升的快慢也就是梯度第二个就是函数的区域也就是它怎么说呢一个弯曲的程度吧」。大方向对。局部拉伸矩阵针对向量值函数（m×n，Δf ≈ J·Δx，最佳线性近似），「上升快慢」严格说是梯度，是标量函数时局部拉伸矩阵退化成的那一行；局部曲率矩阵针对标量函数，「弯曲程度」就是曲率。解方程组用局部拉伸矩阵（J·Δx = −F），求极值用局部曲率矩阵（H·Δx = −∇f），后者就是对 ∇f = 0 套用前者。你接着说：「你说的黑塞矩阵是针对标量数。其实就是说这个标量函数就是一阶篇导组成的系数矩阵。这是一个标量函数」。这里要改：标量函数的一阶偏导组成的是向量（梯度），不是矩阵；对梯度再求一次一阶偏导才是局部曲率矩阵。例 f = x²·y + y³：梯度 (2xy, x² + 3y²)，局部曲率矩阵 [[2y, 2x], [2x, 6y]]。最后你确认的版本：「哦那说白了就是在某种条件下这两者就是函数的梯度就对函数排列一次亚克比矩阵然后再排列一次矩阵也就是这个提速的亚克比矩阵就是黑塞矩阵」。对，条件是标量函数且二阶可微，H(f) = J(∇f)，第一步差一个转置，二阶偏导连续时矩阵对称，转置不用纠结。</p>
 <p>你后来要我照着原图重画，说：「这跟原图还是不是很对哦？原来有一个 x y z 坐标，还有切线抛物线，怎么也被你省略掉了？然后那个 function 它也没有那么简单曲线，它是一个逐渐往上的一个曲线，然后经过了一阶泰勒展开、二阶泰勒展开，啊，然后导出了函数的梯度编导信息，导出了函数的二阶编导信息，然后将这些信息的系数列为 matrix，它形成了亚克力矩阵和黑塞矩阵，是这样一个逻辑。」这条链（起伏上升的曲线 → 切线是一阶展开、抛物线是二阶展开 → 导出梯度和二阶偏导 → 系数排成矩阵）基本对，限定为多变量标量函数：一阶信息是梯度（只有一行的局部拉伸矩阵），二阶才是局部曲率矩阵；输出是向量时一阶才是多行的局部拉伸矩阵，二阶变成每个输出一个局部曲率矩阵。二阶展开 f(x+Δ) ≈ f + gᵀΔ + ½ΔᵀHΔ 里的「系数」是夹在 Δᵀ 和 Δ 中间那组二阶偏导。变量多了切线变切平面，抛物线变抛物面或马鞍面，这时才真正需要矩阵描述不同方向。</p>

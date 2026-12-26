@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>几何节点背后的能量最小化 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：几何节点背后的能量最小化。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,32 +70,32 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="context.html" aria-label="上一篇">←</a><span class="dim mono">04 / 32</span><a href="automaton.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="context.html" aria-label="上一篇">←</a><span class="dim mono">04 / 32</span><a href="automaton.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>04</b>　总纲</div><h1>几何节点背后的能量最小化</h1></div>
 <article>
 <p>很多几何节点（Smooth、Remesh、UV Flatten、Find Shortest Path、PolyReduce）背后都是”在曲面上写一个积分能量，离散成按面片求和，再去最小化它”；而 Bend、Twist、Transform 只是显式坐标变换，不属于这一类。这给”pointdeform 和 bend 等怎么原理化思考”一个回答：先问节点是在最小化能量、在插值捕获的形变，还是在套一个公式。</p>
-<p>原标题叫”黎曼积分”，是因为这些能量都是曲面上的积分，离散时变成把曲面切成小面片、逐块相加的分块求和。整体结构是两支：</p>
+<p>原标题叫”切片求和积分”，是因为这些能量都是曲面上的积分，离散时变成把曲面切成小面片、逐块相加的分块求和。整体结构是两支：</p>
 <pre><code>连续模型
 ├── 向量分析 / PDE（Volume）
 │   └── 连续场 → 规则采样 → 有限差分
 └── 微分几何 / 流形（Geometry）
     └── 积分泛函 → 离散化 → 能量最小化</code></pre>
-<h2 id="曲面上的拉普拉斯与曲率">曲面上的拉普拉斯与曲率</h2>
-<p>Smooth / Attribute Blur 的数学本质是梯度平方能量 min_f ∫_M |∇f|² dA，离散化后就是曲面上的拉普拉斯：Lap(f)ᵢ = Σⱼ wᵢⱼ (fⱼ − fᵢ)，权重可以是均匀的、按边长的，或结合邻接角度和面积的余切权重。对应节点 Smooth SOP、Attribute Blur SOP。节点做的是迭代几次”每点向邻居平均靠拢”，每一次相当于沿能量下降方向走一步，迭代次数决定平滑程度；真走到能量最小，属性会被抹成常数。（原文写作”在流形上全局最小化能量”，并把 Peak SOP 列为对应节点，这里改正：节点只走有限步，不是求全局最小；Peak 只是沿法线等量位移，不做平滑。）</p>
+<h2 id="曲面上的拉普拉斯与曲率">曲面上的邻域不平衡算子与曲率</h2>
+<p>Smooth / Attribute Blur 的数学本质是梯度平方能量 min_f ∫_M |∇f|² dA，离散化后就是曲面上的邻域不平衡算子：Lap(f)ᵢ = Σⱼ wᵢⱼ (fⱼ − fᵢ)，权重可以是均匀的、按边长的，或结合邻接角度和面积的余切权重。对应节点 Smooth SOP、Attribute Blur SOP。节点做的是迭代几次”每点向邻居平均靠拢”，每一次相当于沿能量下降方向走一步，迭代次数决定平滑程度；真走到能量最小，属性会被抹成常数。（原文写作”在流形上全局最小化能量”，并把 Peak SOP 列为对应节点，这里改正：节点只走有限步，不是求全局最小；Peak 只是沿法线等量位移，不做平滑。）</p>
 <p>Measure（面积 / 周长 / 曲率）的本质就是积分本身：面积 ∫<em>M 1 dA，周长 ∫</em>∂M ds，平均曲率总量 ∫_M H dA。离散化是对多边形面片面积求和、对顶点曲率求和，正是分块求和。对应节点 Measure SOP（Area、Perimeter、Curvature 里的 Gaussian / Mean 两种：两主曲率之积和两主曲率的平均）。</p>
 <h2 id="变分方法几何能量最小化">变分方法：几何能量最小化</h2>
 <p>Remesh 可以理解为最小化 E = ∫_M (|∇x|² + λ·distortion) dA：边长均匀、三角形质量好、局部面积守恒，寻找能量最低的顶点分布。不过 Houdini 的 Remesh 实际做的是一轮轮局部操作（切分过长的边、合并过短的边、翻边、沿切平面松弛点），每一轮让这个能量下降，而不是直接解一个全局最小化。（原文写作”通过最小化全局能量实现”，这里改正为逐步局部操作。）</p>
-<p>位置上的平滑（Smooth 作用在 P 上）是同一个梯度平方能量写在位置上：E(X) = Σ_(i,j) wᵢⱼ |xᵢ − xⱼ|²，这已经是离散形式，等效于曲面上拉普拉斯的弱形式。（原文在求和外又套了一层 ∫ dA，这里改正：离散后只剩求和。）Relax SOP 原文也归在这里，但它实际是让点在半径内互相推开、使间距均匀，更接近点之间的排斥能量，而不是拉普拉斯平滑。（原文把 Relax 和 Point Deform 都列为这一能量的对应节点，这里改正，Point Deform 见下文。）</p>
+<p>位置上的平滑（Smooth 作用在 P 上）是同一个梯度平方能量写在位置上：E(X) = Σ_(i,j) wᵢⱼ |xᵢ − xⱼ|²，这已经是离散形式，等效于曲面上邻域不平衡算子的弱形式。（原文在求和外又套了一层 ∫ dA，这里改正：离散后只剩求和。）Relax SOP 原文也归在这里，但它实际是让点在半径内互相推开、使间距均匀，更接近点之间的排斥能量，而不是不平衡平滑。（原文把 Relax 和 Point Deform 都列为这一能量的对应节点，这里改正，Point Deform 见下文。）</p>
 <h2 id="几何偏微分方程的离散化">几何偏微分方程的离散化</h2>
 <p>曲率流是几何热方程：∂x/∂t = Δ_M x = −2H·n，H 是平均曲率，点沿法线以与曲率成正比的速度移动（正负号随法线朝向的约定而定），离散上就是一步步做显式时间积分。（原文写作 ∂x/∂t = H·n，少了系数和符号，这里改正。）在节点上可以用 Measure SOP 算曲率，再按曲率乘法线去推点（Peak SOP 本身只做等量位移，按曲率缩放需要在 wrangle 里乘上曲率属性）。</p>
 <p>PolyReduce 用的是二次误差度量（QEM）：本质是 ∫_M distance² dA，即点到原曲面各平面的平方距离。每个顶点把相邻面的平面方程累成一个 4×4 二次型矩阵，每次合并一条边时选误差最小的那条，把误差积分化成了离散的矩阵运算。</p>
 <h2 id="测地线与路径">测地线与路径</h2>
-<p>Find Shortest Path 的本质是 min_γ ∫_γ ds，即曲面上的最短路径（测地线）。离散层面用按距离逐个确定的最短路径（Dijkstra）在 mesh 边上求，或用波前推进法（Fast Marching）求连续意义下的测地距离。沿 mesh 边走的路径会比真正的测地线略长。算法本身见 <a href="graph.html">图与数组</a>。</p>
+<p>Find Shortest Path 的本质是 min_γ ∫_γ ds，即曲面上的最短路径（测地线）。离散层面用按距离逐个确定的最短路径在 mesh 边上求，或用波前推进法（Fast Marching）求连续意义下的测地距离。沿 mesh 边走的路径会比真正的测地线略长。算法本身见 <a href="graph.html">图与数组</a>。</p>
 <h2 id="流形映射与参数化">流形映射与参数化</h2>
 <p>UV Flatten / UV Unwrap / UV Relax 的本质是 min ∫_M (|∇u|² + |∇v|²) dA：在三维曲面和二维平面之间建立映射，最小化角度失真（共形能量）或面积失真。纯梯度平方能量配上固定边界得到的是调和映射；共形能量是它减去映射后的面积。</p>
 <h2 id="vex-里的离散积分工具">VEX 里的离散积分工具</h2>
-<p><code>neighbours()</code> 取拓扑邻居，拉普拉斯通常就是用它取邻居后自己求和；<code>primintrinsic(0, "measuredarea", @primnum)</code> 取图元面积；<code>dihedral(a, b)</code> 返回把向量 a 转到 b 的旋转矩阵，两面法线的夹角可以用 <code>acos(dot(n1, n2))</code> 求，是离散曲率的基础。（原文还列了 <code>laplacian()</code> 和 <code>polyarea()</code>，在 VEX 函数表里没有确认到这两个函数，这里改为用 <code>neighbours()</code> 求和与 measuredarea intrinsic；原文说 <code>dihedral()</code> 直接给面法线夹角，这里改正为它返回的是旋转矩阵。）</p>
+<p><code>neighbours()</code> 取拓扑邻居，邻域不平衡算子通常就是用它取邻居后自己求和；<code>primintrinsic(0, "measuredarea", @primnum)</code> 取图元面积；<code>dihedral(a, b)</code> 返回把向量 a 转到 b 的旋转矩阵，两面法线的夹角可以用 <code>acos(dot(n1, n2))</code> 求，是离散曲率的基础。（原文还列了 <code>laplacian()</code> 和 <code>polyarea()</code>，在 VEX 函数表里没有确认到这两个函数，这里改为用 <code>neighbours()</code> 求和与 measuredarea intrinsic；原文说 <code>dihedral()</code> 直接给面法线夹角，这里改正为它返回的是旋转矩阵。）</p>
 <h2 id="pointdeform-和-bend-等怎么原理化思考">pointdeform 和 bend 等怎么原理化思考</h2>
 <p>按”每个点的新位置靠什么得到”可以把形变节点分成三类。</p>
 <p>第一类是显式映射：Transform、Bend、Twist。新位置是一个写死的公式 x’ = F(x)，比如 Bend 按点沿轴向的位置算出一个弯曲角，再绕弯曲中心旋转；每个点独立计算，不需要邻居，也没有能量。Transform 是仿射映射，Bend、Twist 是显式坐标系里的空间变换。</p>
@@ -151,7 +152,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 </tbody>
 </table></div>
-<p>判断标准是：算子是否通过局部邻域依赖，迭代地实现全局平滑或能量下降。是，就属于这里说的积分能量视角；只是对每个点套公式，就不是。和三种语境的关系见 <a href="context.html">语境分析</a>，拉普拉斯本身见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
+<p>判断标准是：算子是否通过局部邻域依赖，迭代地实现全局平滑或能量下降。是，就属于这里说的积分能量视角；只是对每个点套公式，就不是。和三种语境的关系见 <a href="context.html">语境分析</a>，邻域不平衡算子本身见 <a href="diffusion.html">扩散与邻域不平衡算子</a>。</p>
 </article>
 <nav class="pn"><a href="context.html"><span>← 03</span>语境分析</a><a class="n" href="automaton.html"><span>05 →</span>局部规则到全局秩序</a></nav>
 </main>

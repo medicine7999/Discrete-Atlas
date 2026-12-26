@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="matrix.html" aria-label="上一篇">←</a><span class="dim mono">04 / 22</span><a href="products.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="matrix.html" aria-label="上一篇">←</a><span class="dim mono">04 / 22</span><a href="products.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>04</b>　底座：线性代数　·　引用 4 篇笔记</div><h1>仿射变换与齐次坐标</h1></div>
 <article>
@@ -138,7 +138,7 @@ clip  = P · V · M · p                         // 渲染时再乘相机和投�
 </thead>
 <tbody>
 <tr class="odd">
-<td>欧氏几何</td>
+<td>保距几何</td>
 <td>距离、角度</td>
 <td>旋转、平移、反射</td>
 </tr>
@@ -154,7 +154,7 @@ clip  = P · V · M · p                         // 渲染时再乘相机和投�
 </tr>
 </tbody>
 </table></div>
-<p>变换的范围是射影 ⊃ 仿射 ⊃ 欧氏；变换越少，能保持的性质越多。</p>
+<p>变换的范围是射影 ⊃ 仿射 ⊃ 平直；变换越少，能保持的性质越多。</p>
 <h2 id="平移升一维变成剪切">平移升一维变成剪切</h2>
 <p>平移不是线性的：线性必有 f(0) = 0，平移却把原点送到 t，所以 3×3 装不下。办法是升一维，把平移变成剪切。</p>
 <p>一维的例子：x → x + t 不线性；把点写成 (x, 1)，对平面做剪切</p>

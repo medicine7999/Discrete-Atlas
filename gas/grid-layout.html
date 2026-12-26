@@ -818,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="ocean-guide.html" aria-label="上一篇">←</a><span class="dim mono">18 / 19</span><a href="flip-mpm.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="ocean-guide.html" aria-label="上一篇">←</a><span class="dim mono">18 / 19</span><a href="flip-mpm.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>18</b>　网格布局</div><h1>同位与交错：值存在格子哪里</h1></div>
 <article><style>
@@ -862,7 +862,7 @@ GasLab.pipeStrip = function (box, hl) {
 <li>MPM 用同位：主开销在 P2G / G2P，不做压力投影，力来自应力乘核函数梯度，没有棋盘问题；三个分量共用一套 B 样条权重，C、F 的更新也不分分量。液体的压力来自状态方程。</li>
 </ul>
 <p>你说过「MPM不用求解压力项，不需要使用交错网格对吧，所以就用体素中心同位网格，也就是cellbased」，对。MPM 理论上这些点叫「节点」（有限元的顶点），论文里（Taichi 的 mls-mpm88 写 base = int(x·inv_dx − 0.5)）节点在整数格点 i·dx，Houdini 放在 (i + 0.5)·dx，对齐 NanoVDB 的体素中心。MPM 只有一套点阵，角点还是中心只是整体平移半格，B 样条权重只看粒子到节点的相对距离，结果完全一样。真正影响 MPM 结果的是插值核（线性、二次、三次，越宽越平滑越稳、也越黏越慢，Houdini 用二次）和传输方式（PIC、APIC、MLS，Houdini 用 MLS）。节点放中心的工程好处是能用同一个下标直接查碰撞 VDB 的 SDF；墙落在节点上还是节点之间，会影响边界条件的写法。</p>
-<p>你问过「交错网格和同位网格是否是我唯一接触的两种……差分网格」。不是，按三个独立的问题分：有没有网格（纯网格的欧拉 Pyro；粒子加网格的 FLIP、APIC、MPM；纯粒子的 Vellum Fluids 是 PBF，靠粒子约束保密度，老 Particle Fluid Solver 是 SPH 核函数加权；频域谱方法的 Ocean）；网格是什么结构（均匀稠密；稀疏，Sparse Pyro、VDB；窄带，FLIP Narrow Band；自适应八叉树，FLIP 的 Solve Pressure with Adaptivity，内部粗、液面细；带分数权重的 cut-cell，Variational 每个面带流体和固体的比例，边界不再是阶梯；多重网格是求解手段，不是存储）；样本放在哪。交错还是同位只回答第三个问题。三角形、四面体上的离散外微分流体，Houdini 没有。</p>
+<p>你问过「交错网格和同位网格是否是我唯一接触的两种……差分网格」。不是，按三个独立的问题分：有没有网格（纯网格、定点视角的 Pyro；粒子加网格的 FLIP、APIC、MPM；纯粒子的 Vellum Fluids 是 PBF，靠粒子约束保密度，老 Particle Fluid Solver 是 SPH 核函数加权；频域谱方法的 Ocean）；网格是什么结构（均匀稠密；稀疏，Sparse Pyro、VDB；窄带，FLIP Narrow Band；自适应八叉树，FLIP 的 Solve Pressure with Adaptivity，内部粗、液面细；带分数权重的 cut-cell，Variational 每个面带流体和固体的比例，边界不再是阶梯；多重网格是求解手段，不是存储）；样本放在哪。交错还是同位只回答第三个问题。三角形、四面体上的离散外微分流体，Houdini 没有。</p>
 
 <h2 id="容器与算子">容器一样，算子跟着摆法走</h2>
 <p>你说过「MAC网格和同位网格的实现是完全不一样的」，大部分对，但「完全」过了。容器可以是同一种：Houdini 的速度场是 SIM_VectorField，即三个 SIM_RawField，即三个 UT_VoxelArray，只是采样位置是 Center 还是 SIM_SAMPLE_FACEX / Y / Z；OpenVDB 的交错网格也是一个 Vec3 网格，标上 GRID_STAGGERED，x 分量在左面、y 在下面、z 在后面。不同的是凡用到「位置」的代码：采样位置、分辨率（MAC 的 x 分量是 (N+1)×N×N）、插值、P2G / G2P 按分量、散度和梯度、边界，以及读一个点的速度要去三处取值。</p>

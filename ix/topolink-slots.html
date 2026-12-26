@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Topolink 槽位与分页</title>
+<meta name="claude:search" content="一个交互示意页，展示一类几何元素在分页存储里的槽位、空洞、连续序号和跨帧 id 之间的映射，以及每一页内属性按分量交错排列的内存格子。可以删点、加点、整理碎片，点任意槽位看它在序号和页内存里的位置。黑底米白等宽字的工程图风格，类似数据结构可视化或内存布局图。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e0e0e;--ink:#e6dfcc;--lab:#969184;--dim:#5a5750;--line:#2c2c2a;--box:#181715;--fill:#24221d;--x:#d98a5f;--y:#8fb88a;--z:#8f9fd6;--red:#d6452f}
+:root[data-theme=light]{color-scheme:light;--bg:#f2efe6;--ink:#1a1916;--lab:#5e5a50;--dim:#9a958a;--line:#d6d1c4;--box:#e8e4d8;--fill:#ddd6c3;--x:#b25a2e;--y:#3f7a3a;--z:#3f55a8;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.m{font-family:"JetBrains Mono",ui-monospace,monospace;font-feature-settings:"zero" 1}
+main{max-width:1180px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-left)) 48px}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px;font-weight:500}
+p.sub{color:var(--lab);margin:0 0 20px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+button,select{font:15px "Noto Sans SC",sans-serif;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:4px;min-height:40px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--lab)}button:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:default}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
+.lab b{display:block;font-weight:600}.lab span{color:var(--lab);font-size:13px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 0}
+.page{border:1px solid var(--line);padding:22px 6px 6px;position:relative;display:flex;gap:4px;flex:none}
+.page i{position:absolute;top:4px;left:6px;font-style:normal;font-size:12px;color:var(--dim)}
+.page.const{border-color:var(--lab)}
+.c{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:var(--box);font-size:15px;cursor:pointer;position:relative}
+.c.hole{background:none;cursor:default;color:transparent}
+.c.hole::after{content:"";position:absolute;inset:6px;background:linear-gradient(to top right,transparent 47%,var(--red) 48% 52%,transparent 53%)}
+.c.sel{outline:2px solid var(--ink);outline-offset:1px}
+.o .c{background:var(--fill)}
+.id .c{background:none}
+svg#map{display:block;width:100%;height:70px}
+svg#map line{stroke:var(--dim);stroke-width:1}svg#map line.sel{stroke:var(--ink);stroke-width:2}
+.note{color:var(--lab);font-size:14px;margin:4px 0 0 122px}
+.read{border:1px solid var(--line);padding:10px 14px;margin:22px 0 14px;min-height:48px;font-size:14px;color:var(--lab)}
+.read b{color:var(--ink);font-weight:600}
+.mem{display:grid;gap:2px;margin-top:8px}
+.mem div{height:30px;display:grid;place-items:center;font-size:12px;color:#0e0e0e}
+.mem .h{background:none!important;border:1px dashed var(--dim);color:var(--dim)}
+.mem .s{outline:2px solid var(--ink);outline-offset:1px}
+.leg{display:flex;flex-wrap:wrap;gap:16px;color:var(--lab);font-size:13px;margin-top:10px}
+.leg span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--k)}
+.small{color:var(--dim);font-size:13px;margin-top:22px}
+@media(max-width:600px){.row{grid-template-columns:1fr}.note{margin-left:0}.c{width:34px;height:34px}}
+@media(prefers-reduced-motion:no-preference){.c,.mem div{transition:background .15s}}
+</style></head><body><main>
+<h1>槽位、序号和页内存</h1>
+<p class="sub">一类元素（这里是 point）在 Topolink 里怎么存，Attributes 表格里又怎么显示。点任意槽位，看它在序号、id 和页内存里分别是哪一格。为了看得清，这里一页只有 8 个元素，实际是 1024 个。</p>
+<div class="bar">
+  <button id="del">删除选中点</button><button id="add">加一个点</button><button id="defrag">整理碎片</button><button id="reset">重置</button>
+  <select id="attr" aria-label="属性"><option value="P">position · float × 3</option><option value="Cd">color_diffuse · float × 3</option><option value="N">normal · float × 3</option><option value="pscale">particle_scale · float × 1</option></select>
+</div>
+<div class="row"><div class="lab"><b class="m">slot</b><span>存储槽位</span></div><div class="strip m" id="slots"></div></div>
+<p class="note">删掉的点只留空洞，后面的数据不搬；新点追加到末尾，不填空洞。一页的值全相同时只存一个值（常量页，框线变亮）。</p>
+<div class="row"><div></div><svg id="map" aria-hidden="true"></svg></div>
+<div class="row o"><div class="lab"><b class="m">ordinal</b><span>表格行号</span></div><div class="strip m" id="ords"></div></div>
+<div class="row id" style="margin-top:8px"><div class="lab"><b class="m">id</b><span>跨帧身份</span></div><div class="strip m" id="ids"></div></div>
+<p class="note">ordinal 永远从 0 连续，删一个就重排；id 跟着点走，整理碎片也不变。</p>
+<div class="read m" id="read" aria-live="polite"></div>
+<div class="row"><div class="lab"><b class="m" id="pgname">page</b><span>页内存，从左到右就是内存顺序</span></div><div><div class="mem m" id="mem"></div><div class="leg" id="leg"></div></div></div>
+
+<h2 style="font-size:24px;font-weight:500;margin:48px 0 6px">实际大小：一页 1024 个点</h2>
+<p class="sub">同样的规则放回真实页大小。一页排成 32 × 32，每一格是一个 slot，也就是一个点；格子里分成几段，就是这个属性每个点有几个 float（position 是 x y z 三段）。从左到右、从上到下就是内存顺序，红框是空洞。点任意格子，看它是哪个 slot、表格第几行、id 是多少。</p>
+<div class="bar">
+  <button id="pg0">page 0</button><button id="pg1">page 1</button><button id="pg2">page 2</button>
+  <select id="attr2" aria-label="属性"><option value="P">position · float × 3</option><option value="N">normal · float × 3</option><option value="Cd">color_diffuse · float × 3</option><option value="pscale">particle_scale · float × 1</option></select>
+</div>
+<div class="read m" id="read2" aria-live="polite"></div>
+<div style="overflow-x:auto"><canvas id="cv2" style="display:block;touch-action:none;cursor:crosshair"></canvas></div>
+<div class="leg" id="leg2"></div>
+<p class="small">示意数据。规则依据 Topolink 规格里的 ElementMap 和 PagedArray：页大小固定、页内按分量交错（AoS）、删除留空洞、整理碎片只在节点求值边界进行。</p>
+</main>
+<script>
+{
+const PS=8,$=i=>document.getElementById(i),NM={P:'position',N:'normal',Cd:'color_diffuse',pscale:'particle_scale'};
+let st,sel;
+function init(){st={live:[],id:[],P:[],Cd:[],N:[],pscale:[],next:0};for(let i=0;i<24;i++)push();st.live[3]=0;st.live[6]=0;for(let i=16;i<24;i++)st.pscale[i]=0.1;sel=0;}
+function push(){const i=st.live.length,u=i*0.7;st.live.push(1);st.id.push(st.next++);st.P.push([Math.cos(u),i*0.1,Math.sin(u)].map(v=>+v.toFixed(2)));st.Cd.push([(i%5)/4,0.5,1-(i%5)/4].map(v=>+v.toFixed(2)));st.N.push([Math.cos(u),0,Math.sin(u)].map(v=>+v.toFixed(2)));st.pscale.push(+(0.05+0.02*(i%4)).toFixed(2));}
+function ords(){const o=[];st.live.forEach((l,s)=>{if(l)o.push(s)});return o;}
+function isConst(p,a){const v=[];for(let s=p*PS;s<Math.min(st.live.length,(p+1)*PS);s++){if(!st.live[s])return false;v.push(JSON.stringify(st[a][s]))}return v.length==PS&&v.every(x=>x==v[0]);}
+function cellsHTML(list,cls){return list.join('');}
+function draw(){
+  const a=$('attr').value,n=st.live.length,np=Math.ceil(n/PS),o=ords();
+  let h='';for(let p=0;p<np;p++){h+=`<div class="page${isConst(p,a)?' const':''}"><i>page ${p}</i>`;for(let s=p*PS;s<Math.min(n,(p+1)*PS);s++)h+=`<div class="c${st.live[s]?'':' hole'}${s==sel?' sel':''}" data-s="${s}">${s}</div>`;h+='</div>';}
+  $('slots').innerHTML=h;
+  $('ords').innerHTML=o.map((s,k)=>`<div class="c${s==sel?' sel':''}" data-s="${s}">${k}</div>`).join('');
+  $('ids').innerHTML=o.map(s=>`<div class="c${s==sel?' sel':''}" data-s="${s}">${st.id[s]}</div>`).join('');
+  requestAnimationFrame(lines);
+  const sp=Math.floor(sel/PS),k=o.indexOf(sel),comp=a=='pscale'?1:3,names=a=='Cd'?'rgb':a=='pscale'?'v':'xyz';
+  $('pgname').textContent='page '+sp;
+  const cst=isConst(sp,a);
+  $('mem').style.gridTemplateColumns=`repeat(${cst?comp:PS*comp},minmax(0,1fr))`;
+  let m='';const cols=['--x','--y','--z'];
+  const base=sp*PS,end=cst?base+1:Math.min(n,base+PS);
+  for(let s=base;s<end;s++)for(let c=0;c<comp;c++){const v=comp==1?st[a][s]:st[a][s][c];const col=comp==1?'--y':cols[c];
+    m+=st.live[s]?`<div class="${s==sel?'s':''}" style="background:var(${col});opacity:${0.55+0.45*Math.min(1,Math.abs(v))}">${names[c]}${s-base}</div>`:`<div class="h">空</div>`;}
+  $('mem').innerHTML=m;
+  $('leg').innerHTML=(comp==1?[['--y','值']]:[...names].map((x,i)=>[cols[i],x])).map(([k,t])=>`<span style="--k:var(${k})">${t}</span>`).join('')+(cst?'<span style="--k:var(--lab)">常量页：整页只存这一个值</span>':'<span style="--k:transparent">虚线格是空洞，位置还在但不算数</span>');
+  const val=st.live[sel]?JSON.stringify(st[a][sel]).replace(/,/g,', '):'—';
+  $('read').innerHTML=st.live[sel]?`slot <b>${sel}</b> → page <b>${sp}</b>，页内第 <b>${sel%PS}</b> 个 → ordinal <b>${k}</b>（表格第 ${k} 行）→ id <b>${st.id[sel]}</b><br>${NM[a]} = ${val}，在这一页里从第 <b>${(sel%PS)*comp}</b> 个 float 开始，连续 ${comp} 个`:`slot <b>${sel}</b> 是空洞，没有 ordinal，表格里没有这一行`;
+  $('del').disabled=!st.live[sel];
+}
+function lines(){
+  const svg=$('map'),R=svg.getBoundingClientRect();let l='';
+  for(const s of ords()){const a=document.querySelector(`#slots [data-s="${s}"]`),b=document.querySelector(`#ords [data-s="${s}"]`);if(!a||!b)continue;
+    const A=a.getBoundingClientRect(),B=b.getBoundingClientRect();l+=`<line class="${s==sel?'sel':''}" x1="${A.left+A.width/2-R.left}" y1="0" x2="${B.left+B.width/2-R.left}" y2="70"/>`;}
+  svg.innerHTML=l;
+}
+document.addEventListener('click',e=>{const c=e.target.closest('.c[data-s]');if(c&&!c.classList.contains('hole')){sel=+c.dataset.s;draw();}});
+$('del').onclick=()=>{if(!st.live[sel])return;st.live[sel]=0;const o=ords();sel=o.find(s=>s>sel)??o[o.length-1]??0;draw();};
+$('add').onclick=()=>{push();sel=st.live.length-1;draw();};
+$('defrag').onclick=()=>{const o=ords(),cur=st.id[sel];const nx={live:[],id:[],P:[],Cd:[],N:[],pscale:[],next:st.next};for(const s of o){nx.live.push(1);for(const k of['id','P','Cd','N','pscale'])nx[k].push(st[k][s]);}st=nx;sel=Math.max(0,st.id.indexOf(cur));draw();};
+$('reset').onclick=()=>{init();draw();};
+$('attr').onchange=draw;
+new ResizeObserver(()=>lines()).observe(document.body);
+document.querySelectorAll('.strip').forEach(x=>x.addEventListener('scroll',lines));
+init();draw();
+}
+
+{
+const NP=3,PS=1024,T=NP*PS,NM={P:'position',N:'normal',Cd:'color_diffuse',pscale:'particle_scale'},$=i=>document.getElementById(i),cv=$('cv2'),cx=cv.getContext('2d');
+const live=new Uint8Array(T).fill(1),D={P:[],N:[],Cd:[],pscale:[]};let pg=0,sel=-1;
+let r=7;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};
+for(let i=0;i<T;i++){if(i<2*PS&&rnd()<0.06)live[i]=0;const u=i/PS*Math.PI*16,v=(i%128)/128*Math.PI;
+ D.P.push([Math.cos(u)*Math.sin(v),Math.cos(v),Math.sin(u)*Math.sin(v)]);D.N.push([Math.cos(u),Math.sin(v)*0.5,Math.sin(u)]);
+ D.Cd.push([(i%32)/31,((i>>5)%32)/31,0.5+0.5*Math.sin(i*0.05)]);D.pscale.push(i>=2*PS?0.1:0.05+0.15*rnd());}
+const ord=new Int32Array(T);let k=0;for(let i=0;i<T;i++)ord[i]=live[i]?k++:-1;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let cell=8;
+const LW=64,GAP=3,CPR=32;let bw=24,bh=18;
+function cfg(){const a=$('attr2').value,t=a=='pscale'?1:3;return{a,t}}
+function isConst(){const a=$('attr2').value;if(a!='pscale')return false;for(let i=pg*PS;i<(pg+1)*PS;i++){if(!live[i]||D.pscale[i]!==D.pscale[pg*PS])return false}return true}
+function draw(){const c=cfg(),W=cv.parentNode.clientWidth||340;bw=Math.max(c.t==3?18:12,Math.floor((W-LW)/CPR));bh=c.t==3?Math.max(14,Math.round(bw*0.62)):Math.max(14,Math.round(bw*0.9));
+ const rows=PS/CPR,w=LW+CPR*bw,h=rows*bh+22,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);const cols=c.t==3?[css('--x'),css('--y'),css('--z')]:[css('--y')];const cst=isConst();
+ cx.font='11px ui-monospace,Menlo,monospace';cx.textBaseline='middle';cx.fillStyle=css('--lab');
+ for(let j=0;j<CPR;j+=4){cx.textAlign='center';cx.fillText('+'+j,LW+j*bw+bw/2,9)}
+ for(let r=0;r<rows;r++){const y=22+r*bh;cx.textAlign='right';cx.fillStyle=css('--lab');cx.fillText(String(pg*PS+r*CPR),LW-10,y+bh/2);
+  for(let j=0;j<CPR;j++){const e=r*CPR+j,s=pg*PS+e,x=LW+j*bw,iw=bw-GAP,ih=bh-GAP;
+   if(!live[s]){cx.globalAlpha=1;cx.strokeStyle=css('--red');cx.lineWidth=1;cx.strokeRect(x+.5,y+.5,iw-1,ih-1);cx.globalAlpha=0.18;cx.fillStyle=css('--red');cx.fillRect(x,y,iw,ih);continue}
+   if(cst&&e>0){cx.globalAlpha=0.35;cx.strokeStyle=css('--lab');cx.setLineDash([2,2]);cx.strokeRect(x+.5,y+.5,iw-1,ih-1);cx.setLineDash([]);continue}
+   const sw=iw/c.t;for(let k=0;k<c.t;k++){cx.globalAlpha=0.62;cx.fillStyle=cols[k];cx.fillRect(x+k*sw,y,k==c.t-1?iw-k*sw:sw-1,ih)}
+   cx.globalAlpha=0.9;cx.strokeStyle=css('--ink');cx.lineWidth=1;cx.globalAlpha=0.28;cx.strokeRect(x+.5,y+.5,iw-1,ih-1)}}
+ cx.globalAlpha=1;if(sel>=0&&Math.floor(sel/PS)==pg){const e=sel%PS;cx.strokeStyle=css('--ink');cx.lineWidth=2;cx.strokeRect(LW+(e%CPR)*bw-1.5,22+Math.floor(e/CPR)*bh-1.5,bw-GAP+3,bh-GAP+3)}
+ ['pg0','pg1','pg2'].forEach((id,i)=>$(id).style.borderColor=i==pg?css('--ink'):'');
+ const holes=[...live.slice(pg*PS,(pg+1)*PS)].filter(x=>!x).length;
+ $('leg2').innerHTML=(c.t==3?[...(c.a=='Cd'?'rgb':'xyz')].map((n,i)=>`<span style="--k:${cols[i]}">${n}</span>`).join(''):`<span style="--k:${cols[0]}">值</span>`)+`<span style="--k:var(--red)">空洞 ${holes} 个</span>`+(cst?`<span style="--k:var(--lab)">常量页：实际只存第一格那一个值，虚线格不占内存</span>`:'');
+ info()}
+function info(){const c=cfg();if(sel<0||Math.floor(sel/PS)!=pg){$('read2').innerHTML=`page <b>${pg}</b>：32 × 32 = 1024 格，每格是一个 slot（一个点），格里 ${c.t} 段就是这个点的 ${c.t} 个 float。共 <b>${PS*c.t}</b> 个 float，约 <b>${PS*c.t*4/1024} KB</b>，覆盖 slot ${pg*PS} 到 ${pg*PS+PS-1}。`;return}
+ const s=sel,v=c.t==1?D[c.a][s].toFixed(3):D[c.a][s].map(x=>x.toFixed(3)).join(', ');
+ $('read2').innerHTML=live[s]?`slot <b>${s}</b> = page ${pg} 页内第 <b>${s%PS}</b> 格（slot>>10 = ${s>>10}，slot&1023 = ${s&1023}）→ ordinal <b>${ord[s]}</b> → id <b>${s}</b><br>${NM[c.a]} = (${v})，页内从第 <b>${(s%PS)*c.t}</b> 个 float 开始，字节偏移 ${(s%PS)*c.t*4}`:`slot <b>${s}</b> 是空洞：位置还占着，但没有 ordinal，表格里没有这一行`}
+function pick(e){const R=cv.getBoundingClientRect(),j=Math.floor((e.clientX-R.left-LW)/bw),r=Math.floor((e.clientY-R.top-22)/bh);if(j<0||j>=CPR||r<0||r>=PS/CPR)return;sel=pg*PS+r*CPR+j;draw()}
+cv.addEventListener('pointerdown',pick);cv.addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&e.buttons==0)pick(e)});
+['pg0','pg1','pg2'].forEach((id,i)=>$(id).onclick=()=>{pg=i;sel=-1;draw()});$('attr2').onchange=draw;
+new ResizeObserver(draw).observe(cv.parentNode);draw();
+}
+</script>
+</body></html>

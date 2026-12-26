@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="material-integral.html" aria-label="上一篇">←</a><span class="dim mono">05 / 12</span><a href="cpu-material.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="material-integral.html" aria-label="上一篇">←</a><span class="dim mono">05 / 12</span><a href="cpu-material.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>05</b>　材质　·　引用 3 篇笔记</div><h1>OpenPBR 的参数结构：界面、介质与混合</h1></div>
 <article>
@@ -79,7 +89,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </blockquote>
 <p>OpenPBR 本身是一个大一统着色器（über-shader）的参数化：用尽量少、尽量直观的参数，让使用者尽可能停留在物理合理的范围内。DFG 那页的方法句放在这里当提醒：“节点参数是面向创作的控制接口，不是 D、F、G 三个公式项的同义词。”D、F、G 只是微表面镜面反射的计算配方，不是整个 OpenPBR 的分类表；漫反射、体积吸收和散射、Fuzz、自发光、几何裁切都不能硬塞进 DFG。</p>
 <h2 id="界面反射拿走-f剩下-1f-进入材料">界面：反射拿走 F，剩下 1−F 进入材料</h2>
-<p>介电基底的表面是一个粗糙的 GGX 微表面界面，用一个 BSDF 描述（粗糙界面透射模型，原名 Walter 2007）。它同时有反射侧和透射侧，两侧共用同一组 D、G，再用界面反射比（Fresnel）F 分配能量：</p>
+<p>介电基底的表面是一个粗糙的 GGX 微表面界面，用一个 BSDF 描述（粗糙界面透射模型）。它同时有反射侧和透射侧，两侧共用同一组 D、G，再用界面反射比F 分配能量：</p>
 <pre class="txt"><code>反射侧  fr(ωi, ωo) = F · D · G / (4 · |n·ωi| · |n·ωo|)
 透射侧  ft(ωi, ωo) = (|ωi·ht| · |ωo·ht|) / (|n·ωi| · |n·ωo|)
                      · ηo² · (1 − F) · D · G / (ηi·(ωi·ht) + ηo·(ωo·ht))²</code></pre>
@@ -503,7 +513,12 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 若是微表面镜面反射：主要落在 D、F、G 哪一项？
     ↓
 若不属于 DFG：它控制漫反射、体积吸收/散射、层混合、发光还是几何？</code></pre>
-<p>所以 OpenPBR 参数不是互相重复的：粗糙度和各向异性主要塑造 D 和 G；IOR、Specular Weight 和 Color、Metalness、Thin Film 参与 F 或分支选择；其他参数配置各自的散射成分和层组合。两篇原页各带一个 HTML 附件（OpenPBR-界面-介质-混合.html、OpenPBR-DFG-节点参数解释图.html），DFG 页末尾还有 2 张截图，都在原页里，这里看不到。</p>
+<p>所以 OpenPBR 参数不是互相重复的：粗糙度和各向异性主要塑造 D 和 G；IOR、Specular Weight 和 Color、Metalness、Thin Film 参与 F 或分支选择；其他参数配置各自的散射成分和层组合。</p>
+<figure class="ixf box"><span class="tag">交互图 · OpenPBR 节点参数</span><div class="ixw" style="--h:980px"><iframe src="../ix/openpbr-dfg.html" title="OpenPBR 节点参数" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>按参考节点树的比例摆的 OpenPBR 分支和参数节点。点参数节点，右边面板给出它的作用、落在 D、F、G 哪一项、和谁容易混。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/openpbr-dfg.html">单独打开</a></figcaption></figure>
+<figure class="ixf box"><span class="tag">交互图 · 界面、内部介质与混合</span><div class="ixw" style="--h:980px"><iframe src="../ix/openpbr-interface.html" title="界面、内部介质与混合" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>光先在界面上按 F 和 1 − F 分成反射和进入，进入的部分再交给内部介质。点左边节点看解释。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/openpbr-interface.html">单独打开</a></figcaption></figure>
+<figure class="ixg box"><span class="tag">原页配图 · OpenPBR：以 DFG 为锚点理解材质模型</span><div class="ims"><img src="../notion-raw/scene-graph/assets/7b93d2854726830e84d481c3586e25d5/2-image.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/scene-graph/assets/7b93d2854726830e84d481c3586e25d5/image.png" alt="原页配图 2" loading="lazy"></div></figure>
+
+
 <h2 id="附录一houdini-22-mtlx-openpbr-surface-参数表">附录一：Houdini 22 MtlX OpenPBR Surface 参数表</h2>
 <p>Houdini 按基底分支显示 Glossy-Diffuse、Metallic 和透射界面的同名参数，这些是分支版本，不是多个同名镜面层叠加。</p>
 <p>Base</p>
@@ -612,7 +627,7 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 </tr>
 <tr class="odd">
 <td>Transmission Depth</td>
-<td>指数衰减吸收（Beer 定律）</td>
+<td>指数衰减吸收</td>
 <td>光在介质内部走多远后达到指定的透射颜色</td>
 </tr>
 <tr class="even">
@@ -623,7 +638,7 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 <tr class="odd">
 <td>Transmission Dispersion Abbe Number</td>
 <td>色散</td>
-<td>色散系数（Abbe Number），描述折射率随波长变化的程度</td>
+<td>色散系数，描述折射率随波长变化的程度</td>
 </tr>
 <tr class="even">
 <td>Transmission Scatter</td>
@@ -736,8 +751,8 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 </tbody>
 </table></div>
 <h2 id="附录二f-位置上的三组参数">附录二：F 位置上的三组参数</h2>
-<p>这一节来自 OpenPBR 页后半的”公式层”，讲 metal、specular、thin-film 三组参数怎么改 F。具体公式是 AI 对规范的转述，还没对过规范原文（待查）。骨架仍是渲染方程 Lo(ωo) = ∫Ω fr(ωi, ωo) · Li(ωi) · cos θi dωi，一块典型的 OpenPBR 表面被拆成若干 lobe（漫反射、基底镜面、薄膜修正、Coat 镜面、Fuzz 等），这三组参数控制基底镜面 lobe。所有镜面 lobe 都用微表面镜面反射公式（Cook–Torrance）fspec = D(h) · F(ωi, h) · G(ωi, ωo) / (4 · (n·ωi) · (n·ωo))，D 默认 GGX，G 是和 GGX 配套的微表面遮蔽函数（Smith-GGX），F 分金属和介质两套。</p>
-<p>metal 组。base_metalness = 1 时基底走导体分支，用 F82-tint 近似，解决只用反射比近似式（Schlick）描述不了金属边缘色彩的问题。μ 是入射角余弦：</p>
+<p>这一节来自 OpenPBR 页后半的”公式层”，讲 metal、specular、thin-film 三组参数怎么改 F。具体公式是 AI 对规范的转述，还没对过规范原文（待查）。骨架仍是渲染方程 Lo(ωo) = ∫Ω fr(ωi, ωo) · Li(ωi) · cos θi dωi，一块典型的 OpenPBR 表面被拆成若干 lobe（漫反射、基底镜面、薄膜修正、Coat 镜面、Fuzz 等），这三组参数控制基底镜面 lobe。所有镜面 lobe 都用微表面镜面反射公式fspec = D(h) · F(ωi, h) · G(ωi, ωo) / (4 · (n·ωi) · (n·ωo))，D 默认 GGX，G 是和 GGX 配套的微表面遮蔽函数，F 分金属和介质两套。</p>
+<p>metal 组。base_metalness = 1 时基底走导体分支，用 F82-tint 近似，解决只用反射比近似式描述不了金属边缘色彩的问题。μ 是入射角余弦：</p>
 <pre class="txt"><code>F_metal(μ) = specular_weight · [F_s(μ) − Δ82(μ)]
 F_s(μ)     = F0 + (1 − F0) · (1 − μ)⁵ ,      F0 = base_weight · base_color
 Δ82(μ)     = μ·(1 − μ)⁶ / (μ̄·(1 − μ̄)⁶) · [F_s(μ̄) − F(μ̄)]
@@ -748,11 +763,11 @@ F_s(μ)     = F0 + (1 − F0) · (1 − μ)⁵ ,      F0 = base_weight · base_c
 ε  = sgn(η − 1) · √(specular_weight · F0)
 η′ = (1 + ε) / (1 − ε)</code></pre>
 <p>（原文左边写作 F_s(μ)，右边与 μ 无关，这里改写成 F0。）specular_color 对反射做 RGB 染色（比如带色的镀膜玻璃），specular_roughness 和 specular_roughness_anisotropy 控制 GGX 的各向同性或各向异性 α。原理：介质反射比曲线的形状由物理严格限定，这种做法保持形状不变，只通过重解 IOR 把整条曲线沿纵轴缩放，比直接把曲线乘一个颜色更符合光学行为。</p>
-<p>thin-film 组。在金属或介质基底上再叠一层微米级的极薄介质膜，用薄膜干涉公式（Belcour–Barla）把虹彩直接写进 F。thin_film_weight 是 0～1 的覆盖率（常接遮罩控制厚度渐变或褪色），thin_film_thickness 是物理厚度 d，决定干涉条纹间距，thin_film_ior 是薄膜折射率 n_f，决定峰值色调。简化的干涉公式：</p>
+<p>thin-film 组。在金属或介质基底上再叠一层微米级的极薄介质膜，用薄膜干涉公式把虹彩直接写进 F。thin_film_weight 是 0～1 的覆盖率（常接遮罩控制厚度渐变或褪色），thin_film_thickness 是物理厚度 d，决定干涉条纹间距，thin_film_ior 是薄膜折射率 n_f，决定峰值色调。简化的干涉公式：</p>
 <pre class="txt"><code>F_film(λ, μ) = (F12 + F23 + 2·√(F12·F23)·cos δ) / (1 + F12·F23 + 2·√(F12·F23)·cos δ)
 δ = 4π · n_f · d · μ / λ</code></pre>
 <p>F12、F23 是薄膜上、下界面的单次反射比；严格说 δ 里的 μ 应是光在膜内折射角的余弦，并且这个简化式忽略了界面反射带来的相位跳变（补写）。工程上这部分折算成对 F 的波长相关调制，再乘进微表面公式。膜极薄，不引入新的法线分布或遮蔽，所以不改 D 和 G，只改 F。</p>
-<p>小结：metal 组用导体 F82-tint 定 F，specular 组定介质 F 的基准 IOR、色调和能量缩放，thin-film 组在同一个 F 上叠干涉调制。三者都插在 F 的位置，D（GGX）、G（Smith-GGX）和分母 4·(n·ωi)·(n·ωo) 的骨架始终不变。</p>
+<p>小结：metal 组用导体 F82-tint 定 F，specular 组定介质 F 的基准 IOR、色调和能量缩放，thin-film 组在同一个 F 上叠干涉调制。三者都插在 F 的位置，D（GGX）、G（遮蔽函数）和分母 4·(n·ωi)·(n·ωo) 的骨架始终不变。</p>
 <blockquote class="src"><p>原笔记（3 篇）：OpenPBR：界面、内部介质与混合（草稿）、OpenPBR：以 DFG 为锚点理解材质模型、Metallic-Roughness工作流</p>
 </blockquote>
 </article>

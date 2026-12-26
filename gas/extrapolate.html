@@ -816,9 +816,19 @@ GasLab.pipeStrip = function (box, hl) {
     b.style.display = "inline-flex"; b.style.alignItems = "center"; pipe.appendChild(b);
   });
 };
-</script></head>
+</script><style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
+</head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="p2g.html" aria-label="上一篇">←</a><span class="dim mono">07 / 19</span><a href="diffuse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="p2g.html" aria-label="上一篇">←</a><span class="dim mono">07 / 19</span><a href="diffuse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>07</b>　粒子与网格　·　引用 3 篇笔记</div><h1>外推与补粒子：Extrapolate、reseed、droplet</h1></div>
 <article>
@@ -895,7 +905,7 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </script>
 </figure>
 <h2 id="为什么-flip-离不开它">为什么 FLIP 离不开它</h2>
-<p>第一，插值模板会越界：G2P 和回溯取值都要用周围 8 个格点做插值，粒子在液面附近时，有几个格点在空气里，空气里的速度没有定义。第二，粒子一个子步会跑出液面：走 v·Δt 那么远，沿途都需要速度，外推带宽必须盖住这段距离。这就是 Use Max Speed 按最大速度加宽带宽的原因，和 <a href="advect.html">搬运：回溯取值</a> 里每步最多走几格（CFL）控制路径误差是同一回事。第三，投影只保证液体内部无散：液体外的速度是外推出来的，不受压力约束，所以外推必须在投影之后做。</p>
+<p>第一，插值模板会越界：G2P 和回溯取值都要用周围 8 个格点做插值，粒子在液面附近时，有几个格点在空气里，空气里的速度没有定义。第二，粒子一个子步会跑出液面：走 v·Δt 那么远，沿途都需要速度，外推带宽必须盖住这段距离。这就是 Use Max Speed 按最大速度加宽带宽的原因，和 <a href="advect.html">搬运：回溯取值</a> 里每步最多走几格控制路径误差是同一回事。第三，投影只保证液体内部无散：液体外的速度是外推出来的，不受压力约束，所以外推必须在投影之后做。</p>
 <p>FLIP 有自由液面，速度只在液体里有意义，必须外推；Pyro 的烟在整个域里都有速度，没有”液体外面”，主流程不需要外推。这和 <a href="p2g.html">P2G / G2P</a>、Variational 投影一样，都是”有没有自由表面”带来的分歧。P2G 的 Extrapolated 选项是”从粒子外推”，本节点是”沿 SDF 外推”。</p>
 <h2 id="参数-方法选项">参数 ↔︎ 方法选项</h2>
 <div class="tw"><table>
@@ -1056,6 +1066,7 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </table></div>
 <p>Narrowband 会强制打开 reseeding：narrowband 会算出窄带的 field（nb_field），再由 Gas Seed Fluid Particles 在其中撒点；启用窄带就意味着必须重新撒点，所以 reseeding 会强制保持开启。窄带本身见 <a href="surface.html">自由液面与窄带</a>。原来的啤酒模拟笔记（工程档案）里也记过一句，那个效果”属于 reseeding 的逻辑”。</p>
 <p>这两个 microsolver 用的空间结构，原笔记对照本机 HDK 22.0.368 头文件核实过：用的不是哈希表，而是 OpenVDB 的 openvdb::tools::PointIndexGrid，FLIP 里”粒子 → 场”的这一族（Particle To SDF、Particle To Field 等）基本都走这套结构。PointIndexGrid 的原理、它和空间哈希的关系、HDK 里几种点邻域结构的对照表，迁到 Memories 的空间数据结构笔记（“空间哈希”“点云半径查询”旁边），这里不再展开。</p>
+<figure class="ixg box"><span class="tag">原页配图 · Gas Particle Count & Gas Seed Fluid Particles</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d28547268079bc16e9747ba1aad9/image.png" alt="原页配图 1" loading="lazy"></div></figure>
 <blockquote class="src"><p>原笔记（3 篇）：Gas Extrapolate（速度外推：沿法线的常值延拓）、Under-Resolved Particles、Gas Particle Count &amp; Gas Seed Fluid Particles</p>
 </blockquote>
 </article>

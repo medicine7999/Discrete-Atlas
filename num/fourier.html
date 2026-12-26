@@ -70,19 +70,19 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="products.html" aria-label="上一篇">←</a><span class="dim mono">06 / 22</span><a href="derivative.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="products.html" aria-label="上一篇">←</a><span class="dim mono">06 / 22</span><a href="derivative.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　底座：线性代数　·　引用 1 篇笔记</div><h1>频率分解与球谐函数</h1></div>
 <article>
-<p>频率分解（Fourier）和球谐函数是”同一种思想在不同拓扑流形上的体现”：都用一组正交基，把复杂的信号拆成不同频率分量的叠加；这组基都是所在流形上邻域不平衡算子的特征函数，在直线和圆环上是 sin / cos，在球面上是球谐。离散的时候，它就是一次矩阵乘法 y = F x，也就是换一个基。</p>
+<p>频率分解和球谐函数是”同一种思想在不同拓扑流形上的体现”：都用一组正交基，把复杂的信号拆成不同频率分量的叠加；这组基都是所在流形上邻域不平衡算子的特征函数，在直线和圆环上是 sin / cos，在球面上是球谐。离散的时候，它就是一次矩阵乘法 y = F x，也就是换一个基。</p>
 <h2 id="先看离散一次换基">先看离散：一次换基</h2>
 <p>把 n 个等距采样看成一个 n 维向量，频率分解就是下面这串函数（补写）：</p>
 <pre class="txt"><code>x  = sample(f, n)              # n 个等距采样，一个 n 维向量
 y  = F x                       # F[j][k] = ω^(j·k)，ω = e^(−2πi/n)：换到频率基，y[k] 是第 k 个频率的系数
 y&#39; = keep(y, 前 k 个频率)       # 高频系数置零：低通、压缩、去噪都是这一步
 x&#39; = F⁻¹ y&#39; = (1/n) · conj(F) y&#39;   # 换回原来的基，得到只含低频的重建</code></pre>
-<p>离散频率分解（DFT）就是矩阵乘法 y = F x，F 是单位根排成的矩阵（Vandermonde）：第 j 行是 ω^j 的 0、1、2……次幂。它的列两两正交，所以逆矩阵不用解方程，取共轭再除以 n 就是（补写）。这正是<a href="matrix.html">矩阵：线性映射的编码</a>里”换基”的一个例子：信号本身没变，只是从”每个采样点的值”这组基，换成了”每个频率的振幅”这组基。每个系数 y[k] 也就是信号和第 k 个基波的点积，一次投影（见<a href="products.html">向量的积</a>）。</p>
-<p>快速频率分解（FFT）是计算同一个结果的快速算法，直接做矩阵乘法要 n² 次乘加，它利用单位根的周期性把计算对半拆，降到约 n log n 次（补写）。Houdini 里的节点是 Volume FFT，海面那条线在 Gas Dynamics 的海面求值组里。用处：快速多项式乘法、信号处理、偏微分方程的数值解。</p>
+<p>离散频率分解（DFT）就是矩阵乘法 y = F x，F 是单位根排成的矩阵：第 j 行是 ω^j 的 0、1、2……次幂。它的列两两正交，所以逆矩阵不用解方程，取共轭再除以 n 就是（补写）。这正是<a href="matrix.html">矩阵：线性映射的编码</a>里”换基”的一个例子：信号本身没变，只是从”每个采样点的值”这组基，换成了”每个频率的振幅”这组基。每个系数 y[k] 也就是信号和第 k 个基波的点积，一次投影（见<a href="products.html">向量的积</a>）。</p>
+<p>快速频率分解是计算同一个结果的快速算法，直接做矩阵乘法要 n² 次乘加，它利用单位根的周期性把计算对半拆，降到约 n log n 次（补写）。Houdini 里的节点是 Volume FFT，海面那条线在 Gas Dynamics 的海面求值组里。用处：快速多项式乘法、信号处理、偏微分方程的数值解。</p>
 <figure class="f-na-fourier box"><span class="tag">图 · 只留前 k 个频率</span>
 <style>
 .f-na-fourier{margin:2.2em 0;padding:34px 20px 18px}
@@ -246,11 +246,11 @@ staticLayer(); load(); setK(3);
 <h2 id="为什么偏偏是-sincos">为什么偏偏是 sin、cos</h2>
 <p>连续的情形，在一维或平坦周期域（圆环，或二维平面）上，频率分解用 sin、cos（或复指数 e^(inx)）作正交基：</p>
 <pre class="txt"><code>f(x) = Σ cₙ e^(inx)，n 从 −∞ 到 ∞，n 是频率</code></pre>
-<p>这些基函数是一维邻域不平衡算子（拉普拉斯 ∇²）∂²/∂x² 的特征函数：∂²/∂x² e^(inx) = −n² e^(inx)。把算子作用在一个频率分量上，形状不变，只乘上 −n²（补写）。几何上读：频率越高，每个点和邻居平均的差越大，不平衡越厉害，而且不平衡的样子和它自己一模一样（补写）。所以”拿邻域不平衡算子的特征函数当正交基”就是频率分解的本体，算子本身见<a href="laplacian.html">邻域不平衡算子</a>；Geometry Context 的扩散页在 mesh 上用的也是这个视角。一个直接的后果：扩散对每个频率分量各自独立地按 e^(−n²t) 衰减，高频先死，所以扩散会抹平细节（补写）。</p>
+<p>这些基函数是一维邻域不平衡算子（邻域不平衡算子 ∇²）∂²/∂x² 的特征函数：∂²/∂x² e^(inx) = −n² e^(inx)。把算子作用在一个频率分量上，形状不变，只乘上 −n²（补写）。几何上读：频率越高，每个点和邻居平均的差越大，不平衡越厉害，而且不平衡的样子和它自己一模一样（补写）。所以”拿邻域不平衡算子的特征函数当正交基”就是频率分解的本体，算子本身见<a href="laplacian.html">邻域不平衡算子</a>；Geometry Context 的扩散页在 mesh 上用的也是这个视角。一个直接的后果：扩散对每个频率分量各自独立地按 e^(−n²t) 衰减，高频先死，所以扩散会抹平细节（补写）。</p>
 <p>这类平直信号（音频、图像这些建立在直角坐标上的数据）用频率分解最顺手。另一个经验事实决定了它好用：真实信号展开后，高频系数一般很快趋于零，所以只留前面一小截就够把形状重建出来（原文”关键认知”那段的意思）。</p>
 <h2 id="球面上球谐函数">球面上：球谐函数</h2>
 <p>要处理方向性数据，或者围绕某一点的球面信号，平坦空间的频率分解就不行了：如果硬在球坐标的 θ、φ 上做二维频率分解，球的南北两极会出现严重的几何奇异（失真和不连续），因为整条 θ = 0 的边在球面上只是一个点（补写）。</p>
-<p>球谐函数 Yₗᵐ(θ, φ) 就是原生定义在球面 S² 上的那组”频率分解正交基”，它是球面上曲面不平衡算子（Laplace–Beltrami）的特征函数，特征值是 −l(l+1)（补写）。任意一个球面上的函数都可以展开成：</p>
+<p>球谐函数 Yₗᵐ(θ, φ) 就是原生定义在球面 S² 上的那组”频率分解正交基”，它是球面上曲面不平衡算子的特征函数，特征值是 −l(l+1)（补写）。任意一个球面上的函数都可以展开成：</p>
 <pre class="txt"><code>f(θ, φ) = Σ Σ cₗᵐ Yₗᵐ(θ, φ)，l 从 0 到 ∞，m 从 −l 到 l</code></pre>
 <p>频率在球面上被拆成两个数。阶数（degree）l 相当于一维里的主频率，决定纬度方向有多少个波带，l 越大细节越丰富、频率越高（l ≥ 0）。次数（order）m 决定经度方向的波纹分割，范围是 −l ≤ m ≤ l。说得更准一点：Yₗᵐ 值为 0 的节线一共 l 条，其中 |m| 条是经线、l − |m| 条是纬线圈；m = 0 时全是纬线圈，|m| = l 时全是经线，像切西瓜（补写）。每一阶 l 有 2l + 1 个函数，前 L 阶加起来一共 L² 个系数（补写）。</p>
 <figure class="f-na-fourier2 box"><span class="tag">图 · 球谐的 l 与 m</span>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>mesh 的半边与邻接 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：mesh 的半边与邻接。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -67,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="graph.html" aria-label="上一篇">←</a><span class="dim mono">07 / 32</span><a href="mesh-topology.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="graph.html" aria-label="上一篇">←</a><span class="dim mono">07 / 32</span><a href="mesh-topology.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>07</b>　mesh</div><h1>mesh 的半边与邻接</h1></div>
 <article>
@@ -132,20 +143,22 @@ document.querySelectorAll('.hf button').forEach(b=>b.addEventListener('click',()
 </script>
 </figure>
 <h2 id="用法平滑扩散边界">用法：平滑、扩散、边界</h2>
-<p>最典型的用法是拉普拉斯平滑或属性模糊，把邻居的属性值平均回自己：</p>
+<p>最典型的用法是不平衡平滑或属性模糊，把邻居的属性值平均回自己：</p>
 <pre class="c"><code>int nbs[] = neighbours(0, @ptnum);
 vector sum = 0;
 foreach (int nb; nbs)
     sum += vector(point(0, &quot;Cd&quot;, nb));
 if (len(nbs) &gt; 0)
     @Cd = sum / len(nbs);</code></pre>
-<p>（原代码没有判断邻居数为 0 的情况，孤立点会除以 0，这里加了判断；point() 前加 vector() 是为了让返回类型明确。）这就是”邻居加权重”的最简单形式，权重全取 1/n，拉普拉斯在 mesh 上就是这么来的，更完整的讨论见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
+<p>（原代码没有判断邻居数为 0 的情况，孤立点会除以 0，这里加了判断；point() 前加 vector() 是为了让返回类型明确。）这就是”邻居加权重”的最简单形式，权重全取 1/n，邻域不平衡算子在 mesh 上就是这么来的，更完整的讨论见 <a href="diffusion.html">扩散与邻域不平衡算子</a>。</p>
 <p>同样的套路还能做：属性沿 mesh 扩散传播（RBD 约束网络里把 active=1 一帧帧传给相邻点）、边界检测、法线和曲率估计。边界检测原文写的是 len(neighbours()) &lt; 4 判为边缘点，这只在规则的四边面 mesh 上成立，三角 mesh 内部点的邻居数常常是 5、6、7（原文写作”len(neighbours()) &lt; 4 判为边缘点”，这里改正为只适用于规则四边 mesh）；通用的判断是看这个点上有没有只属于一个面的边，也就是某条半边找不到另一侧的同边半边。</p>
 <h2 id="没有半径搜索">没有半径搜索</h2>
 <p>neighbours() 没有半径搜索。它和 nearpoints() / pcfind() / pcopen() 那套完全不一样，后者要先给点建一棵空间树再查（见 <a href="pc-query.html">Point Cloud 半径查询</a>）。所以 Point Cloud、未焊接的碎片、Facet 打断后的面，彼此都是邻居数为 0 的孤立点。点与点之间需要连接关系，也就是拓扑。想用就 Poly Fill 之类把拓扑补上。</p>
 <p>性能上，neighbours() 是 O(邻居数) 的常数级查表，非常廉价；nearpoints 要建/查 Point Cloud 树，贵得多。所以只要几何是连通 mesh，做平滑、扩散、松弛一律优先 neighbours()，别用半径搜索去模拟。</p>
 <p>Volume VOP 或 POP 里说的 neighbor 是另一回事：体素靠索引偏移取 6 或 26 邻域（见 <a href="volume-index.html">Volume 的索引坐标与 VEX</a>），粒子靠 Point Cloud 半径查询。这也是为什么 volume vop 也可以缝合高度场。补充一下那篇高度场笔记，体素和体素之间也有拓扑关系，只不过这种拓扑不用存，规则网格的索引本身就说明了谁挨着谁。</p>
-<p>原页末尾有 4 张截图，在原笔记里。</p>
+<p>原页末尾的 4 张截图放在下面。</p>
+<figure class="ixg box"><span class="tag">原页配图 · neighbor（半边）</span><div class="ims"><img src="../notion-raw/geometry-context/assets/4013d28547268148b86ac99effccb944/image_%283%29.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/geometry-context/assets/4013d28547268148b86ac99effccb944/image_%282%29.png" alt="原页配图 2" loading="lazy"><img src="../notion-raw/geometry-context/assets/4013d28547268148b86ac99effccb944/image_%281%29.png" alt="原页配图 3" loading="lazy"><img src="../notion-raw/geometry-context/assets/4013d28547268148b86ac99effccb944/image.png" alt="原页配图 4" loading="lazy"></div></figure>
+
 <h2 id="对照跨几何体最近点查找来自-disintegration-笔记">对照：跨几何体最近点查找（来自 Disintegration 笔记）</h2>
 <p>为几何体 A 的每个点找到几何体 B 中最近的点的 index，存为属性 i@neargrowth；然后在 Point Wrangle 里根据 i@neargrowth 从几何体 B 读取属性 custage。这一类是 nearpoint() 最近点查询，和上面的拓扑 neighbours() 不同，不要求连接关系，两份几何之间本来就没有边可走。</p>
 </article>

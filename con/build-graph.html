@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="bullet-types.html" aria-label="上一篇">←</a><span class="dim mono">08 / 13</span><a href="breaking.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="bullet-types.html" aria-label="上一篇">←</a><span class="dim mono">08 / 13</span><a href="breaking.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>08</b>　约束图与断裂　·　引用 7 篇笔记</div><h1>约束图怎么建</h1></div>
 <article>
@@ -83,7 +93,10 @@ class       = classify(pts)                         # 点上写分类属性（cl
 lines.group = (class[pt0] == class[pt1]) ? 簇内 : 簇间
 lines.strength = 簇内 ? 高 : 低                      # 或直接删掉簇间的线</code></pre>
 <p>下面三节分别讲 connect、classify 之后怎么用，以及在 Vellum 粒子上的两层 Glue 版本。</p>
-<p>第一行 fracture 之后还有一步打包。原笔记写"packed 将 pieces 打包并计算质心属性"，你评论说"其实没写清楚这是打包成点属性（位移变换）和凹面体"：打包后每块碎片在 DOP 里就是一个点加一份变换（位置、朝向），求解器只推这一个点；碰撞形状另算，选凹面体（Concave）时才按碎片的真实形状碰撞，默认是凸包。Voronoi 切割背后用的是 Delaunay 三角剖分，它连接 Voronoi 图里相邻的生成点，两者互为对偶，所以"共享切割面"就等于"在三角剖分里相邻"。</p>
+<p>第一行 fracture 之后还有一步打包。原笔记写"packed 将 pieces 打包并计算质心属性"，你评论说"其实没写清楚这是打包成点属性（位移变换）和凹面体"：打包后每块碎片在 DOP 里就是一个点加一份变换（位置、朝向），求解器只推这一个点；碰撞形状另算，选凹面体（Concave）时才按碎片的真实形状碰撞，默认是凸包。最近点分区切割背后用的是 空外接圆三角剖分，它连接 最近点分区图里相邻的生成点，两者互为对偶，所以"共享切割面"就等于"在三角剖分里相邻"。</p>
+<p>最近点分区 切一块碎片，本质是拿一串平面一刀一刀做半空间裁剪：每个顶点先分到平面上方、下方或在平面上，跨平面的边生成新交点，再把截面补成一个盖子。下面这张推演器对比了无容差的精确切割和带吸附容差的切割：无容差时贴近平面的顶点会切出一堆极短的退化碎边，吸附容差把它们吸到平面上，碎边消失，属性插值的次数也少了。</p>
+<figure class="ixf box"><span class="tag">交互图 · 半空间裁剪推演器</span><div class="ixw" style="--h:900px"><iframe src="../ix/clip-halfspace.html" title="半空间裁剪推演器" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>切换"无容差"和"吸附容差"，鼠标停在顶点上看它的拓扑分类。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/clip-halfspace.html">单独打开</a></figcaption></figure>
+
 <figure class="f-build-graph box"><span class="tag">图 · 谁和谁连</span>
 <style>
 .f-build-graph{margin:2.2em 0;padding:34px 20px 18px}
@@ -166,10 +179,12 @@ draw();
 </script>
 </figure>
 <h2 id="按距离连-vs-按拓扑连">按距离连 vs 按拓扑连</h2>
-<p>常用的点云查询（pcfind 加连线）是基于空间距离的；Houdini 官方的一个连线节点里用的是基于拓扑边界的方法（原文没写是哪个节点，待查）。点云搜索那篇原笔记只有一张节点截图，没有文字，这里不再展开。</p>
+<p>常用的点云查询（pcfind 加连线）是基于空间距离的；Houdini 官方的一个连线节点里用的是基于拓扑边界的方法（原文没写是哪个节点，待查）。点云搜索那篇原笔记只有一张节点截图，放在下面。</p>
+<figure class="ixg box"><span class="tag">原页配图 · 约束线生成 点云搜索</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/2f43d2854726804fb5ded6e343a9ef7d/image.png" alt="原页配图 1" loading="lazy"></div></figure>
+
 <p>pcfind 最大的痛点是搜索半径很难定。第一，长条形的碎片：质心可能相距很远，但边缘其实紧贴在一起，半径小了就连不上。第二，无关但相近的碎片：两块碎片隔着一道缝（本来不挨着），却因为质心近被错误地连上。</p>
 <p>解决办法是利用切割面。Voronoi Fracture 切割时会保留内部切割面（切割边界）。两块碎片共享一个切割面，就说明它们在拓扑上相邻（原文写作”物理上绝对是挨着的”，这里改正：共享切割面只说明它们切开前相邻），就应该建约束。需要精确的相邻表面约束、又有切割生成的内部面信息时，就用这种”按面邻居查找再连线”的思路。</p>
-<p>Wrangle 的两个输入：输入 0 是 Constraint Points，每块碎片的质心点，Wrangle 跑在点上，每块碎片执行一次；输入 1 是 piece_boundaries，Voronoi 切割产生的内部面（图元），面上存了两个关键属性：<span class="citation" data-cites="__piece">@__piece</span>（这个面属于哪块碎片）和 <span class="citation" data-cites="__clippiece">@__clippiece</span>（面的另一侧是哪块碎片，即邻居是谁）。</p>
+<p>Wrangle 的两个输入：输入 0 是 Constraint Points，每块碎片的质心点，Wrangle 跑在点上，每块碎片执行一次；输入 1 是 piece_boundaries，最近点分区切割产生的内部面（图元），面上存了两个关键属性：<span class="citation" data-cites="__piece">@__piece</span>（这个面属于哪块碎片）和 <span class="citation" data-cites="__clippiece">@__clippiece</span>（面的另一侧是哪块碎片，即邻居是谁）。</p>
 <p>代码的核心任务一句话：“去第二输入端查一下我的面，看看面的对面是谁，然后我和他连根线。”</p>
 <pre class="c"><code>// 1. 记录已经连过线的邻居，防止重复连线
 int known_pieces[];
@@ -203,7 +218,7 @@ for (int i = 0; i &lt; n; ++i)
 }</code></pre>
 <p>findattribval 和 findattribvalcount 是专门按属性值查找元素的函数，比较冷门。这套写法比 pcfind 复杂一些，但连出来的是切割拓扑上真正的邻接关系，不依赖搜索半径。（原文写”100% 物理精确”“速度极快”，这里删掉：它只保证拓扑相邻，不保证物理上该连。）</p>
 <h2 id="cluster簇内与簇间两类">Cluster：簇内与簇间两类</h2>
-<p>RBD Cluster 用 Voronoi 噪声在空间里分出比如 20 个大块，但处理约束线时不会分出 20 种强度，而是把所有线只归为 2 类。簇内约束（intracluster）：不管在第 1 块还是第 20 块内部，只要一根线两端属于同一个大块就归这一类，通常统一给高强度（比如 10000），让每个大块内部紧紧抱团。簇间约束（clustertocluster）：所有处在大块交界缝上的线归这一类，统一给低强度（比如 100），让块与块之间的接缝变脆，一撞就先沿大块边界裂开。</p>
+<p>RBD Cluster 用 最近点分区噪声在空间里分出比如 20 个大块，但处理约束线时不会分出 20 种强度，而是把所有线只归为 2 类。簇内约束（intracluster）：不管在第 1 块还是第 20 块内部，只要一根线两端属于同一个大块就归这一类，通常统一给高强度（比如 10000），让每个大块内部紧紧抱团。簇间约束（clustertocluster）：所有处在大块交界缝上的线归这一类，统一给低强度（比如 100），让块与块之间的接缝变脆，一撞就先沿大块边界裂开。</p>
 <p>所以它本质上只做了”块内部”和”块边界”的二选一，只有两种基础强度。想要几十种强弱梯度，就在后面的 RBD Constraint Properties 里勾上 Strength Noise，在高、低两档上再叠一层随机变化。</p>
 <p>用户对新节点的判断：</p>
 <blockquote>
@@ -290,7 +305,7 @@ int c0 = point(0, &quot;clusterID&quot;, pt0);
 int c1 = point(0, &quot;clusterID&quot;, pt1);
 i@is_cross = (c0 != c1);</code></pre>
 <p>验收标准是 Clusters 层 is_cross == 1 的数量为 0，Connections 层 is_cross == 0 的数量为 0，每点约束数不超过 8 / 6。</p>
-<p>clusterID 怎么生成，才能让簇边界是有机形状而不是规整的 Voronoi 多边形：grainsource 撒点 → 把 P 存到 rest → attribnoise 扰动 P → 用最近的簇种子取 clusterID → 恢复 P = rest。也就是在被扰乱的空间里分簇，再把点放回原位，簇边界就跟着噪声弯曲了。</p>
+<p>clusterID 怎么生成，才能让簇边界是有机形状而不是规整的 最近点分区多边形：grainsource 撒点 → 把 P 存到 rest → attribnoise 扰动 P → 用最近的簇种子取 clusterID → 恢复 P = rest。也就是在被扰乱的空间里分簇，再把点放回原位，簇边界就跟着噪声弯曲了。</p>
 <p>调参结论：参考工程（Frosty Frontier）里两层的 breaking 分别是 75 和 40。v001 用这组值（簇内 75、簇间 40）时，块的边缘一粒一粒地剥落。v002 改成簇内 200、每点 10 条约束，簇间 25 之后，雪沿簇边界成块断开、滑落。直觉上就是把簇内和簇间的强度差拉开，断裂才会优先发生在簇与簇之间。</p>
 <p>雪层一开始全部 <span class="citation" data-cites="stopped">@stopped</span> = 1 冻结，再用 popawaken 按 SDF（小于 0 即在碰撞体内部）唤醒，被唤醒的粒子再通过 Self Awaken 唤醒附近粒子；这部分和约束图本身无关，这里只提一句。</p>
 <blockquote class="src"><p>原笔记（7 篇）：约束线生成 拓扑边界、约束线生成 点云搜索、Cluster（约束线分组）、删除cluster之间的约束线、雪地簇块约束与升起效果项目、雪地升起（cluster）、雪地模拟（cluster）</p>

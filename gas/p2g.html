@@ -818,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="advect.html" aria-label="上一篇">←</a><span class="dim mono">06 / 19</span><a href="extrapolate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="advect.html" aria-label="上一篇">←</a><span class="dim mono">06 / 19</span><a href="extrapolate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　粒子与网格　·　引用 5 篇笔记</div><h1>粒子与网格之间搬速度：PIC / FLIP / APIC</h1></div>
 <article><style>
@@ -866,7 +866,7 @@ for p in particles:                    # 收回来：两个候选按 s 混合
 }
 </script>
 </figure>
-<p>按你手绘的草图，FLIP 每个子步的主干是六步：粒子到网格（按权重插值）、加外力、处理边界（碰撞体的 SDF）、去散度投影、网格到粒子（PIC、FLIP 或 APIC）、移动粒子 x_new = x_old + dt · velocity。在 Houdini 22 的 FLIP Solver 里实读，对应关系是：FLIP_setup 做 P2G 并把 vel 复制成 oldvel；solve 用 Gas Project Non Divergent Variational 投影；particle_update 里的 flip_pic_update 用 vel − oldvel 得到 Δv 加回粒子，再和 PIC 混合；最后 particle_motion 里用 Gas Advect 移动粒子（三阶多点斜率，CFL 0.75）。同一个解算器里，粒子顺着特征线往前走，网格上的场沿特征线往回追，两种做法并存：advect_surface 每个子步用 Gas Advect Field 对流 surface，advect_vel_by_oldvel 在所有子步结束后用 oldvel 对流 vel，advect_vel_by_oldvel2 只在开窄带时启用（窄带下深水区没有粒子，网格速度只能每子步自己对流），advect_pressure 对流上一步的压力做暖启动，开了多重网格预条件就不用。</p>
+<p>按你手绘的草图，FLIP 每个子步的主干是六步：粒子到网格（按权重插值）、加外力、处理边界（碰撞体的 SDF）、去散度投影、网格到粒子（PIC、FLIP 或 APIC）、移动粒子 x_new = x_old + dt · velocity。在 Houdini 22 的 FLIP Solver 里实读，对应关系是：FLIP_setup 做 P2G 并把 vel 复制成 oldvel；solve 用 Gas Project Non Divergent Variational 投影；particle_update 里的 flip_pic_update 用 vel − oldvel 得到 Δv 加回粒子，再和 PIC 混合；最后 particle_motion 里用 Gas Advect 移动粒子（三阶多点斜率，单步跨格数 0.75）。同一个解算器里，粒子顺着特征线往前走，网格上的场沿特征线往回追，两种做法并存：advect_surface 每个子步用 Gas Advect Field 对流 surface，advect_vel_by_oldvel 在所有子步结束后用 oldvel 对流 vel，advect_vel_by_oldvel2 只在开窄带时启用（窄带下深水区没有粒子，网格速度只能每子步自己对流），advect_pressure 对流上一步的压力做暖启动，开了多重网格预条件就不用。</p>
 <p>你说过：「GAS_ParticleToSDF 和gas advect就是flip的advect和rebuild的逻辑，后者也就是拓扑重建，也就是GPUcop pyro为了避开动态拓扑而选择的策略」。前半对：surface 不是从上一帧的场对流过来的，而是每步从粒子重建，所以表面合并、断裂、飞溅这些形状变化完全自动，也避开了纯 level set 对流的耗散和体积损失。后半要分开两种「拓扑」：表面的形状连通性，和稀疏数据结构里哪些块被分配；FLIP 的重建解决的是前者，GPU 避开动态拓扑说的是后者。</p>
 
 <h2 id="p2g粒子把速度交给网格">P2G：粒子把速度交给网格</h2>
@@ -1134,7 +1134,7 @@ float h = fit(@P.y, ch(&quot;y_min&quot;), ch(&quot;y_max&quot;), 0, 1);        
 </table></div>
 <p>（原文表里写作 Pyro 的 density 是”可视烟量 &amp; 质量密度”，这里改正：Pyro 的 density 主要是看得见的烟量，不能直接当质量密度。）</p>
 <h2 id="对照mpm-物质点法">对照：MPM 物质点法</h2>
-<p>MPM 是基于连续介质力学的。虽然它在求解时使用了看似离散的粒子（物质点），但它的核心理论框架、控制方程以及本构模型，全部推导自连续介质力学。应力张量的存在本身就是连续介质力学最核心的特征：MPM 并不像分子动力学或离散元那样去计算粒子之间的碰撞力或分子间作用力，而是计算连续介质内部的应力（Cauchy stress）。</p>
+<p>MPM 是基于连续介质力学的。虽然它在求解时使用了看似离散的粒子（物质点），但它的核心理论框架、控制方程以及本构模型，全部推导自连续介质力学。应力张量的存在本身就是连续介质力学最核心的特征：MPM 并不像分子动力学或离散元那样去计算粒子之间的碰撞力或分子间作用力，而是计算连续介质内部的应力。</p>
 <p>MPM 中的粒子，实际上就是带有质量、体积、变形梯度、应力和应变等连续介质属性的移动微元。这些粒子合起来代表了一个连续的固体或流体域，每个粒子都携带了当前位置的连续介质状态信息（如应力张量 σ 和变形梯度张量 F）。判断一个方法是否基于连续介质力学，最直接的证据就是看它如何处理材料属性。MPM 用的本构有：弹性 / 超弹性（Neo-Hookean，常用于大变形固体）；塑性屈服准则（Von Mises、Drucker-Prager 两种，常用于金属、土壤和沙雪）；流体用压力随密度按幂律变化的弱可压缩状态方程（Tait 状态方程）。计算时 MPM 通过粒子上的变形梯度 F，用这些本构方程来更新应力 σ。（原文写作”高斯-泰特弱可压缩流体本构”，这里改正为 Tait 状态方程；原文”完美支持各种本构”一句删掉。）</p>
 <p>简单来说，MPM 是披着”粒子外衣”的有限元法。它的物理根基是连续介质力学，只是在数值离散上，选择用移动的质点来代替流动的网格，从而成为处理大变形、断裂、撕裂以及固液耦合问题的工具。</p>
 <p>网格布局上，标准 MPM 默认不使用 MAC 交错网格，而是使用共点网格（collocated / node-centered）：质量、动量、速度、力、压强等全部存在同一组网格节点上，而不是像 MAC 网格那样把速度放在面上、压强放在中心。</p>

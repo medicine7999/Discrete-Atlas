@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>属性存储精度 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：属性存储精度。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -67,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="instance.html" aria-label="上一篇">←</a><span class="dim mono">14 / 32</span><a href="random.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="instance.html" aria-label="上一篇">←</a><span class="dim mono">14 / 32</span><a href="random.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>14</b>　属性层</div><h1>属性存储精度</h1></div>
 <article><style>
@@ -91,7 +102,9 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
 </style>
 <p>Attribute Cast 改的是属性的存储宽度，不是算法：FP16 和 FP32 做同一件事的步骤数一样，差别在于每个值占多宽、一次能搬多少个、单次乘法电路多大，以及刻度有多细。精度一旦在存储时丢了，读出来再扩宽也找不回来。</p>
-<p>原页开头嵌了一个交互页面 fp16-vs-fp32-interactive.html（在原笔记里），下面三点顺着那张原图理解。运算次数：以平流一个体素为例，FP16 与 FP32 都约 20 次，改变格式不会改变同一算法的步骤数。存储与搬运：固定 512 位宽度时，FP16 可装 32 个数、FP32 可装 16 个数；每个值变宽，同一次传输能带的数便减少。单次乘法：用尾数位数的平方作近似比较，FP16 约 1 份、FP32 约 5 份；这是电路规模的量级示意，不等于整段程序耗时会恰好变成 5 倍。</p>
+<figure class="ixf box"><span class="tag">交互图 · FP16 / FP32</span><div class="ixw" style="--h:640px"><iframe src="../ix/fp16-fp32.html" title="FP16 / FP32" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>点 ①、②、③ 看三层说明。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/fp16-fp32.html">单独打开</a></figcaption></figure>
+<p>三点顺着这张图理解。运算次数：以平流一个体素为例，FP16 与 FP32 都约 20 次，改变格式不会改变同一算法的步骤数。存储与搬运：固定 512 位宽度时，FP16 可装 32 个数、FP32 可装 16 个数；每个值变宽，同一次传输能带的数便减少。单次乘法：用尾数位数的平方作近似比较，FP16 约 1 份、FP32 约 5 份；这是电路规模的量级示意，不等于整段程序耗时会恰好变成 5 倍。</p>
+
 <p>浮点数的刻度并不均匀。FP32 的尾数比 FP16 多 13 位，在同一数值范围内刻度约细 2¹³（约 8000）倍；数值越大，格距也越粗。FP32 在 1 附近的间距约 0.00000012，在 100000 附近约 0.008。对照一下，FP16 在 1 附近的间距约 0.001，能表示的最大值只有 65504，所以大坐标根本放不进 FP16。</p>
 <h2 id="houdini-中的用法">Houdini 中的用法</h2>
 <p>读取 FP16 属性时，VEX 通常会扩展后再计算，写回 FP16 时则会再次舍入，已丢失的精度不会因扩展而恢复。P、vel 等需要稳定精度或反复累积的属性通常保留 32 位；最终缓存的 density、temperature 若受存储限制，可考虑降为 16 位（Volume 和 VDB 的存储另见 <a href="vdb-tree.html">VDB 树结构</a>）。大坐标导致精度不足时，可将场景移近原点，或在需要时使用 64 位。</p>

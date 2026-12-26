@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>加速结构与射线求交 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：加速结构与射线求交。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="spatial-hash.html" aria-label="上一篇">←</a><span class="dim mono">22 / 32</span><a href="diffusion.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="spatial-hash.html" aria-label="上一篇">←</a><span class="dim mono">22 / 32</span><a href="diffusion.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>22</b>　运算</div><h1>加速结构与射线求交</h1></div>
 <article><style>
@@ -116,14 +117,14 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>按这四问排出来是一条线：稠密网格 → 空间哈希 → VDB → 八叉树 → KD-Tree，从「固定、直接算地址」走到「由数据决定、一层层往下走」。越往左越快、越规则，但数据不均匀时越浪费；越往右越贴合数据，但每一步都要多判断。VDB 卡在中间：层数固定换查找速度，稀疏分配换内存效率。BVH 在这条线外面，因为它根本不切空间。</p>
 <p>选哪种看数据长什么样。点没有体积，永远不跨格，「切空间」的缺点不存在；三角形有体积，切空间会重复登记，分物体更合适，所以光线求交用 BVH；场在每个位置都有值，无物体可分，用网格类，稀疏时用 VDB。对点来说「切空间」和「分物体」几乎塌缩成一件事（按中位数分两组就等于在中位数切一刀），剩下的区别就落在第四问：KD-Tree 节点只存切面，BVH 节点存紧包围盒，这正是 Houdini 点查询用 BVH 更快的原因，见 <a href="pc-query.html">Point Cloud 半径查询</a>。</p>
 <p>结合并不神秘，四个问题可以在不同层级分别选：SBVH 以分物体为主，重叠严重处切空间（它并不真把三角形切成两半，而是让同一个三角形的引用同时出现在两侧、各自裁剪包围盒，所以 SBVH 下「BVH 不重复存三角形」不再成立）；VDB 每层直接算地址，层与层之间像树；两层 BVH 上层分实例（TLAS）、下层分三角形（BLAS）；网格里每格再套一棵 BVH。</p>
-<p>其余几种结构也能这样一句话定位：BSP 是可以任意角度切的二分，KD-Tree 是切线只能轴对齐的 BSP；球树把包围盒换成球，一次距离判断就够，适合高维近邻，但包得松；松散八叉树格子照切，但每格负责的范围向外放宽，解决有体积物体跨格卡在父节点的问题，常用于移动物体；Morton 曲线不是树，是把三维按 Z 字顺序排成一维，LBVH 建树、粒子重排都靠它；Voronoi 是「离哪个种子最近就归谁」，更多是划分结果而不是索引，Voronoi Fracture 用它定碎块形状。SPGrid 则把块坐标按位交织直接映射成虚拟地址，连树都不要，把寻址交给操作系统页表和 TLB，见 <a href="spgrid.html">稀疏网格对比</a>。</p>
+<p>其余几种结构也能这样一句话定位：BSP 是可以任意角度切的二分，KD-Tree 是切线只能轴对齐的 BSP；球树把包围盒换成球，一次距离判断就够，适合高维近邻，但包得松；松散八叉树格子照切，但每格负责的范围向外放宽，解决有体积物体跨格卡在父节点的问题，常用于移动物体；Z 序 曲线不是树，是把三维按 Z 字顺序排成一维，LBVH 建树、粒子重排都靠它；最近点分区 是「离哪个种子最近就归谁」，更多是划分结果而不是索引，Voronoi Fracture 用它定碎块形状。SPGrid 则把块坐标按位交织直接映射成虚拟地址，连树都不要，把寻址交给操作系统页表和 TLB，见 <a href="spgrid.html">稀疏网格对比</a>。</p>
 
 <h2 id="xyzdist">xyzdist 与 minpos：图元 BVH 上的最近点</h2>
 <p>xyzdist 求的是点到几何表面的最近距离（不是到最近的点），同时返回最近图元的编号和该图元上的参数坐标 uv，再用 primuv 在那个精确位置插值任意属性；minpos 走同一套查询，直接返回最近位置。所以只要位置用 minpos，要多个表面属性（normal、color diffuse）就用 xyzdist 一次查树、再 primuv 取多个。常见用法 v@vel = minpos(1, position) − position，生成一个指向表面的矢量场。</p>
 <p>你问过「xyzdist也是依据BVH对象划分的策略来实现的对吧」。对：对图元包围盒建层次（一次 cook 里第一次调用时建好、缓存复用），从根往下算查询点到子节点盒子的最小距离，这个下界已经大于当前最近距离就跳过整棵子树，并且优先展开近的子节点，让上界尽快收紧；到叶子再对候选图元求精确最近点。primfind 只做盒子重叠筛选，intersect 先射线测盒子、再对图元精确求交。SideFX 没公开 xyzdist 具体用哪个类、是否用 SAH、叶子放几个图元，原理可以写，细节别写死。</p>
 <p>和 SDF 比：SDF 预先把距离离散到体素里，采样是 O(1)，但有体素精度误差；xyzdist 每次对原始 mesh 精确求解，要精确的图元编号和 uv 做属性传递，只能用它。纯散点没有表面可查，用 nearpoint / pcfind；xyzdist 给的是无符号距离，判断内外要配合最近点法线做点积（尖角处不稳），或者采样 SDF、用 Winding Number SOP。</p>
 
-<p>xyzdist 的细算这一层：对候选图元做精确的最近点，三角形按面内、边外、顶点外分区投影，结果用重心坐标表示 position = (1 − u − v)·p0 + u·p1 + v·p2；四边形用双线性 uv，非平面时要迭代；polyline 的 u 是参数化坐标不是弧长，要弧长用 primuvconvert；NURBS / Bezier 用牛顿类迭代。射线查询（图元 BVH 求交）和半径搜索（点邻域）是两类结构，前者对图元建树，后者对点建树。</p>
+<p>xyzdist 的细算这一层：对候选图元做精确的最近点，三角形按面内、边外、顶点外分区投影，结果用重心坐标表示 position = (1 − u − v)·p0 + u·p1 + v·p2；四边形用双线性 uv，非平面时要迭代；polyline 的 u 是参数化坐标不是弧长，要弧长用 primuvconvert；NURBS / Bezier 用切线类迭代。射线查询（图元 BVH 求交）和半径搜索（点邻域）是两类结构，前者对图元建树，后者对点建树。</p>
 
 <h2 id="节点背后">节点背后各用哪种结构</h2>
 <p>按背后的结构归类（标「推测」的没有实证）：</p>
@@ -136,11 +137,11 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>「要 LOD」不是树类结构的共性：只有 pcopenlod 在节点上存聚合值，pcfind、nearpoints、primfind 只做最近邻或相交剪枝。按「怎么找到格子」可以把 Houdini 的结构归成三类：直接寻址（规则剖分，坐标算下标，域有界），比如标准 Volume、VDB 的内部节点和叶子内部；自适应空间树（划分依赖数据，递归往下走，可以做层级聚合），比如 pcopen、pcfind / nearpoints、primfind；稀疏根表加规则子树（域无界，按需分配），比如 VDB 的根、VDB Points。</p>
 
 <h2 id="树上跑什么">这些树上跑哪些算法</h2>
-<p>你问「VDB它支持Leverset云滤波转网格、平流、点处理。那kdtrYBBH它也支持很多算法呀它主要支持空间搜索算法还有一些别的嘛」。分三类：邻域查询（kNN、半径、范围；法线估计、SPH 邻居、点合并、泊松盘采样、点松弛、DBSCAN 聚类、ICP 配准、光子映射）；几何求交（光线求交、最近表面点、碰撞检测、布尔时先筛出可能相交的三角形对、视锥剔除；BVH 独有 refit，拓扑不变时只自底向上更新盒子、不重建）；层级近似（远场聚合近似 N 体、快速 winding number 用偶极近似判内外、pcopenlod）。区别在于 VDB 的算法多数直接改体素里的场值，KD-Tree、BVH 的算法多数是借结构加速对外部元素的查询。</p>
+<p>你问「VDB它支持Leverset云滤波转网格、平流、点处理。那kdtrYBBH它也支持很多算法呀它主要支持空间搜索算法还有一些别的嘛」。分三类：邻域查询（kNN、半径、范围；法线估计、SPH 邻居、点合并、最小间距随机采样、点松弛、DBSCAN 聚类、ICP 配准、光子映射）；几何求交（光线求交、最近表面点、碰撞检测、布尔时先筛出可能相交的三角形对、视锥剔除；BVH 独有 refit，拓扑不变时只自底向上更新盒子、不重建）；层级近似（远场聚合近似 N 体、快速 winding number 用偶极近似判内外、pcopenlod）。区别在于 VDB 的算法多数直接改体素里的场值，KD-Tree、BVH 的算法多数是借结构加速对外部元素的查询。</p>
 <p>你还问过「KDtree BVH也能存SDF吗」。三种做法：把 SDF 采样点塞进 KD-Tree / BVH，读值要做 kNN 再插值，没有现成的上下左右邻居，梯度、重初始化、平流都难做，不好用；八叉树角点存距离值，就是自适应距离场 ADF，分辨率可以局部变化，代价是层级过渡处的差分难写；干脆不存 SDF，用三角形 BVH 现算，最近三角形加 winding number 判符号，也就是 xyzdist 加 winding number，精确、没有分辨率限制、能 refit，但慢，而且拿不到邻居的值，做不了场运算。要把 SDF 当场来算，用 VDB 或八叉树；偶尔问一下距离和内外，用 BVH 现算。实时渲染里常见的组合是每个物体一个小 SDF 体积、外面一棵 BVH 管物体。</p>
 
 </article>
-<nav class="pn"><a href="spatial-hash.html"><span>← 21</span>空间哈希</a><a class="n" href="diffusion.html"><span>23 →</span>扩散与拉普拉斯</a></nav>
+<nav class="pn"><a href="spatial-hash.html"><span>← 21</span>空间哈希</a><a class="n" href="diffusion.html"><span>23 →</span>扩散与邻域不平衡算子</a></nav>
 </main>
 </body>
 </html>

@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><span class="dim mono">06 / 24</span><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><span class="dim mono">06 / 24</span><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　硬件与底层 · VEX 与 OpenCL　·　引用 3 篇笔记</div><h1>VEX 与 OpenCL 的分工</h1></div>
 <article>
@@ -82,7 +92,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <p>回答分两半：在规整的大规模数值计算这一块，OpenCL 其实已经在接管了；拓扑那一块接管不了，原因不在编译。编译确实不是障碍，COP 地形性能实测里 OpenCL 的编译开销有磁盘缓存后只剩零点几秒；VEX 自己的编译和缓存见<a href="compile.html">编译栈</a>。</p>
 <h2 id="拦住-opencl-的是数据结构">拦住 OpenCL 的是数据结构</h2>
 <p>拓扑编辑天生不适合 GPU。加点、删面、切边、分组这类操作，每个元素产生的结果数量不确定，需要动态分配内存。GPU 要求所有线程做一样的事，内存在启动前就固定好。要在 GPU 上做这些，得自己写前缀和、流压缩这类”先算数量、再分配、再填充”的多 pass 流程，写起来复杂得多。VEX 的做法是每个元素在 CPU 上把修改排进队列（addpoint、removeprim、setpointattrib 都是排队），最后统一应用，写起来非常直接。</p>
-<p>半边、邻接这类查询能上 GPU，但要先把拓扑压平。比如把每个点的邻居存成”偏移数组加索引数组”（CSR 格式），GPU 就能高效地做只读遍历：平滑、邻域不平衡算子（拉普拉斯 ∇²）、约束求解都可以。Vellum、FLIP、热度场这类求解器本来就是这样做的。但这一步压平和上传本身就有成本。</p>
+<p>半边、邻接这类查询能上 GPU，但要先把拓扑压平。比如把每个点的邻居存成”偏移数组加索引数组”（CSR 格式），GPU 就能高效地做只读遍历：平滑、邻域不平衡算子（邻域不平衡算子 ∇²）、约束求解都可以。Vellum、FLIP、热度场这类求解器本来就是这样做的。但这一步压平和上传本身就有成本。</p>
 <p>VEX 的功能面广得多。字符串、字典、变长数组、递归式的逻辑、pcfind / xyzdist 这类依赖 CPU 端加速结构的查询、groups、detail 级操作，OpenCL 要么没有，要么得自己从头实现。另外，OpenCL kernel 写错了可能让驱动卡死；VEX 写错了顶多报个错。</p>
 <p>小规模数据 GPU 反而更慢。几千个点的操作，kernel 启动加数据上传下载的时间就比 VEX 在 16 核 CPU 上直接算完还久。GPU 要数据量大、而且数据能一直留在显存里才划算。COP 的轻量节点能做到 1 ms 以下，靠的就是这一点（原页这句没有出处，COP 地形实测在 GPU 上证实了它：COP 的裁切、模糊、重采样、重映射在 GPU 上都在 1 ms 以下）。</p>
 <h2 id="现在的走向是分工不是取代">现在的走向是分工，不是取代</h2>
@@ -493,6 +503,7 @@ pass 2  scan:     offsets = 排他前缀和(c)，total = 最后一项   （树�
         allocate: 按 total 一次分配输出 buffer
 pass 3  fill:     每个线程从 offsets[i] 开始写自己的 c[i] 个元素（各写各的，不冲突）</code></pre>
 <p>流压缩（删掉一部分元素）是同一件事的特例：c[i] 只取 0 或 1。VEX 不需要这三遍，因为它每个元素把修改排进队列、最后统一应用，队列本身就替你做了”数数和分配”；代价是这一步在 CPU 上。</p>
+<figure class="ixg box"><span class="tag">原页配图 · context和kernel</span><div class="ims"><img src="../notion-raw/computing-language/assets/40c3d285472680fdbd8ddc563965a01d/Gemini_Generated_Image_t25nv9t25nv9t25n.jpg" alt="原页配图 1" loading="lazy"></div></figure>
 <blockquote class="src"><p>Houdini 大量用 OpenCL 的原因：跨厂商、跨平台，还能回退 CPU（农场上没有显卡的节点）；网格和粒子求解受内存带宽限制（RTX 5070 约 670 GB/s，双通道 DDR5 约 80 到 100 GB/s，7 到 8 倍就是上限）；小节点也给 OpenCL 开关，是为了让数据一直留在显存里（GPU → GPU → CPU → GPU 会强制走一次 PCIe 往返）；kernel 以 .cl 源码随 Houdini 发布、运行时编译（$HFS/houdini/ocl/），可读可改，Gas OpenCL 可以自写微解算器；HDK 早有 CE_Context / CE_Grid 这套基础设施。代价是 NVIDIA 对 OpenCL 优化弱，显存是硬上限，Apple 已经弃用。</p>
 
 <p>原笔记（3 篇）：opencl和vex、context和kernel、Prefix Sum</p>

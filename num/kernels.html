@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="interp.html" aria-label="上一篇">←</a><span class="dim mono">14 / 22</span><a href="finite-diff.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="interp.html" aria-label="上一篇">←</a><span class="dim mono">14 / 22</span><a href="finite-diff.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>14</b>　离散　·　引用 2 篇笔记</div><h1>权重函数家族</h1></div>
 <article>
@@ -176,7 +176,7 @@ h    平滑长度（核有多宽）
 <p>前面的 1/hᵈ 让核变宽时变矮，保证整个核的积分始终是 1（补写）。这就是”权重和 = 1”的连续版本：把核放在任何位置，它分给周围的权重加起来都该是 1，否则重构出来的场会整体变亮或变暗。下面 SPH 和 MPM 的几个核，只是 ω 选得不同。</p>
 <h2 id="sph-里的两个核">SPH 里的两个核</h2>
 <p>SPH（Smoothed Particle Hydrodynamics）用核函数实现对粒子属性的平滑插值。令粒子间距离 r = |x − xᵢ|，平滑长度 h，无量纲距离 q = r / h。</p>
-<p>钟形衰减核（高斯核）。钟形衰减函数是指数函数的负二次型变换，C^∞ 光滑，距离越远衰减越快，做频率分解后仍是钟形。三维形式和梯度：</p>
+<p>钟形衰减核。钟形衰减函数是指数函数的负二次型变换，C^∞ 光滑，距离越远衰减越快，做频率分解后仍是钟形。三维形式和梯度：</p>
 <pre class="txt"><code>W_G(r, h) = (π h²)^(−3/2) · exp(−q²)
 ∇W_G(r, h) = −(2 / h²) · W_G(r, h) · (x − xᵢ)</code></pre>
 <p>它的平滑性最好（C^∞），缺点是支撑无限远，每个粒子都和所有粒子有关，主要用于理论分析和验证。</p>
@@ -198,7 +198,7 @@ f(q) = 1 − (3/2)q² + (3/4)q³     0 ≤ q &lt; 1
 </thead>
 <tbody>
 <tr class="odd">
-<td>钟形衰减核（高斯）</td>
+<td>钟形衰减核</td>
 <td>∞</td>
 <td>C^∞</td>
 <td>理论分析、验证</td>
@@ -301,7 +301,7 @@ const KER = {                                     // 一维、积分为 1 的径
   box:   { name: '盒子（零次 B 样条）', r: 0.5, w: q => (Math.abs(q) < 0.5 ? 1 : Math.abs(q) === 0.5 ? 0.5 : 0) },
   tent:  { name: '帐篷（一次 B 样条）', r: 1, w: q => Math.max(0, 1 - Math.abs(q)) },
   cubic: { name: '三次 B 样条（M4）', r: 2, w: q => { const a = Math.abs(q); return a < 1 ? 2 / 3 - a * a + a * a * a / 2 : a < 2 ? Math.pow(2 - a, 3) / 6 : 0; } },
-  gauss: { name: '钟形衰减（高斯）', r: Infinity, w: q => Math.exp(-q * q) / SQPI },
+  gauss: { name: '钟形衰减', r: Infinity, w: q => Math.exp(-q * q) / SQPI },
 };
 const F = [0.25, 0.55, 0.9, 0.62, 0.3, 0.38, 0.82, 0.7, 0.42, 0.2, 0.5];   // 采样值，向两端周期延拓
 const fval = i => F[((i % F.length) + F.length) % F.length];
@@ -416,7 +416,7 @@ staticLayer(); draw();
 </script>
 </figure>
 <h2 id="钟形衰减函数在-vex-里怎么写">钟形衰减函数在 VEX 里怎么写</h2>
-<p>VEX 没有内建的高斯函数，用 exp 和常数组合实现。四种常见写法：</p>
+<p>VEX 没有内建的钟形衰减函数，用 exp 和常数组合实现。四种常见写法：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -488,7 +488,7 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<blockquote class="src"><p>f(x) = Σ_j f_j · W(x − x_j) 是核心：核函数、样条、形函数、基函数在粒子和网格之间的传递里都落到「W 选什么」，本质是一个单参数的选型问题。B 样条就是溅射权重本身：0 阶是 top-hat（最近格点）；1 阶是 tent，也就是三线性（PIC / FLIP 的 P2G）；2 阶是 MPM、APIC 的标配；3 阶就是 SPH 的 cubic spline 核。FEM 的形函数 N_i(x_p) 也在这条链上，规则网格上的线性形函数就是三线性 tent，也就是 1 阶 B 样条。RBF 插值要先解线性系统求系数，只有直接加权求和时才算溅射。能不能当溅射核看几个性质：非负（Catmull-Rom 有负瓣，只适合插值采样）；单位分解 Σ_i W(x − x_i) = 1（B 样条天然满足，截断高斯近似满足）；紧支撑（1³、2³、3³、4³ 个格点，决定开销）；光滑度（阶越高网格噪声越小、扩散越大）。传速度这类强度量用归一化形式 Σ m·w·v / Σ m·w（FLIP 的 P2G 就是）；不归一化的形式是密度估计。</p>
+<blockquote class="src"><p>f(x) = Σ_j f_j · W(x − x_j) 是核心：核函数、样条、形函数、基函数在粒子和网格之间的传递里都落到「W 选什么」，本质是一个单参数的选型问题。B 样条就是溅射权重本身：0 阶是 top-hat（最近格点）；1 阶是 tent，也就是三线性（PIC / FLIP 的 P2G）；2 阶是 MPM、APIC 的标配；3 阶就是 SPH 的 cubic spline 核。FEM 的形函数 N_i(x_p) 也在这条链上，规则网格上的线性形函数就是三线性 tent，也就是 1 阶 B 样条。RBF 插值要先解线性系统求系数，只有直接加权求和时才算溅射。能不能当溅射核看几个性质：非负（Catmull-Rom 有负瓣，只适合插值采样）；单位分解 Σ_i W(x − x_i) = 1（B 样条天然满足，截断钟形核近似满足）；紧支撑（1³、2³、3³、4³ 个格点，决定开销）；光滑度（阶越高网格噪声越小、扩散越大）。传速度这类强度量用归一化形式 Σ m·w·v / Σ m·w（FLIP 的 P2G 就是）；不归一化的形式是密度估计。</p>
 <p>平滑来自权重核，不来自查询结构：权重要在半径边缘衰减到 0（比如 (1 − x²)³，x = d/r）；maxpts 不能被打满，否则邻居集合按「最近 N 个」突变，会闪烁，做连续效果时要让半径成为限制条件，而不是 maxpts。硬件上，gather / scatter 指令并不快（基本逐元素访问缓存，大约每周期一个元素，scatter 更慢），Downfall（Gather Data Sampling）的微码修补还让受影响的几代 CPU 上 gather 明显变慢；三线性、B 样条模板更快的做法是利用 x 方向的连续内存用普通向量 load / store 取一段，只有索引真正随机才值得用 gather。</p>
 
 <p>原笔记（2 篇）：核函数、数学函数与高斯函数在 VEX 中的实现</p>

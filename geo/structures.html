@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>几何体的三类数据结构 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：几何体的三类数据结构。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -67,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="intro.html" aria-label="上一篇">←</a><span class="dim mono">02 / 32</span><a href="context.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="intro.html" aria-label="上一篇">←</a><span class="dim mono">02 / 32</span><a href="context.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　总纲</div><h1>几何体的三类数据结构</h1></div>
 <article>
@@ -121,10 +132,10 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>你问过「这个 mesh 不是……内部是空心的一个面片儿嘛……内部是空的呀」。空心的是表面 mesh，它是一张二维曲面弯折在三维里；体 mesh 的内部由四面体或六面体实心填满（Vellum、FEM 的四面体，体素网格本身也是）。所以 mesh 和网格的对应要按维度来：表面 mesh 对应二维规则网格（高度场、Copernicus 图像），体 mesh 对应体素 Volume。</p>
 <h2 id="邻居从哪里来">邻居从哪里来</h2>
 <p>这三类最关键的区别不是存了什么，而是”邻居从哪里来”。mesh 的边是显式存下的，<code>neighbours()</code> 直接读出来；Volume 的邻居由索引规则算出，体素 (i, j, k) 的邻居就是 i±1、j±1、k±1，不用存；Point Cloud 的邻居要临时查询，每次用半径或最近 k 个去问加速结构，见 <a href="pc-query.html">Point Cloud 半径查询</a>。</p>
-<p>拉普拉斯、梯度、连通在三类上的写法不同，差别正好落在这里。拉普拉斯都是 Lap(f) = Σ wᵢ (fᵢ − f)：在 mesh 上，邻居是存下的边，权重可以是均匀、按边长或余切权重；在 Volume 上，邻居是六个相邻体素，Lap(f) = (f[i+1] + f[i−1] + f[j+1] + f[j−1] + f[k+1] + f[k−1] − 6f) / h²；在 Point Cloud 上，邻居是半径内查到的点，权重按距离衰减。梯度在 mesh 上按三角形面片算，在 Volume 上用中心差分 (f[i+1] − f[i−1]) / 2h，在 Point Cloud 上要对邻居做最小二乘拟合。连通在 mesh 上沿边扩散或对图元做并查集，在 Volume 上沿相邻体素填充，在 Point Cloud 上要先用半径把点连起来才谈得上连通。更多见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
+<p>邻域不平衡算子、梯度、连通在三类上的写法不同，差别正好落在这里。邻域不平衡算子都是 Lap(f) = Σ wᵢ (fᵢ − f)：在 mesh 上，邻居是存下的边，权重可以是均匀、按边长或余切权重；在 Volume 上，邻居是六个相邻体素，Lap(f) = (f[i+1] + f[i−1] + f[j+1] + f[j−1] + f[k+1] + f[k−1] − 6f) / h²；在 Point Cloud 上，邻居是半径内查到的点，权重按距离衰减。梯度在 mesh 上按三角形面片算，在 Volume 上用中心差分 (f[i+1] − f[i−1]) / 2h，在 Point Cloud 上要对邻居做最小二乘拟合。连通在 mesh 上沿边扩散或对图元做并查集，在 Volume 上沿相邻体素填充，在 Point Cloud 上要先用半径把点连起来才谈得上连通。更多见 <a href="diffusion.html">扩散与邻域不平衡算子</a>。</p>
 <h2 id="索引与容器">索引不是第四类：KD-Tree、BVH、哈希挂在三类外面</h2>
 <p>你的观点：「所以volume和vdb KDtree当作几何体数据结构还是有点尴尬，直接当作空间划分更合理」，后来又坚持：「不不不，它们实际在做的还是空间划分 space partition」。两种说法各对一半，用一个问题就能分开：把这个结构删掉，数据还在不在？KD-Tree、BVH、空间哈希删掉什么都不丢，它们是挂在点或 mesh 上、帮你算「附近有哪些点」的索引，和点、mesh、网格不是同一层；Volume、VDB 删掉，形状就没了，它们是容器，回答「(i, j, k) 的值是多少」。VDB Points 是例外，它是一棵空白处不占内存的网格索引。</p>
-<p>按机制分你说得对，Volume、VDB 确实也在切空间。三族各有固有问题：切空间的一族（稠密网格、空间哈希、Volume、VDB、八叉树、KD-Tree、BSP、Voronoi）都有「有体积的东西跨格」的麻烦，所以才有松散八叉树、SBVH 这些补丁；分物体的一族（BVH、球树、R-Tree）都有「兄弟节点重叠」；不划分、直接描述形状的一族（多边形、NURBS、图元球、解析隐式）不负责查询，要快速找东西得在外面再套前两族的结构。Houdini 把 Volume、VDB 列为图元，只是软件角度「能放进几何体里的东西」。所以可以分三层看：形状怎么描述，数据存在哪，怎么快速查。各种查询结构的分类见 <a href="accel-ray.html">加速结构与射线求交</a>。</p>
+<p>按机制分你说得对，Volume、VDB 确实也在切空间。三族各有固有问题：切空间的一族（稠密网格、空间哈希、Volume、VDB、八叉树、KD-Tree、BSP、最近点分区）都有「有体积的东西跨格」的麻烦，所以才有松散八叉树、SBVH 这些补丁；分物体的一族（BVH、球树、R-Tree）都有「兄弟节点重叠」；不划分、直接描述形状的一族（多边形、NURBS、图元球、解析隐式）不负责查询，要快速找东西得在外面再套前两族的结构。Houdini 把 Volume、VDB 列为图元，只是软件角度「能放进几何体里的东西」。所以可以分三层看：形状怎么描述，数据存在哪，怎么快速查。各种查询结构的分类见 <a href="accel-ray.html">加速结构与射线求交</a>。</p>
 <p>OpenVDB 给人的印象像一种文件格式或一套大标准，你问过它从数据结构角度是不是和 pgfind、KD-Tree 平级：「其实OpenWDB它也是一种几何几术语结构它跟这些PGFind的KD注意都是怎么说呢通过网格划分然后查询那些指针或者说数组来管理这个空间来提供一些查询来提供一些operation两个应该是虽然他给我的印象他是一个文件交换格式吧或者说一种更宏大的一种标准吧但其实从计算机的数据结构和算法来看跟这些是平级的这对还是不对呢」。基本对，平级的是它的数据结构那一层（VDB 树），它还同时是算法库和 .vdb 文件格式；VDB 归「按坐标寻址的稀疏网格」一支，KD-Tree、BVH 归「按元素分布自适应划分」一支。</p>
 <p>你的起点是：「不同的算法有不同的数据容器，可以是点，可以是mesh，可以是稀疏体积，可以是稠密网格」。补成三个问题：位置跟着物质走，还是固定在空间；邻居靠下标算、靠存下的连接，还是靠搜索；数据覆盖全空间，还是只在局部。你还问过：「我编写一套volume标准均匀网格（或者有更准确的术语），openvdb稀疏网格，kdtree/bvh/pgfind 三种空间递归查询树，是否已经足够覆盖houdini的polygon以外的相关的内容」。缺口有三处：网格的变体（MAC 交错网格，即 DOP 场的 Center / Face / Corner 采样；SDF 和窄带 level set 的语义，重初始化、带宽；采样和边界规则，三线性或三次插值、体素和世界坐标的变换、constant / streak / repeat 边界；Heightfield 是 z = 1 的 2D 体积加多层 mask）；VDB 不完整（VDB Points、NanoVDB、多种 grid 类型，activate / dilate / prune 这些拓扑操作往往比值更重要）；数据组织层是最大的缺口（GA 四级属性加数组、字符串、dict 和 group；曲线、四面体、二次曲面、metaball；约束网络是用 polyline 表示的图；packed、KineFX 骨架、agent；USD 场景图）。</p>
 
@@ -139,6 +150,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <h2 id="blast-delete整块重建与逐个标记删除">Blast / Delete：整块重建与逐个标记删除</h2>
 <p>Blast / Delete 节点不会在 <code>GA_Detail</code> 上逐个删除数组，而是先创建一个新的空 <code>GA_Detail</code>，然后一次性将需要保留的数组整块复制过去，最后用结果替换原 <code>GA_Detail</code>。</p>
 <p><code>removepoint()</code> 则是高频率随机删除，每删除一个点都会触发一次对 GA 索引的延迟删除标记。所以大批量删除用 Blast / Delete 整块重建，零星删除才用 <code>removepoint()</code> 逐个标记。</p>
+<figure class="ixg box"><span class="tag">原页配图 · 数据结构与运算</span><div class="ims"><img src="../notion-raw/geometry-context/assets/4013d28547268176be8cd76047118d32/Pasted_image_20261013082520.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/geometry-context/assets/4013d28547268176be8cd76047118d32/Pasted_image_20261013083128.png" alt="原页配图 2" loading="lazy"><img src="../notion-raw/geometry-context/assets/4013d28547268176be8cd76047118d32/Pasted_image_20261013083906.png" alt="原页配图 3" loading="lazy"></div></figure>
 </article>
 <nav class="pn"><a href="intro.html"><span>← 01</span>引言</a><a class="n" href="context.html"><span>03 →</span>语境分析</a></nav>
 </main>

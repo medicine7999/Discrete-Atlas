@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Topolink 数据布局</title>
+<meta name="claude:search" content="一组可以拼起来看的交互图，展示 Topolink 几何运行时里的数据怎么排：元素的 slot 与 ordinal、corner 引用 point 的拓扑、按页存放的属性列、复制后共享的页、常量页和按 ordinal 打包的 GPU 镜像。数据来自真实运行 Topolink 的结果。暗底细线、紫色强调的工程制图风格，可以逐步播放删除、复制、整理碎片等操作。">
+<style>
+:root{color-scheme:dark;--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;--glow:rgba(177,166,255,.45);--hbd:#ff7a8a;--cyan:#8fe3f5;--hfl:#8be0a4}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;--glow:rgba(90,72,216,.25);--hbd:#d23c55;--cyan:#1186a3;--hfl:#2c8a4a}}
+:root[data-theme=light]{color-scheme:light;--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;--glow:rgba(90,72,216,.25);--hbd:#d23c55;--cyan:#1186a3;--hfl:#2c8a4a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(16px,4vw) 60px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.08;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+.lead{color:var(--mute);max-width:70ch;margin:0 0 22px}
+.mono,button,label.ck{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.bar .k{font-size:13px;color:var(--mute);margin-right:4px}
+button{font-size:13px;padding:8px 12px;min-height:40px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label.ck{font-size:13px;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);cursor:pointer;min-height:40px}
+label.ck input{accent-color:var(--acc);width:16px;height:16px}
+.note{border-left:1px solid var(--acc);padding:2px 0 2px 14px;margin:14px 0 22px;max-width:80ch}
+.grid{display:grid;gap:34px 26px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{position:relative;padding:30px 18px 16px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px}
+.tag{position:absolute;top:-9px;left:18px;background:var(--accfill);color:var(--accink);padding:0 7px;font:600 11px/18px ui-monospace,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.08em}
+.box.wide{grid-column:1/-1}
+.fig{overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+svg.gridbg{background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px}
+.ro{font:13px/1.7 ui-monospace,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute);margin-top:6px;min-height:1.7em}
+.ro b{color:var(--acc);font-weight:600}
+h2{font-size:22px;margin:50px 0 12px;font-weight:650}
+.dec{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.dec{grid-template-columns:minmax(0,1fr)}}
+.dec h3{margin:0 0 6px;font-size:16px}
+.dec p{margin:0 0 8px;font-size:15px}
+.dec .q{color:var(--acc)}
+.src{font-size:13px;color:var(--faint);margin-top:40px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--plane);padding:.1em .3em}
+/* svg classes */
+.t{font:12px ui-monospace,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--ink)}
+.tm{font:11px ui-monospace,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.tf{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.ta{font:600 11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.cn{font:13px system-ui,sans-serif;fill:var(--mute)}
+.cell{fill:var(--plane);stroke:var(--rule);stroke-width:1}
+.cell.dead{fill:url(#hatch);stroke:var(--hbd);stroke-opacity:.6}
+.cell.hl{fill:var(--accfill);fill-opacity:.35;stroke:var(--acc)}
+.cell.cst{fill:none;stroke:var(--cyan);stroke-dasharray:3 2}
+.cell.new{fill:var(--accfill);fill-opacity:.55;stroke:var(--acc)}
+.ln{stroke:var(--rule);stroke-width:1;fill:none}
+.ln.hl{stroke:var(--acc);stroke-width:1.6}
+.ln.share{stroke:var(--cyan);stroke-width:1;stroke-dasharray:3 3}
+.face{fill:var(--plane);stroke:var(--mute);stroke-width:1}
+.face.hl{fill:var(--accfill);fill-opacity:.3;stroke:var(--acc)}
+.ghost{fill:none;stroke:var(--hbd);stroke-width:1;stroke-dasharray:4 3;opacity:.7}
+.pt{fill:var(--ink)}
+.pt.hl{fill:var(--acc)}
+.pt.dead{fill:none;stroke:var(--hbd);stroke-dasharray:2 2}
+.cr{fill:var(--cyan)}
+.cr.hl{fill:var(--acc)}
+.curve{stroke:var(--cyan);stroke-width:1.6;fill:none}
+[data-c]{cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Topolink 数据布局</h1>
+<p class="lead">下面每张图的数据都来自真实运行的 Topolink：<code>tools/topolink_layout/dump.cpp</code> 用仓库里的 <code>Geometry</code> 跑两个小场景，把每一步的 slot、拓扑、页和 GPU 打包结果导出来。选场景、点步骤，所有图一起变；鼠标停在任何一个元素上，其他图里跟它有关的元素一起亮。</p>
+
+<div class="bar"><span class="k">场景</span><span id="scenes"></span></div>
+<div class="bar"><span class="k">步骤</span><span id="steps"></span></div>
+<div class="bar" id="whoBar"><span class="k">看哪一份</span><span id="who"></span></div>
+<p class="note" id="stepNote"></p>
+<div class="bar"><span class="k">拼哪些图</span><span id="picks"></span><span class="k" style="margin-left:10px">排法</span><button id="cols1">一列</button><button id="cols2" class="on">两列</button></div>
+
+<div class="grid" id="grid"></div>
+
+<h2>开写前的三件事，代码里已经是这样</h2>
+<div class="dec">
+<div class="box"><span class="tag">数据放哪</span><h3>CPU 一份为准，GPU 是按列的镜像</h3><p>属性页只在 CPU 上。<code>GpuMirror</code> 按需把某几列按 ordinal 打包上传，只含存活元素；每列、每个元素索引表带一个 Data ID，没变就不传。GPU 改过的列在 CPU 读之前自动回读。没有用 CUDA 统一内存。</p><p class="q">和规划的推荐一致，不用改。</p></div>
+<div class="box"><span class="tag">元素编号</span><h3>slot 留空洞，ordinal 连续</h3><p>slot 是元素在属性数组里的位置，删别的元素不变，空洞不复用；ordinal 是当前排第几。两者是不能互相隐式转换的两个类型。整理碎片只在节点求值的边界做，<code>.topo</code> 写出时整理，文件里 slot 等于 ordinal。</p><p class="q">稳定 id 目前只是一个普通的点属性 <code>id</code>，不自动分配，这一点要你定。</p></div>
+<div class="box"><span class="tag">元素种类</span><h3>point · corner · face · curve · packed · volume</h3><p>vertex 已经叫 corner，primitive 已经拆成 face、curve、packed、volume 四类，各有自己的元素索引表、属性表和 group 表；另有 geometry（整份几何，恒为一个）和体积内部的 block（8×8×8 体素一块，每页 64 块）。polygon 不单列，就是 face。</p><p class="q">和规划的推荐一致，不用改。</p></div>
+</div>
+<p class="src">数据：<code>layout.json</code>，由 <code>topolink_layout_dump</code> 在 Topolink 当前代码上生成。页大小 1024（block 类 64）。</p>
+</div>
+
+<script id="data" type="application/json">{"page_size":1024,"small":[{"title":"建好","note":"13 个点，4 个面，1 条 curve，1 个 packed。corner 按面的顺序连续存放。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":13,"live_count":13,"data_id":69,"live":[1,1,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[0,1,2,3,4,5,6,7,8,9,10,11,12],"attributes":[{"name":"P","storage":"f32","tuple":3,"object":0,"data_id":75,"pages":[{"constant":false,"id":0}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]]},{"name":"Cd","storage":"f32","tuple":3,"object":1,"data_id":71,"pages":[{"constant":true,"id":1}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1]]}]},{"class":"corner","slot_count":19,"live_count":19,"data_id":96,"live":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"attributes":[{"name":"uv","storage":"f32","tuple":2,"object":2,"data_id":116,"pages":[{"constant":false,"id":2}],"gpu":{"stride":8,"cpu_bytes":8},"values":[[0,0],[0.5,0],[0.5,0.5],[0,0.5],[0.5,0],[1,0],[1,0.5],[0.5,0.5],[0,0.5],[0.5,0.5],[0.5,1],[0,1],[0.5,0.5],[1,0.5],[1,1],[0.5,1],[0,0],[0,0],[0,0]]}],"point":[0,1,4,3,1,2,5,4,3,4,7,6,4,5,8,7,9,10,11],"owner":[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,0,0,0],"owner_class":["face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","curve","curve","curve"]},{"class":"face","slot_count":4,"live_count":4,"data_id":84,"live":[1,1,1,1],"ordinal":[0,1,2,3],"attributes":[{"name":"material","storage":"i32","tuple":1,"object":3,"data_id":115,"pages":[{"constant":false,"id":3}],"gpu":{"stride":4,"cpu_bytes":4},"values":[0,1,0,1]}],"corner_start":[0,4,8,12],"corner_count":[4,4,4,4]},{"class":"curve","slot_count":1,"live_count":1,"data_id":104,"live":[1],"ordinal":[0],"attributes":[],"corner_start":[16],"corner_count":[3]},{"class":"packed","slot_count":1,"live_count":1,"data_id":202,"live":[1],"ordinal":[0],"attributes":[],"instance_point":[12]}],"gpu":{"position_stride":16,"position":[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]],"corner_point":[0,1,4,3,1,2,5,4,3,4,7,6,4,5,8,7,9,10,11],"face_corner_start":[0,4,8,12],"face_corner_count":[4,4,4,4],"curve_corner_start":[16],"curve_corner_count":[3]}}]},{"title":"删一个面","note":"删掉 face 1。它的 slot 和 4 个 corner 的 slot 变成空洞，数据不搬，其余元素的 slot 不变，ordinal 重新连续。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":13,"live_count":13,"data_id":69,"live":[1,1,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[0,1,2,3,4,5,6,7,8,9,10,11,12],"attributes":[{"name":"P","storage":"f32","tuple":3,"object":0,"data_id":75,"pages":[{"constant":false,"id":0}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]]},{"name":"Cd","storage":"f32","tuple":3,"object":1,"data_id":71,"pages":[{"constant":true,"id":1}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1]]}]},{"class":"corner","slot_count":19,"live_count":15,"data_id":215,"live":[1,1,1,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[0,1,2,3,-1,-1,-1,-1,4,5,6,7,8,9,10,11,12,13,14],"attributes":[{"name":"uv","storage":"f32","tuple":2,"object":2,"data_id":116,"pages":[{"constant":false,"id":2}],"gpu":{"stride":8,"cpu_bytes":8},"values":[[0,0],[0.5,0],[0.5,0.5],[0,0.5],[0.5,0],[1,0],[1,0.5],[0.5,0.5],[0,0.5],[0.5,0.5],[0.5,1],[0,1],[0.5,0.5],[1,0.5],[1,1],[0.5,1],[0,0],[0,0],[0,0]]}],"point":[0,1,4,3,1,2,5,4,3,4,7,6,4,5,8,7,9,10,11],"owner":[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,0,0,0],"owner_class":["face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","curve","curve","curve"]},{"class":"face","slot_count":4,"live_count":3,"data_id":216,"live":[1,0,1,1],"ordinal":[0,-1,1,2],"attributes":[{"name":"material","storage":"i32","tuple":1,"object":3,"data_id":115,"pages":[{"constant":false,"id":3}],"gpu":{"stride":4,"cpu_bytes":4},"values":[0,1,0,1]}],"corner_start":[0,4,8,12],"corner_count":[4,4,4,4]},{"class":"curve","slot_count":1,"live_count":1,"data_id":104,"live":[1],"ordinal":[0],"attributes":[],"corner_start":[16],"corner_count":[3]},{"class":"packed","slot_count":1,"live_count":1,"data_id":202,"live":[1],"ordinal":[0],"attributes":[],"instance_point":[12]}],"gpu":{"position_stride":16,"position":[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]],"corner_point":[0,1,4,3,3,4,7,6,4,5,8,7,9,10,11],"face_corner_start":[0,4,8],"face_corner_count":[4,4,4],"curve_corner_start":[12],"curve_corner_count":[3]}}]},{"title":"删一个点","note":"删掉 point 0。默认连带删掉用到它的 face 0，那 4 个 corner 也成了空洞。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":13,"live_count":12,"data_id":219,"live":[0,1,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[-1,0,1,2,3,4,5,6,7,8,9,10,11],"attributes":[{"name":"P","storage":"f32","tuple":3,"object":0,"data_id":75,"pages":[{"constant":false,"id":0}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]]},{"name":"Cd","storage":"f32","tuple":3,"object":1,"data_id":71,"pages":[{"constant":true,"id":1}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1]]}]},{"class":"corner","slot_count":19,"live_count":11,"data_id":217,"live":[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[-1,-1,-1,-1,-1,-1,-1,-1,0,1,2,3,4,5,6,7,8,9,10],"attributes":[{"name":"uv","storage":"f32","tuple":2,"object":2,"data_id":116,"pages":[{"constant":false,"id":2}],"gpu":{"stride":8,"cpu_bytes":8},"values":[[0,0],[0.5,0],[0.5,0.5],[0,0.5],[0.5,0],[1,0],[1,0.5],[0.5,0.5],[0,0.5],[0.5,0.5],[0.5,1],[0,1],[0.5,0.5],[1,0.5],[1,1],[0.5,1],[0,0],[0,0],[0,0]]}],"point":[0,1,4,3,1,2,5,4,3,4,7,6,4,5,8,7,9,10,11],"owner":[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,0,0,0],"owner_class":["face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","curve","curve","curve"]},{"class":"face","slot_count":4,"live_count":2,"data_id":218,"live":[0,0,1,1],"ordinal":[-1,-1,0,1],"attributes":[{"name":"material","storage":"i32","tuple":1,"object":3,"data_id":115,"pages":[{"constant":false,"id":3}],"gpu":{"stride":4,"cpu_bytes":4},"values":[0,1,0,1]}],"corner_start":[0,4,8,12],"corner_count":[4,4,4,4]},{"class":"curve","slot_count":1,"live_count":1,"data_id":104,"live":[1],"ordinal":[0],"attributes":[],"corner_start":[16],"corner_count":[3]},{"class":"packed","slot_count":1,"live_count":1,"data_id":202,"live":[1],"ordinal":[0],"attributes":[],"instance_point":[12]}],"gpu":{"position_stride":16,"position":[[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]],"corner_point":[2,3,6,5,3,4,7,6,8,9,10],"face_corner_start":[0,4],"face_corner_count":[4,4],"curve_corner_start":[8],"curve_corner_count":[3]}}]},{"title":"复制后改一个点","note":"B 是 A 的复制，只改了 point 5 的位置。position 这一列被复制了一份，color diffuse 等没碰的列和 A 仍是同一个对象。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":13,"live_count":12,"data_id":219,"live":[0,1,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[-1,0,1,2,3,4,5,6,7,8,9,10,11],"attributes":[{"name":"P","storage":"f32","tuple":3,"object":0,"data_id":75,"pages":[{"constant":false,"id":0}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]]},{"name":"Cd","storage":"f32","tuple":3,"object":1,"data_id":71,"pages":[{"constant":true,"id":1}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1]]}]},{"class":"corner","slot_count":19,"live_count":11,"data_id":217,"live":[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[-1,-1,-1,-1,-1,-1,-1,-1,0,1,2,3,4,5,6,7,8,9,10],"attributes":[{"name":"uv","storage":"f32","tuple":2,"object":2,"data_id":116,"pages":[{"constant":false,"id":2}],"gpu":{"stride":8,"cpu_bytes":8},"values":[[0,0],[0.5,0],[0.5,0.5],[0,0.5],[0.5,0],[1,0],[1,0.5],[0.5,0.5],[0,0.5],[0.5,0.5],[0.5,1],[0,1],[0.5,0.5],[1,0.5],[1,1],[0.5,1],[0,0],[0,0],[0,0]]}],"point":[0,1,4,3,1,2,5,4,3,4,7,6,4,5,8,7,9,10,11],"owner":[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,0,0,0],"owner_class":["face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","curve","curve","curve"]},{"class":"face","slot_count":4,"live_count":2,"data_id":218,"live":[0,0,1,1],"ordinal":[-1,-1,0,1],"attributes":[{"name":"material","storage":"i32","tuple":1,"object":3,"data_id":115,"pages":[{"constant":false,"id":3}],"gpu":{"stride":4,"cpu_bytes":4},"values":[0,1,0,1]}],"corner_start":[0,4,8,12],"corner_count":[4,4,4,4]},{"class":"curve","slot_count":1,"live_count":1,"data_id":104,"live":[1],"ordinal":[0],"attributes":[],"corner_start":[16],"corner_count":[3]},{"class":"packed","slot_count":1,"live_count":1,"data_id":202,"live":[1],"ordinal":[0],"attributes":[],"instance_point":[12]}],"gpu":{"position_stride":16,"position":[[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]],"corner_point":[2,3,6,5,3,4,7,6,8,9,10],"face_corner_start":[0,4],"face_corner_count":[4,4],"curve_corner_start":[8],"curve_corner_count":[3]}},{"label":"B","classes":[{"class":"point","slot_count":13,"live_count":12,"data_id":219,"live":[0,1,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[-1,0,1,2,3,4,5,6,7,8,9,10,11],"attributes":[{"name":"P","storage":"f32","tuple":3,"object":4,"data_id":220,"pages":[{"constant":false,"id":4}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2.3,1.2,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]]},{"name":"Cd","storage":"f32","tuple":3,"object":1,"data_id":71,"pages":[{"constant":true,"id":1}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1]]}]},{"class":"corner","slot_count":19,"live_count":11,"data_id":217,"live":[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[-1,-1,-1,-1,-1,-1,-1,-1,0,1,2,3,4,5,6,7,8,9,10],"attributes":[{"name":"uv","storage":"f32","tuple":2,"object":2,"data_id":116,"pages":[{"constant":false,"id":2}],"gpu":{"stride":8,"cpu_bytes":8},"values":[[0,0],[0.5,0],[0.5,0.5],[0,0.5],[0.5,0],[1,0],[1,0.5],[0.5,0.5],[0,0.5],[0.5,0.5],[0.5,1],[0,1],[0.5,0.5],[1,0.5],[1,1],[0.5,1],[0,0],[0,0],[0,0]]}],"point":[0,1,4,3,1,2,5,4,3,4,7,6,4,5,8,7,9,10,11],"owner":[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,0,0,0],"owner_class":["face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","face","curve","curve","curve"]},{"class":"face","slot_count":4,"live_count":2,"data_id":218,"live":[0,0,1,1],"ordinal":[-1,-1,0,1],"attributes":[{"name":"material","storage":"i32","tuple":1,"object":3,"data_id":115,"pages":[{"constant":false,"id":3}],"gpu":{"stride":4,"cpu_bytes":4},"values":[0,1,0,1]}],"corner_start":[0,4,8,12],"corner_count":[4,4,4,4]},{"class":"curve","slot_count":1,"live_count":1,"data_id":104,"live":[1],"ordinal":[0],"attributes":[],"corner_start":[16],"corner_count":[3]},{"class":"packed","slot_count":1,"live_count":1,"data_id":202,"live":[1],"ordinal":[0],"attributes":[],"instance_point":[12]}],"gpu":{"position_stride":16,"position":[[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2.3,1.2,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]],"corner_point":[2,3,6,5,3,4,7,6,8,9,10],"face_corner_start":[0,4],"face_corner_count":[4,4],"curve_corner_start":[8],"curve_corner_count":[3]}}]},{"title":"整理碎片","note":"对 B 整理碎片：存活元素按原顺序压紧，slot 重新等于 ordinal，拓扑引用跟着改写。只在节点求值的边界做。","geometries":[{"label":"B","classes":[{"class":"point","slot_count":12,"live_count":12,"data_id":226,"live":[1,1,1,1,1,1,1,1,1,1,1,1],"ordinal":[0,1,2,3,4,5,6,7,8,9,10,11],"attributes":[{"name":"P","storage":"f32","tuple":3,"object":4,"data_id":221,"pages":[{"constant":false,"id":5}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2.3,1.2,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]]},{"name":"Cd","storage":"f32","tuple":3,"object":5,"data_id":222,"pages":[{"constant":true,"id":1}],"gpu":{"stride":16,"cpu_bytes":12},"values":[[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1],[1,1,1]]}]},{"class":"corner","slot_count":11,"live_count":11,"data_id":237,"live":[1,1,1,1,1,1,1,1,1,1,1],"ordinal":[0,1,2,3,4,5,6,7,8,9,10],"attributes":[{"name":"uv","storage":"f32","tuple":2,"object":6,"data_id":230,"pages":[{"constant":false,"id":4}],"gpu":{"stride":8,"cpu_bytes":8},"values":[[0,0.5],[0.5,0.5],[0.5,1],[0,1],[0.5,0.5],[1,0.5],[1,1],[0.5,1],[0,0],[0,0],[0,0]]}],"point":[2,3,6,5,3,4,7,6,8,9,10],"owner":[0,0,0,0,1,1,1,1,0,0,0],"owner_class":["face","face","face","face","face","face","face","face","curve","curve","curve"]},{"class":"face","slot_count":2,"live_count":2,"data_id":246,"live":[1,1],"ordinal":[0,1],"attributes":[{"name":"material","storage":"i32","tuple":1,"object":7,"data_id":240,"pages":[{"constant":false,"id":6}],"gpu":{"stride":4,"cpu_bytes":4},"values":[0,1]}],"corner_start":[0,4],"corner_count":[4,4]},{"class":"curve","slot_count":1,"live_count":1,"data_id":104,"live":[1],"ordinal":[0],"attributes":[],"corner_start":[8],"corner_count":[3]},{"class":"packed","slot_count":1,"live_count":1,"data_id":202,"live":[1],"ordinal":[0],"attributes":[],"instance_point":[11]}],"gpu":{"position_stride":16,"position":[[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2.3,1.2,0],[0,2,0],[1,2,0],[2,2,0],[3,0.5,0],[3.5,1.1,0],[4,0.5,0],[3.5,2,0]],"corner_point":[2,3,6,5,3,4,7,6,8,9,10],"face_corner_start":[0,4],"face_corner_count":[4,4],"curve_corner_start":[8],"curve_corner_count":[3]}}]}],"large":[{"title":"建好","note":"5000 个点，每页 1024 个，共 5 页。position 每页都不同；mass 整列一个值；velocity 只写了前两页，后三页还是默认值的常量页。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":5000,"live_count":5000,"data_id":314,"page_live":[1024,1024,1024,1024,904],"bits":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff","attributes":[{"name":"P","storage":"f32","tuple":3,"object":8,"data_id":321,"pages":[{"constant":false,"id":7},{"constant":false,"id":8},{"constant":false,"id":9},{"constant":false,"id":0},{"constant":false,"id":10}],"gpu":{"stride":16,"cpu_bytes":12}},{"name":"mass","storage":"f32","tuple":1,"object":9,"data_id":316,"pages":[{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11}],"gpu":{"stride":4,"cpu_bytes":4}},{"name":"v","storage":"f32","tuple":3,"object":10,"data_id":322,"pages":[{"constant":false,"id":12},{"constant":false,"id":13},{"constant":true,"id":14},{"constant":true,"id":14},{"constant":true,"id":14}],"gpu":{"stride":16,"cpu_bytes":12}}]}]}]},{"title":"删掉一批点","note":"第 1 页每 3 个删 1 个，第 3 页中间删掉一大段。页的个数不变，只是存活位图里多了空洞。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":5000,"live_count":3858,"data_id":323,"page_live":[1024,682,1024,224,904],"bits":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0fffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff","attributes":[{"name":"P","storage":"f32","tuple":3,"object":8,"data_id":321,"pages":[{"constant":false,"id":7},{"constant":false,"id":8},{"constant":false,"id":9},{"constant":false,"id":0},{"constant":false,"id":10}],"gpu":{"stride":16,"cpu_bytes":12}},{"name":"mass","storage":"f32","tuple":1,"object":9,"data_id":316,"pages":[{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11}],"gpu":{"stride":4,"cpu_bytes":4}},{"name":"v","storage":"f32","tuple":3,"object":10,"data_id":322,"pages":[{"constant":false,"id":12},{"constant":false,"id":13},{"constant":true,"id":14},{"constant":true,"id":14},{"constant":true,"id":14}],"gpu":{"stride":16,"cpu_bytes":12}}]}]}]},{"title":"复制后改一个点","note":"B 复制 A，只改了第 4 页里一个点的位置。B 的 position 只新分配了第 4 页，其余 4 页和 A 是同一块内存；mass、velocity 整列共享。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":5000,"live_count":3858,"data_id":323,"page_live":[1024,682,1024,224,904],"bits":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0fffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff","attributes":[{"name":"P","storage":"f32","tuple":3,"object":8,"data_id":321,"pages":[{"constant":false,"id":7},{"constant":false,"id":8},{"constant":false,"id":9},{"constant":false,"id":0},{"constant":false,"id":10}],"gpu":{"stride":16,"cpu_bytes":12}},{"name":"mass","storage":"f32","tuple":1,"object":9,"data_id":316,"pages":[{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11}],"gpu":{"stride":4,"cpu_bytes":4}},{"name":"v","storage":"f32","tuple":3,"object":10,"data_id":322,"pages":[{"constant":false,"id":12},{"constant":false,"id":13},{"constant":true,"id":14},{"constant":true,"id":14},{"constant":true,"id":14}],"gpu":{"stride":16,"cpu_bytes":12}}]}]},{"label":"B","classes":[{"class":"point","slot_count":5000,"live_count":3858,"data_id":323,"page_live":[1024,682,1024,224,904],"bits":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0fffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff","attributes":[{"name":"P","storage":"f32","tuple":3,"object":11,"data_id":324,"pages":[{"constant":false,"id":7},{"constant":false,"id":8},{"constant":false,"id":9},{"constant":false,"id":0},{"constant":false,"id":15}],"gpu":{"stride":16,"cpu_bytes":12}},{"name":"mass","storage":"f32","tuple":1,"object":9,"data_id":316,"pages":[{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11}],"gpu":{"stride":4,"cpu_bytes":4}},{"name":"v","storage":"f32","tuple":3,"object":10,"data_id":322,"pages":[{"constant":false,"id":12},{"constant":false,"id":13},{"constant":true,"id":14},{"constant":true,"id":14},{"constant":true,"id":14}],"gpu":{"stride":16,"cpu_bytes":12}}]}]}]},{"title":"压缩常量页","note":"B 把 velocity 第 0 页全写成同一个值，再压缩：内容全相同的页换成只存一个值的常量页。","geometries":[{"label":"A","classes":[{"class":"point","slot_count":5000,"live_count":3858,"data_id":323,"page_live":[1024,682,1024,224,904],"bits":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0fffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff","attributes":[{"name":"P","storage":"f32","tuple":3,"object":8,"data_id":321,"pages":[{"constant":false,"id":7},{"constant":false,"id":8},{"constant":false,"id":9},{"constant":false,"id":0},{"constant":false,"id":10}],"gpu":{"stride":16,"cpu_bytes":12}},{"name":"mass","storage":"f32","tuple":1,"object":9,"data_id":316,"pages":[{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11}],"gpu":{"stride":4,"cpu_bytes":4}},{"name":"v","storage":"f32","tuple":3,"object":10,"data_id":322,"pages":[{"constant":false,"id":12},{"constant":false,"id":13},{"constant":true,"id":14},{"constant":true,"id":14},{"constant":true,"id":14}],"gpu":{"stride":16,"cpu_bytes":12}}]}]},{"label":"B","classes":[{"class":"point","slot_count":5000,"live_count":3858,"data_id":323,"page_live":[1024,682,1024,224,904],"bits":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6ddb6db6dbb6db6db66db6db6dffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0fffffff000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f0000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000ff","attributes":[{"name":"P","storage":"f32","tuple":3,"object":11,"data_id":324,"pages":[{"constant":false,"id":7},{"constant":false,"id":8},{"constant":false,"id":9},{"constant":false,"id":0},{"constant":false,"id":15}],"gpu":{"stride":16,"cpu_bytes":12}},{"name":"mass","storage":"f32","tuple":1,"object":9,"data_id":316,"pages":[{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11},{"constant":true,"id":11}],"gpu":{"stride":4,"cpu_bytes":4}},{"name":"v","storage":"f32","tuple":3,"object":12,"data_id":327,"pages":[{"constant":true,"id":16},{"constant":true,"id":17},{"constant":true,"id":14},{"constant":true,"id":14},{"constant":true,"id":14}],"gpu":{"stride":16,"cpu_bytes":12}}]}]}]}]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const NAME = {P:'position', Cd:'color diffuse', uv:'uv', material:'material', mass:'mass', v:'velocity'};
+const nm = n => NAME[n] || n;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const st = {scene:'small', step:0, who:0, hl:null, cols:2, show:null};
+const PANELS = {
+  small:[['geo','几何'],['ids','编号 · slot 与 ordinal'],['topo','拓扑引用'],['pages','属性列与页'],['gpu','GPU 镜像']],
+  large:[['bits','存活位图'],['share','页表与共享']]
+};
+try { const s = JSON.parse(localStorage.getItem('topolayout') || '{}'); if (s.cols) st.cols = s.cols; if (s.show) st.show = s.show; } catch (e) {}
+if (!st.show) st.show = {geo:1, ids:1, topo:1, pages:1, gpu:1, bits:1, share:1};
+const save = () => { try { localStorage.setItem('topolayout', JSON.stringify({cols:st.cols, show:st.show})); } catch (e) {} };
+
+const steps = () => D[st.scene];
+const step = () => steps()[st.step];
+const det = () => { const d = step().geometries; return d[Math.min(st.who, d.length - 1)]; };
+const cls = (d, c) => d.classes.find(k => k.class === c);
+const attr = (k, n) => k.attributes.find(a => a.name === n);
+
+// 每一步把页对象编号换成字母：同一字母 = 同一块内存
+function pageLetters(s) {
+  const m = new Map(); let i = 0;
+  const L = n => { let t = ''; n++; while (n > 0) { n--; t = String.fromCharCode(65 + n % 26) + t; n = Math.floor(n / 26); } return t; };
+  for (const d of s.geometries) for (const k of d.classes) for (const a of k.attributes) for (const p of a.pages) if (!m.has(p.id)) m.set(p.id, L(i++));
+  return m;
+}
+
+// ---------- 联动高亮 ----------
+function related(d, h) {
+  const out = {point:new Set(), corner:new Set(), face:new Set(), curve:new Set(), packed:new Set()};
+  if (!h) return out;
+  const co = cls(d, 'corner');
+  const add = (c, s) => out[c].add(s);
+  add(h.c, h.s);
+  if (h.c === 'point') {
+    co.point.forEach((p, s) => { if (p === h.s && co.live[s]) { add('corner', s); add(co.owner_class[s], co.owner[s]); } });
+    const pk = cls(d, 'packed'); pk.instance_point.forEach((p, s) => { if (p === h.s && pk.live[s]) add('packed', s); });
+  } else if (h.c === 'corner') {
+    add('point', co.point[h.s]); add(co.owner_class[h.s], co.owner[h.s]);
+  } else if (h.c === 'face' || h.c === 'curve') {
+    const k = cls(d, h.c); const a = k.corner_start[h.s], n = k.corner_count[h.s];
+    for (let s = a; s < a + n; s++) { add('corner', s); add('point', co.point[s]); }
+  } else if (h.c === 'packed') add('point', cls(d, 'packed').instance_point[h.s]);
+  return out;
+}
+const HL = () => related(det(), st.hl);
+const hitAttrs = (c, s) => `data-c="${c}" data-s="${s}"`;
+
+const defs = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="none"/><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--hbd);stroke-width:1.2;opacity:.55"/></pattern><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" style="fill:var(--acc)"/></marker></defs>`;
+
+// ---------- 图 1：几何 ----------
+function figGeo() {
+  const d = det(), h = HL();
+  const pk = cls(d, 'point'), co = cls(d, 'corner'), fa = cls(d, 'face'), cu = cls(d, 'curve'), pa = cls(d, 'packed');
+  const P = attr(pk, 'P').values;
+  const W = 540, H = 318, X = x => 50 + x * 105, Y = y => 255 - y * 95;
+  let s = `<svg class="gridbg" viewBox="0 0 ${W} ${H}">${defs}`;
+  const poly = (k, f) => { const a = k.corner_start[f], n = k.corner_count[f]; const pts = []; for (let i = a; i < a + n; i++) pts.push(P[co.point[i]]); return pts; };
+  fa.live.forEach((lv, f) => {
+    const pts = poly(fa, f).map(p => `${X(p[0])},${Y(p[1])}`).join(' ');
+    s += lv ? `<polygon class="face${h.face.has(f) ? ' hl' : ''}" points="${pts}" ${hitAttrs('face', f)}/>` : `<polygon class="ghost" points="${pts}"/>`;
+    const c = poly(fa, f).reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]);
+    s += `<text class="${lv ? 'tm' : 'tf'}" x="${X(c[0])}" y="${Y(c[1]) + 4}" text-anchor="middle">face ${f}${lv ? '' : ' 空洞'}</text>`;
+  });
+  cu.live.forEach((lv, c) => { const pts = poly(cu, c).map(p => `${X(p[0])},${Y(p[1])}`).join(' '); s += `<polyline class="${lv ? 'curve' : 'ghost'}" points="${pts}" ${lv ? hitAttrs('curve', c) : ''}/>`; });
+  // corner：画在 point 往所属 face 中心偏一点的位置
+  const away = P.map(() => [0, 0]);
+  co.live.forEach((lv, c) => {
+    if (!lv) return;
+    const p = P[co.point[c]]; let q = p;
+    if (co.owner_class[c] === 'face') { const pts = poly(fa, co.owner[c]); const m = pts.reduce((a, r) => [a[0] + r[0] / pts.length, a[1] + r[1] / pts.length], [0, 0]); q = [p[0] + (m[0] - p[0]) * .22, p[1] + (m[1] - p[1]) * .22]; }
+    else q = [p[0], p[1] - .14];
+    away[co.point[c]][0] += q[0] - p[0]; away[co.point[c]][1] += q[1] - p[1];
+    s += `<circle class="cr${h.corner.has(c) ? ' hl' : ''}" cx="${X(q[0])}" cy="${Y(q[1])}" r="3.2" ${hitAttrs('corner', c)}/>`;
+  });
+  P.forEach((p, i) => {
+    const lv = pk.live[i];
+    s += `<circle class="pt${lv ? (h.point.has(i) ? ' hl' : '') : ' dead'}" cx="${X(p[0])}" cy="${Y(p[1])}" r="${lv ? 5 : 5}" ${lv ? hitAttrs('point', i) : ''}/>`;
+    let [ax, ay] = away[i]; const L = Math.hypot(ax, ay);
+    if (L < 1e-6) { ax = 0; ay = 1; } else { ax = -ax / L; ay = -ay / L; }
+    if (pa.instance_point.some((q, k) => q === i && pa.live[k])) { ax = -1.7; ay = 0; }   // 标号放在 corner 的反方向
+    s += `<text class="${lv ? 't' : 'tf'}" x="${X(p[0]) + ax * 15}" y="${Y(p[1]) - ay * 15 + 4}" text-anchor="middle">${i}</text>`;
+  });
+  pa.live.forEach((lv, k) => { if (!lv) return; const p = P[pa.instance_point[k]]; const x = X(p[0]), y = Y(p[1]); s += `<polygon class="face${h.packed.has(k) ? ' hl' : ''}" points="${x - 14},${y + 12} ${x + 14},${y + 12} ${x},${y - 14}" style="fill:none" ${hitAttrs('packed', k)}/><text class="tm" x="${x + 18}" y="${y + 14}">packed ${k}</text>`; });
+  s += `<text class="tm" x="12" y="${H - 10}">数字 = point 的 slot · 小圆点 = corner · 红虚线 = 已删除、数据还留在原位</text></svg>`;
+  return {html:s, cap:'用 position 画出来的几何。corner 画在它引用的 point 旁边、往所属 face 里偏一点。删掉的元素不再参与拓扑，但它们的数据还在原来的 slot 里（红虚线就是按这些残留数据画的），直到整理碎片。'};
+}
+
+// ---------- 图 2：编号 ----------
+function figIds() {
+  const d = det(), h = HL();
+  const rows = ['point', 'corner', 'face', 'curve', 'packed'];
+  const cw = 26, x0 = 70; let y = 22;
+  const maxN = Math.max(...rows.map(r => cls(d, r).slot_count));
+  const W = Math.max(540, x0 + maxN * cw + 12);
+  let s = '';
+  for (const r of rows) {
+    const k = cls(d, r);
+    s += `<text class="t" x="8" y="${y + 20}">${r}</text><text class="tf" x="8" y="${y + 34}">${k.live_count}/${k.slot_count}</text>`;
+    for (let i = 0; i < k.slot_count; i++) {
+      const lv = k.live[i], x = x0 + i * cw;
+      s += `<rect class="cell${lv ? (h[r].has(i) ? ' hl' : '') : ' dead'}" x="${x}" y="${y}" width="${cw - 3}" height="36" ${lv ? hitAttrs(r, i) : ''}/>`;
+      s += `<text class="tm" x="${x + (cw - 3) / 2}" y="${y + 14}" text-anchor="middle" pointer-events="none">${i}</text>`;
+      s += `<text class="${lv ? 'ta' : 'tf'}" x="${x + (cw - 3) / 2}" y="${y + 30}" text-anchor="middle" pointer-events="none">${lv ? k.ordinal[i] : '–'}</text>`;
+    }
+    y += 54;
+  }
+  s = `<svg viewBox="0 0 ${W} ${y + 18}" style="min-width:${Math.min(W, 640)}px">${defs}<text class="tm" x="${x0}" y="12">每格上面是 slot，下面紫色是 ordinal</text>${s}</svg>`;
+  return {html:s, cap:'每类元素一行，每格是一个 slot。删除只把 slot 标成空洞（红色斜线），后面元素的 slot 不动，ordinal 重新从 0 连续往后数。新元素永远追加在末尾，不复用空洞。'};
+}
+
+// ---------- 图 3：拓扑引用 ----------
+function figTopo() {
+  const d = det(), h = HL();
+  const co = cls(d, 'corner'), fa = cls(d, 'face'), cu = cls(d, 'curve'), pk = cls(d, 'point');
+  const cw = 32, x0 = 70;
+  const W = Math.max(540, x0 + co.slot_count * cw + 12);
+  const yS = 30, yC = 130, yP = 230;
+  let s = `<svg viewBox="0 0 ${W} 290" style="min-width:${Math.min(W, 640)}px">${defs}`;
+  s += `<text class="t" x="8" y="${yS + 18}">face</text><text class="t" x="8" y="${yS + 36}">curve</text><text class="t" x="8" y="${yC + 18}">corner</text><text class="t" x="8" y="${yP + 18}">point</text>`;
+  // face / curve 段：画在它们的 corner 段正上方
+  const seg = (k, c, row) => k.live.forEach((lv, f) => {
+    const a = k.corner_start[f], n = k.corner_count[f], x = x0 + a * cw, w = n * cw - 3, y = yS + row * 18;
+    s += `<rect class="cell${lv ? (h[c].has(f) ? ' hl' : '') : ' dead'}" x="${x}" y="${y}" width="${w}" height="15" ${lv ? hitAttrs(c, f) : ''}/><text class="${lv ? 'tm' : 'tf'}" x="${x + 4}" y="${y + 12}" pointer-events="none">${c} ${f} · ${a}+${n}</text>`;
+    s += `<path class="ln${lv && h[c].has(f) ? ' hl' : ''}" d="M${x} ${y + 15}V${yC - 4}M${x + w} ${y + 15}V${yC - 4}" style="${lv ? '' : 'opacity:.3'}"/>`;
+  });
+  seg(fa, 'face', 0); seg(cu, 'curve', 1);
+  for (let i = 0; i < co.slot_count; i++) {
+    const lv = co.live[i], x = x0 + i * cw;
+    s += `<rect class="cell${lv ? (h.corner.has(i) ? ' hl' : '') : ' dead'}" x="${x}" y="${yC}" width="${cw - 3}" height="28" ${lv ? hitAttrs('corner', i) : ''}/><text class="tm" x="${x + (cw - 3) / 2}" y="${yC + 18}" text-anchor="middle" pointer-events="none">${i}</text>`;
+  }
+  s += `<text class="tf" x="${x0}" y="${yS - 8}">face · corner_start+corner_count</text>`;
+  const pw = Math.min(cw * 1.6, (W - x0 - 12) / pk.slot_count);
+  for (let i = 0; i < pk.slot_count; i++) {
+    const lv = pk.live[i], x = x0 + i * pw;
+    s += `<rect class="cell${lv ? (h.point.has(i) ? ' hl' : '') : ' dead'}" x="${x}" y="${yP}" width="${pw - 3}" height="28" ${lv ? hitAttrs('point', i) : ''}/><text class="tm" x="${x + (pw - 3) / 2}" y="${yP + 18}" text-anchor="middle" pointer-events="none">${i}</text>`;
+  }
+  for (let i = 0; i < co.slot_count; i++) {
+    if (!co.live[i]) continue;
+    const on = h.corner.has(i) && (st.hl?.c === 'corner' || h.point.has(co.point[i]));
+    const x1 = x0 + i * cw + (cw - 3) / 2, x2 = x0 + co.point[i] * pw + (pw - 3) / 2;
+    s += `<path class="ln${on ? ' hl' : ''}" d="M${x1} ${yC + 28}C${x1} ${yC + 70},${x2} ${yP - 40},${x2} ${yP - 2}" ${on ? 'marker-end="url(#ar)"' : ''}/>`;
+  }
+  s += `<text class="tm" x="${x0}" y="${yC + 52}">corner.point →</text><text class="tm" x="${x0}" y="282">拓扑引用存的是 slot；GPU 上换算成 ordinal</text></svg>`;
+  return {html:s, cap:'一个 face 或 curve 只记 corner_start 和 corner_count，它的角在 corner 里连续存放；每个 corner 用 corner.point 指向一个 point。删点时默认连带删掉用到它的 face，可以改成只去掉那个角。'};
+}
+
+// ---------- 图 4：属性列与页 ----------
+function figPages() {
+  const s0 = step(), L = pageLetters(s0), h = HL();
+  const ds = s0.geometries;
+  let y = 20, s = '';
+  const W = ds.length > 1 ? 640 : 540;
+  const colW = (W - 20) / ds.length;
+  const y0 = y;
+  ds.forEach((d, j) => {
+    const x0 = 10 + j * colW; let yy = y0;
+    s += `<text class="t" x="${x0}" y="${yy}">Geometry ${d.label}</text>`; yy += 16;
+    for (const k of d.classes) {
+      if (!k.attributes.length) continue;
+      s += `<text class="tm" x="${x0}" y="${yy + 12}">${k.class}</text>`; yy += 18;
+      for (const a of k.attributes) {
+        const other = ds.length > 1 ? cls(ds[1 - j], k.class) : null;
+        const oa = other && attr(other, a.name);
+        const shared = oa && oa.object === a.object;
+        const pg = a.pages[0];
+        const fresh = oa && !shared && L.get(pg.id) !== L.get(oa.pages[0].id);
+        s += `<rect class="cell${pg.constant ? ' cst' : ''}${fresh && j === 1 ? ' new' : ''}" x="${x0}" y="${yy}" width="34" height="22"/><text class="ta" x="${x0 + 17}" y="${yy + 15}" text-anchor="middle">${L.get(pg.id)}</text>`;
+        s += `<text class="t" x="${x0 + 42}" y="${yy + 15}">${esc(nm(a.name))}</text><text class="tf" x="${x0 + 42}" y="${yy + 28}">${a.storage}×${a.tuple} · ${pg.constant ? '常量页' : a.tuple * (a.storage === 'f32' || a.storage === 'i32' ? 4 : 1) + ' B/元素'}${ds.length > 1 ? (shared ? ' · A 和 B 共用' : ' · A 和 B 各一份') : ''}</text>`;
+        yy += 36;
+      }
+    }
+    y = Math.max(y, yy);
+  });
+  s = `<svg class="gridbg" viewBox="0 0 ${W} ${y + 10}">${defs}${s}</svg>`;
+  return {html:s, cap:'每个属性是一列分页数组，这个小场景每列只有 1 页（页能装 1024 个）。字母是页对象：两份 Geometry 里字母相同就是同一块内存。复制 Geometry 只复制指针；改一列才复制那一列的页表，改一页才复制那一页（紫底）。虚线框是常量页，整页只存一个值。'};
+}
+
+// ---------- 图 5：GPU 镜像 ----------
+function figGpu() {
+  const d = det(), h = HL();
+  const pk = cls(d, 'point'), co = cls(d, 'corner');
+  const n = pk.slot_count, live = pk.live_count;
+  const cpuW = 33, gpuW = 40, x0 = 80;
+  const W = Math.max(540, x0 + Math.max(n * cpuW, live * gpuW) + 10);
+  let s = `<svg viewBox="0 0 ${W} 270" style="min-width:${Math.min(W, 640)}px">${defs}`;
+  s += `<text class="t" x="8" y="44">CPU 页</text><text class="tf" x="8" y="58">按 slot</text><text class="t" x="8" y="164">GPU</text><text class="tf" x="8" y="178">按 ordinal</text>`;
+  for (let i = 0; i < n; i++) {
+    const lv = pk.live[i], x = x0 + i * cpuW;
+    for (let c = 0; c < 3; c++) s += `<rect class="cell${lv ? (h.point.has(i) ? ' hl' : '') : ' dead'}" x="${x + c * 10}" y="34" width="10" height="24" ${lv ? hitAttrs('point', i) : ''}/>`;
+    s += `<text class="tm" x="${x + 15}" y="28" text-anchor="middle">${i}</text>`;
+  }
+  s += `<text class="tf" x="${x0}" y="76">position：每个元素 12 字节（x y z），空洞照样占位</text>`;
+  for (let o = 0; o < live; o++) {
+    const x = x0 + o * gpuW;
+    for (let c = 0; c < 4; c++) s += `<rect class="cell${c === 3 ? ' cst' : ''}" x="${x + c * 10}" y="150" width="10" height="24"/>`;
+    s += `<text class="ta" x="${x + 20}" y="192" text-anchor="middle">${o}</text>`;
+  }
+  s += `<text class="tf" x="${x0}" y="208">每个元素补齐到 16 字节（第 4 格是补齐），只含存活元素</text>`;
+  for (let i = 0; i < n; i++) {
+    if (!pk.live[i]) continue;
+    const o = pk.ordinal[i], on = h.point.has(i);
+    s += `<path class="ln${on ? ' hl' : ''}" d="M${x0 + i * cpuW + 15} 58C${x0 + i * cpuW + 15} 110,${x0 + o * gpuW + 20} 100,${x0 + o * gpuW + 20} 148" ${on ? 'marker-end="url(#ar)"' : ''}/>`;
+  }
+  const cp = d.gpu.corner_point;
+  s += `<text class="t" x="8" y="246">corner.point</text>`;
+  cp.forEach((v, o) => { const x = x0 + o * 26; s += `<rect class="cell" x="${x}" y="230" width="23" height="22"/><text class="ta" x="${x + 11.5}" y="246" text-anchor="middle">${v}</text>`; });
+  s += `</svg>`;
+  return {html:s, cap:'GpuMirror 把需要的列按 ordinal 打包成一块连续显存：空洞去掉，float3 补齐到 16 字节。拓扑列的值也换成 ordinal，所以 kernel 不需要知道 slot。最下面一行就是上传后的 corner.point，值是 point 的 ordinal。'};
+}
+
+// ---------- 图 6：存活位图（大场景）----------
+function figBits() {
+  const d = det(), k = d.classes[0], ps = D.page_size, pages = k.page_live.length;
+  const cell = 4, side = 32, gap = 18, W = pages * (side * cell + gap) + 10;
+  let s = `<svg viewBox="0 0 ${W} 200" style="min-width:${Math.min(W, 640)}px">`;
+  const word = w => parseInt(k.bits.substr(w * 8, 8), 16) >>> 0;
+  for (let p = 0; p < pages; p++) {
+    const x0 = 6 + p * (side * cell + gap);
+    s += `<text class="t" x="${x0}" y="14">页 ${p}</text><text class="ta" x="${x0 + side * cell}" y="14" text-anchor="end">${k.page_live[p]}</text>`;
+    let r = '';
+    for (let i = 0; i < ps; i++) {
+      const sl = p * ps + i;
+      if (sl >= k.slot_count) { r += `<rect x="${x0 + (i % side) * cell}" y="${22 + Math.floor(i / side) * cell}" width="${cell - .6}" height="${cell - .6}" style="fill:none;stroke:var(--line)"/>`; continue; }
+      const on = (word(sl >> 5) >>> (sl & 31)) & 1;
+      r += `<rect x="${x0 + (i % side) * cell}" y="${22 + Math.floor(i / side) * cell}" width="${cell - .6}" height="${cell - .6}" style="fill:${on ? 'var(--mute)' : 'var(--hbd)'};opacity:${on ? .55 : .9}"/>`;
+    }
+    s += r;
+  }
+  s += `<text class="tm" x="6" y="194">每格一个 slot，红色是空洞；右上角紫色数字是这一页的存活个数</text></svg>`;
+  return {html:s, cap:'5000 个 point，每页 1024 个 slot，最后一页没装满（空框）。删点只在存活位图里打洞，页的个数和其他元素的位置都不变。全部存活的页在位图里本身也是一个常量页。'};
+}
+
+// ---------- 图 7：页表与共享（大场景）----------
+function figShare() {
+  const s0 = step(), L = pageLetters(s0), ds = s0.geometries;
+  const pages = ds[0].classes[0].attributes[0].pages.length;
+  const bw = 52, x0 = 150, W = x0 + pages * bw + 10;
+  let y = 16, s = '';
+  const names = ds[0].classes[0].attributes.map(a => a.name);
+  let distinct = new Set(), cst = 0;
+  for (const n of names) {
+    s += `<text class="t" x="8" y="${y + 14}">${esc(nm(n))}</text>`;
+    ds.forEach((d, j) => {
+      const a = attr(d.classes[0], n), yy = y + j * 30;
+      s += `<text class="tf" x="96" y="${yy + 16}">Geometry ${d.label}</text>`;
+      a.pages.forEach((p, i) => {
+        const x = x0 + i * bw, other = ds.length > 1 ? attr(ds[1 - j].classes[0], n).pages[i] : null;
+        const fresh = other && other.id !== p.id && j === 1;
+        if (p.constant) cst++; distinct.add(p.id);
+        s += `<rect class="cell${p.constant ? ' cst' : ''}${fresh ? ' new' : ''}" x="${x}" y="${yy}" width="${bw - 6}" height="22"/><text class="ta" x="${x + (bw - 6) / 2}" y="${yy + 15}" text-anchor="middle">${L.get(p.id)}</text>`;
+        if (j === 1 && other && other.id === p.id) s += `<path class="ln share" d="M${x + (bw - 6) / 2} ${yy - 8}V${yy}"/>`;
+      });
+    });
+    y += ds.length * 30 + 16;
+  }
+  s = `<svg class="gridbg" viewBox="0 0 ${W} ${y}" style="min-width:${Math.min(W, 640)}px"><text class="tm" x="${x0}" y="10">页 0 → 4</text>${s}</svg>`;
+  const bytes = [...distinct].length;
+  return {html:s, cap:'每列 5 页。字母相同 = 同一块内存，青色虚线连着 A 和 B 共享的页；紫底是 B 改动后新分配的页；虚线框是常量页，整页只存一个值（mass 整列都是同一个常量页）。', ro:`这一步 ${ds.length} 份 Geometry 一共只用到 <b>${bytes}</b> 个不同的页对象，其中常量页格子 ${cst} 个`};
+}
+
+const FIG = {geo:figGeo, ids:figIds, topo:figTopo, pages:figPages, gpu:figGpu, bits:figBits, share:figShare};
+
+function readout() {
+  const d = det(); if (st.scene !== 'small' || !st.hl) return '鼠标停在 point、corner、face 上看它们怎么互相引用';
+  const {c, s} = st.hl, k = cls(d, c);
+  let t = `<b>${c} slot ${s}</b> · ordinal ${k.ordinal[s]}`;
+  if (c === 'point') { const p = attr(k, 'P').values[s]; t += ` · position (${p.join(', ')})`; }
+  if (c === 'corner') t += ` · corner.point = ${k.point[s]} · 属于 ${k.owner_class[s]} ${k.owner[s]}`;
+  if (c === 'face' || c === 'curve') t += ` · corner_start ${k.corner_start[s]} · corner_count ${k.corner_count[s]}`;
+  return t;
+}
+
+function render() {
+  const sc = st.scene, ss = steps();
+  $('scenes').innerHTML = [['small', '元素级：13 个点的小几何'], ['large', '页级：5000 个点']].map(([k, t]) => `<button data-scene="${k}" class="${k === sc ? 'on' : ''}">${t}</button>`).join(' ');
+  $('steps').innerHTML = `<button id="prev" aria-label="上一步">←</button> ` + ss.map((x, i) => `<button data-step="${i}" class="${i === st.step ? 'on' : ''}">${i + 1}. ${esc(x.title)}</button>`).join(' ') + ` <button id="next" aria-label="下一步">→</button>`;
+  const two = step().geometries.length > 1;
+  $('whoBar').style.display = two && sc === 'small' ? '' : 'none';
+  $('who').innerHTML = step().geometries.map((d, i) => `<button data-who="${i}" class="${i === Math.min(st.who, step().geometries.length - 1) ? 'on' : ''}">Geometry ${d.label}</button>`).join(' ');
+  $('stepNote').textContent = step().note;
+  $('picks').innerHTML = PANELS[sc].map(([k, t]) => `<label class="ck"><input type="checkbox" id="pick-${k}" data-pick="${k}" ${st.show[k] ? 'checked' : ''}>${t}</label>`).join(' ');
+  $('cols1').className = st.cols === 1 ? 'on' : ''; $('cols2').className = st.cols === 2 ? 'on' : '';
+  $('grid').className = 'grid' + (st.cols === 1 ? ' one' : '');
+  drawFigs();
+}
+function drawFigs() {
+  const sc = st.scene;
+  $('grid').innerHTML = PANELS[sc].filter(([k]) => st.show[k]).map(([k, t]) => {
+    const f = FIG[k]();
+    const wide = (k === 'bits' || k === 'share') && false;
+    return `<figure class="box${wide ? ' wide' : ''}" style="margin:0"><span class="tag">图 · ${t}</span><div class="fig">${f.html}</div><div class="ro">${k === 'geo' || k === 'topo' ? readout() : (f.ro || '')}</div><figcaption>${f.cap}</figcaption></figure>`;
+  }).join('') || '<p class="lead">没有选图。勾上面的“拼哪些图”。</p>';
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.scene) { st.scene = b.dataset.scene; st.step = 0; st.who = 0; st.hl = null; }
+  else if (b.dataset.step) { st.step = +b.dataset.step; st.who = step().geometries.length - 1; st.hl = null; }
+  else if (b.dataset.who) { st.who = +b.dataset.who; st.hl = null; }
+  else if (b.id === 'prev') { st.step = Math.max(0, st.step - 1); st.who = step().geometries.length - 1; st.hl = null; }
+  else if (b.id === 'next') { st.step = Math.min(steps().length - 1, st.step + 1); st.who = step().geometries.length - 1; st.hl = null; }
+  else if (b.id === 'cols1') { st.cols = 1; save(); }
+  else if (b.id === 'cols2') { st.cols = 2; save(); }
+  else return;
+  render();
+});
+document.addEventListener('change', e => { const k = e.target.dataset?.pick; if (!k) return; st.show[k] = e.target.checked ? 1 : 0; save(); drawFigs(); });
+let last = '';
+$('grid').addEventListener('pointerover', e => {
+  const t = e.target.closest('[data-c]'); const key = t ? t.dataset.c + t.dataset.s : '';
+  if (key === last) return; last = key;
+  st.hl = t ? {c:t.dataset.c, s:+t.dataset.s} : null; drawFigs();
+});
+$('grid').addEventListener('pointerleave', () => { last = ''; st.hl = null; drawFigs(); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input')) return;
+  if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click();
+});
+render();
+}
+</script>
+</body>
+</html>

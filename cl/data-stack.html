@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="compile.html" aria-label="上一篇">←</a><span class="dim mono">04 / 24</span><a href="mathlib.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="compile.html" aria-label="上一篇">←</a><span class="dim mono">04 / 24</span><a href="mathlib.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>04</b>　硬件与底层 · 编译与数据　·　引用 1 篇笔记</div><h1>数据栈：模拟状态 → 字节</h1></div>
 <article>
@@ -110,7 +120,9 @@ GA_ATINumeric / GA_ATIString / GA_ATIIndexPair / ...
 Cd: [r0 g0 b0 | r1 g1 b1 | ...]</code></pre>
 <p>依据是 UT/UT_PageArray.h 的说明：页内依次存放 tuple 0、tuple 1、tuple 2……。<code>GA_DataArrayTuple</code> 的注释描述的是旧的做法，即把 position 存成 x、y、z 三条独立的数组（依据：GA/GA_DataArrayTuple.h），现在已经不是数值属性的布局。</p>
 <p>.bgeo 文件格式里有一个 <code>packing</code> 字段，可以按页把 tuple 存成 <code>[4]</code>（整组交错）、<code>[3,1]</code>（xyz 一组、w 单独一组）或 <code>[1,1,1,1]</code>（完全拆开）（依据：HDK GA Users Guide，Numeric Data 一节）。这是文件格式，不是内存布局。</p>
-<p>原页这里附了一张交互图 ga_page_layout.html：一页属性的实际排列，可以在 position、color diffuse、particle scale 三个属性之间切换，点任意格子会显示它属于哪个点、是第几个 float。这个附件在原页里，这里看不到。</p>
+<p>下面这张是一页属性在内存里的实际排列：一页固定 1024 个元素；同一个属性内部按分量交错（x0 y0 z0 x1 y1 z1…，一个元素内是 AoS），不同属性各占一块独立的页（属性之间是 SoA）。在 position、color diffuse、particle scale 之间切换，点任意格子会框出它属于哪个点、是第几个 float。</p>
+<figure class="ixf box"><span class="tag">交互图 · GA 属性页布局</span><div class="ixw" style="--h:820px"><iframe src="../ix/ga-page-layout.html" title="GA 属性页布局" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>Houdini GA 的一页属性：页号 = offset 右移 10 位，页内位置 = offset 的低 10 位。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/ga-page-layout.html">单独打开</a></figcaption></figure>
+
 <figure class="f-cl-data-stack box"><span class="tag">图 · 名字 → 地址</span>
 <style>
 .f-cl-data-stack{margin:2.2em 0;padding:34px 20px 18px}
@@ -346,6 +358,9 @@ staticLayer(); reset();
 <p>写时复制：页表可以被多个数组共享，页表头带有引用计数；每一页本身也带引用计数，1 表示独占，大于 1 表示共享（依据：UT/UT_PageArray.h）。几何在节点之间传递时共享页，只有被写入的页才真正复制。</p>
 <p>常量页：页指针最低位为 1 时，表示整页的值都相同，不分配实际存储（依据：同上）。只有一页时，这一页的容量可以小于 1024，取 2 的幂（依据：同上）。</p>
 <p>按页访问的工具有三个。<code>GA_PageArray&lt;T&gt;</code> 是页式数组模板，按需分配和回收页（依据：GA/GA_PageArray.h）。<code>GA_ROPageHandleV3</code> / <code>GA_RWPageHandleV3</code> 是按页访问的句柄，绑定属性后以页为粒度读写（依据：GA/GA_PageHandle.h）。<code>GA_PageIterator</code> 是页级迭代器，通常由 <code>GA_SplittableRange::beginPages()</code> 产出，页内再用 <code>GA_Iterator</code> 遍历元素（依据：GA/GA_PageIterator.h；HDK GA Users Guide）。</p>
+<p>Dynalink 的 Topolink 沿用同一套分页，再把"表格行号"和"存储槽位"拆开：元素占的 slot 是它在分页数组里的固定位置，删除只留空洞、不搬数据；Attributes 表格看到的行号（ordinal）永远从 0 连续；跨帧身份 id 跟着元素走。所以 Attributes 表格里的一行 = ordinal → slot → 页号和页内位置 → 页内按分量交错的那几个 float。第一张图可以删点、加点、整理碎片，看三层编号怎么变；第二张是用 Topolink 真实运行导出的数据画的整套布局，包括 corner 引用 point、复制后共享的页、常量页和按 ordinal 打包上传 GPU 的镜像。</p>
+<figure class="ixf box"><span class="tag">交互图 · Topolink 槽位与分页</span><div class="ixw" style="--h:1000px"><iframe src="../ix/topolink-slots.html" title="Topolink 槽位与分页" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>一页只画 8 个元素方便看，下半部分换回真实的一页 1024 个。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/topolink-slots.html">单独打开</a></figcaption></figure>
+<figure class="ixf box"><span class="tag">交互图 · Topolink 数据布局</span><div class="ixw" style="--h:1100px"><iframe src="../ix/topolink-layout.html" title="Topolink 数据布局" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>选场景、点步骤，所有图一起变；鼠标停在一个元素上，别的图里跟它有关的元素一起亮。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/topolink-layout.html">单独打开</a></figcaption></figure>
 <h2 id="索引映射名字-地址">5. 索引映射：名字 → 地址</h2>
 <p>SideFX 的 HDK Geometry Introduction 里有一张 Geometry Structure 图，画的是一个简单三角形 mesh 的几何结构：point、vertex、primitive 各自一张属性表，vertex 指向 point，primitive 持有自己的 vertex。原页引用了这张外链图，这里不放。</p>
 <p><code>GA_Index</code> 是点、顶点、图元、detail 在当前几何中的有序编号，是连续的。<code>GA_Offset</code> 是元素在属性数据表中的存储偏移，通常可视为元素的内部 ID；它只在不整理碎片时稳定：defragment 操作会改变 vertex 的 <code>GA_Offset</code>（依据：HDK GA Users Guide，Custom Primitives 一节）。<code>GA_IndexMap</code> 管理逻辑编号到存储偏移的映射，接口是 <code>offsetFromIndex(GA_Index)</code> 和 <code>indexFromOffset(GA_Offset)</code>，头文件注释提醒，调用它们可能触发内部数据整理（依据：GA/GA_IndexMap.h）。<code>pointOffset(GA_Index)</code> 和 <code>pointIndex(GA_Offset)</code> 是 <code>GA_Detail</code> 上的便捷方法（依据：GA/GA_Detail.h）。</p>
@@ -678,7 +693,7 @@ if (has_collided()) i@collided_id = @id;</code></pre>
 <ul>
 <li>Volume Wrangle 与 Gas Field Wrangle：体素空间有 <code>@P @ix @iy @iz @resx @resy @resz @dPdx @dPdy @dPdz @center @primnum</code>；读写体用 <code>@density</code> 或 <code>@&lt;volume_name&gt;</code>；输入为 <code>@OpInput1..4</code>。</li>
 <li>Rig Attribute Wrangle：绑定与 Attribute Wrangle 类似；Rig 选项可以对输入输出自动计算关节变换；<code>Attribute To Match</code> 控制 <code>opinput#_</code> 的对齐方式，例如 <code>v@opinput1_Cd</code>。</li>
-<li>Deformation Wrangle：局部变量 <code>vector pos</code>，必须写入新的变形位置；可选 <code>matrix3 xform</code>，即变形的导数，也就是局部拉伸矩阵（原文写作”雅可比矩阵”，这里按术语表改）。</li>
+<li>Deformation Wrangle：局部变量 <code>vector pos</code>，必须写入新的变形位置；可选 <code>matrix3 xform</code>，即变形的导数，也就是局部拉伸矩阵。</li>
 </ul>
 <p>Sim Object 与 Sim Data：DOP 的 Geometry Spreadsheet 面板直接对应 HDK 中 sim object → sim data 的引用关系。所以从 DOP 中读取缓存、选中 pop object 等路径时，实际是在读 sim object 下的 sim data。一份 sim data 可以被多个 sim object 引用，以此复用数据、节约内存。</p>
 <p>原页这里本来要配一张 DOP Geometry Spreadsheet 截图（一直没补）：左侧的树状列表里，一个 sim object 下面挂着一份 constraint（约束）数据，和这个对象的其他 sim data 并列在同一层；选中它，右侧表格显示的就是这份约束数据的内容。这张图要说明的是：约束不是独立的对象，而是作为一份 sim data 挂载在 sim object 之下，面板里的层级就是 HDK 里 sim object → sim data 的引用关系。约束本身怎么解，见 Constraints Dynamics 那边。</p>
@@ -726,7 +741,7 @@ if (has_collided()) i@collided_id = @id;</code></pre>
 <td>分析</td>
 <td>Volume Analysis · VDB Analysis</td>
 <td><code>GAS_Analysis</code>（依据：同上）</td>
-<td><code>SIM_RawField</code>，自带并行的曲率、梯度、邻域不平衡算子（拉普拉斯 ∇²）、散度、旋度、归一化、长度（依据：GAS/GAS_Analysis.h）</td>
+<td><code>SIM_RawField</code>，自带并行的曲率、梯度、邻域不平衡算子（邻域不平衡算子 ∇²）、散度、旋度、归一化、长度（依据：GAS/GAS_Analysis.h）</td>
 </tr>
 <tr class="odd">
 <td>对流</td>

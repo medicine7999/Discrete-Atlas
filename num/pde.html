@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="laplacian.html" aria-label="上一篇">←</a><span class="dim mono">11 / 22</span><a href="poisson.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="laplacian.html" aria-label="上一篇">←</a><span class="dim mono">11 / 22</span><a href="poisson.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>11</b>　选算子　·　引用 2 篇笔记</div><h1>PDE 三类型：平流、扩散、压力投影</h1></div>
 <article>
@@ -442,7 +452,7 @@ void reduce;
 <td>波动方程、平流</td>
 <td>以有限速度沿特征线传播，有”信号”速度</td>
 <td>保持并传播初始的特征，可能出现激波等间断</td>
-<td>显式差分、单步跨格数限制（CFL）、特征线追踪</td>
+<td>显式差分、单步跨格数限制、特征线追踪</td>
 </tr>
 <tr class="even">
 <td>抛物</td>
@@ -461,10 +471,12 @@ void reduce;
 </tbody>
 </table></div>
 <p>椭圆型离散后是一个全局线性方程组，用局部迭代去解时一遍只把信息传一格，所以迭代次数至少要够宽度，见 <a href="local-iter.html">局部迭代：信息传播距离与迭代次数</a>；方程本身、离散模板和点源响应函数见 <a href="poisson.html">有源平衡方程与点源响应函数</a>；它们共用的那个算子见 <a href="laplacian.html">邻域不平衡算子</a>。</p>
-<p>原页还有一张知乎配图，推测是判别式或圆锥曲线示意，这次看不到。</p>
+<p>原页还有一张配图，放在下面。</p>
+<figure class="ixg box"><span class="tag">原页配图 · PDE分类（阶数、线性和双曲_抛物_椭圆）</span><div class="ims"><img src="../notion-raw/numerical-analysis/assets/2283d2854726803b83a2fd022759e8ed/v2-7abf9336e513f4660e280930df2cc524_1440w.jpg" alt="原页配图 1" loading="lazy"></div></figure>
+
 <h2 id="例题黏性流体动量方程三项正好三类">例题：黏性流体动量方程三项正好三类</h2>
 <p>NS 页开头你的原话：“流动的本质是物质随速度场迁移，以及压力场对动量的约束，两者叠加。这种认识先来自对现象的观察，再用语言表达，最后用公理和符号验证。”</p>
-<p>不可压缩的黏性流体动量方程（Navier–Stokes），u 是速度、p 是压力、ρ 是密度、μ 是黏度、f 是外力：</p>
+<p>不可压缩的黏性流体动量方程，u 是速度、p 是压力、ρ 是密度、μ 是黏度、f 是外力：</p>
 <pre class="txt"><code>ρ·(∂u/∂t + (u·∇)u) = −∇p + μ·∇²u + f
 ∇·u = 0</code></pre>
 <p>按物理项分类：</p>
@@ -510,9 +522,9 @@ void reduce;
 <p>术语先要分清。许多文章把”压力项”叫作”投影步”，但两者有本质区别：方程由时间项、对流项、压力项、黏性项、外力项组成，描述流体的物理结构；离散后的求解方式则多种多样。“’压力项’指物理方程本身，’投影步’指数值求解策略——二者不应混为一谈。”五项写在一起：</p>
 <pre class="txt"><code>∂u/∂t     +   (u·∇)u   =   −(1/ρ)·∇p   +   ν·∇²u   +   f
 时间积分项     对流项          压力项         黏性项      外力项</code></pre>
-<p>这五项来自三个基本原理：牛顿第二定律（动量守恒）、牛顿流体假设（应力与速度梯度线性相关）、连续介质假设。改其中任一项，模拟的就不再是这种流体，而是另一种物理模型（比如去掉黏性项的无黏流体方程（Euler 方程）、浅水方程等）。</p>
+<p>这五项来自三个基本原理：F = ma（动量守恒）、线性黏性流体假设（应力与速度梯度线性相关）、连续介质假设。改其中任一项，模拟的就不再是这种流体，而是另一种物理模型（比如去掉黏性项的无黏流体方程、浅水方程等）。</p>
 <p>数值分析的三句话：连续的极限过程换成离散的差商和累加，这是哲学核心，用差分代替微分，用求和代替积分；微分方程转代数方程，这是离散化的目标，把微积分问题变成计算机能解的线性或非线性方程组；时间积分和空间离散，这是求解含时演化 PDE（比如流体）的两个主要步骤。</p>
-<p>差分代替微分是所有离散 PDE 的核心：差分模板就是在计算机上替代连续导数的工具，黏性流体动量方程、热传导、波动、有源平衡方程的离散都靠它，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。求和代替积分是所有数值积分的基础，比如梯形法 ∫ₐᵇ f(x) dx ≈ Σᵢ (f(xᵢ) + f(xᵢ₊₁))/2 · Δx；随机取样积分（蒙特卡罗）、最优取样点积分、抛物线拼接积分（Simpson）都是它的变体。时间积分那一步见 <a href="step.html">时间积分</a>。</p>
+<p>差分代替微分是所有离散 PDE 的核心：差分模板就是在计算机上替代连续导数的工具，黏性流体动量方程、热传导、波动、有源平衡方程的离散都靠它，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。求和代替积分是所有数值积分的基础，比如梯形法 ∫ₐᵇ f(x) dx ≈ Σᵢ (f(xᵢ) + f(xᵢ₊₁))/2 · Δx；随机取样积分、最优取样点积分、抛物线拼接积分都是它的变体。时间积分那一步见 <a href="step.html">时间积分</a>。</p>
 <p>各项写成空间导数，可以直接看出每项要几阶差分：对流项 u·∂u/∂x + v·∂u/∂y + w·∂u/∂z 和压力梯度 (∂p/∂x, ∂p/∂y, ∂p/∂z) 是一阶空间导数，黏性项 ν·(∂²u/∂x² + ∂²u/∂y² + ∂²u/∂z²) 是二阶空间导数，不可压缩条件 ∂u/∂x + ∂v/∂y + ∂w/∂z = 0 是一阶。这里 u、v、w 是速度的三个分量。对流项按分量展开：</p>
 <pre class="txt"><code>(u·∇)u = ( u·u_x + v·u_y + w·u_z ,
            u·v_x + v·v_y + w·v_z ,
@@ -520,18 +532,18 @@ void reduce;
 <h2 id="从微团到方程为什么看截面的通量">从微团到方程：为什么看截面的通量</h2>
 <p>所有流体力学 PDE 都来自同一个做法：把连续介质切成极小的一块，对它施加质量、动量和能量守恒，这是定点视角的基础。看微团横截面的通量，是为了把守恒律写成散度形式，结构都是”变化率 = 进入的通量 − 离开的通量”。</p>
 <p>质量守恒：d/dt ∫<em>Ω ρ dV + ∮</em>∂Ω ρ·u·n dS = 0，ρ·u·n 就是穿过截面的质量通量。写成微分形式是 ∂ρ/∂t + ∇·(ρu) = 0。不可压时 ρ 是常数，得到 ∇·u = 0，“这就是 FLIP / PIC / MAC 网格最后要解压力的原因”。</p>
-<p>动量守恒：对微团用牛顿第二定律，穿过小截面的动量通量是 ρ·u·(u·n)，写成散度形式 ∂(ρu)/∂t + ∇·(ρ u⊗u) = 表面力 + 体积力。ρ 为常数且 ∇·u = 0 时，∇·(u⊗u) 展开成 (u·∇)u，就是对流项；压力作用在微团表面，合力为 −∇p；黏性项是 μ·∇²u。</p>
+<p>动量守恒：对微团用F = ma，穿过小截面的动量通量是 ρ·u·(u·n)，写成散度形式 ∂(ρu)/∂t + ∇·(ρ u⊗u) = 表面力 + 体积力。ρ 为常数且 ∇·u = 0 时，∇·(u⊗u) 展开成 (u·∇)u，就是对流项；压力作用在微团表面，合力为 −∇p；黏性项是 μ·∇²u。</p>
 <h2 id="常微分方程和偏微分方程">常微分方程和偏微分方程</h2>
 <p>常微分方程只有一个自变量（通常是时间 t），描述”集总参数”系统，忽略物理量的空间分布；解是一条随时间演化的曲线，通常只要给初始条件就能唯一确定（初值问题）。解的存在唯一性和稳定性理论已经很成熟（皮卡-林德洛夫定理），数值上主要用一维时间积分，比如切线一步外推、多点试探积分。</p>
 <p>偏微分方程有两个以上自变量（空间 x、y、z 和时间 t），描述”分布式参数”系统，必须考虑物理量在空间上的变化。解是定义在时空区域上的场，除了初始条件，还要给边界条件：定值边界直接钉死边界上的值 u，定斜率边界钉死沿外法线方向的导数 ∂u/∂n。解析解只限极少数理想情况；数值上要先做空间离散，把 PDE 变成大型代数方程组（稳态问题）或常微分方程组（瞬态问题），常用有限差分、有限元、有限体积和谱方法。</p>
 <h2 id="附录推导框图">附录：推导框图</h2>
-<pre class="txt"><code>质量守恒                     动量守恒                        牛顿流体本构关系
+<pre class="txt"><code>质量守恒                     动量守恒                        线性黏性流体本构关系
    │                           │                                 │
    ▼                           ▼                                 │
-连续性方程                  应力形式的动量方程（Cauchy）           │
+连续性方程                  应力形式的动量方程                    │
 ∂ρ/∂t + ∇·(ρv) = 0          ρ·Dv/Dt = ∇·σ + ρf                   │
    │                           │                                 ▼
-   ▼                           ▼                           牛顿流体应力张量
+   ▼                           ▼                           线性黏性流体应力张量
 不可压缩：ρ = 常数          展开物质导数 D/Dt                  σ = −pI + 2μD + λ(∇·v)I
    │                        ∂v/∂t + (v·∇)v                       │
    ▼                           │                                 ▼

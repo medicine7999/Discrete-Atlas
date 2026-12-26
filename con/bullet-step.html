@@ -68,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="vbd.html" aria-label="上一篇">←</a><span class="dim mono">06 / 13</span><a href="bullet-types.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="vbd.html" aria-label="上一篇">←</a><span class="dim mono">06 / 13</span><a href="bullet-types.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　Bullet　·　引用 3 篇笔记</div><h1>Bullet 一步的流程：宽相 → 窄相 → 求解</h1></div>
 <article>
@@ -378,11 +388,12 @@ integrate    用修正后的速度 v、w 更新位置和朝向</code></pre>
 <p>增量更新：紧盒子还在胖盒子里，树不动；撑破了，只把这一个叶子摘下、重做胖盒子、插回（约 log n）。大多数物体一步走得很少，所以每帧只重插少数几个，比整棵重建（约 n·log n）便宜。代价是胖盒子偏大，候选对偏多；树反复插拔会变不平衡，Bullet 每帧做少量再平衡。</p>
 <p>整个场景有两棵树，这和”紧 / 胖”是两件事，说的是胖盒子存放在哪里。静态树放地面、墙等永远不动的物体，基本从不更新；动态树放会动的物体，长时间不动的会被挪进静态那一棵。动态×动态在动态树内部求重叠，动态×静态是动态树对静态树，静态×静态从不检测。</p>
 <p>宽相概念上很简单（胖盒子两两求重叠），难在怎么快：树（父节点不重叠，整棵子树跳过）、增量更新、候选对缓存（只处理新增和消失的对，还能给求解器提供上一帧的接触信息）。</p>
+<figure class="ixf box"><span class="tag">交互图 · 宽相：紧盒子与胖盒子</span><div class="ixw" style="--h:620px"><iframe src="../ix/broadphase-2d.html" title="宽相：紧盒子与胖盒子" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>动态树里存的是放大一圈的"胖盒子"，物体只要还在胖盒子里就不用重插；被撑破才重插。调余量 margin 看重插次数和候选对数量怎么换。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/broadphase-2d.html">单独打开</a></figcaption></figure>
 <h2 id="窄相用真实形状算碰没碰碰在哪">窄相：用真实形状算”碰没碰、碰在哪”</h2>
 <p>窄相完全不用盒子，输出的是接触点、法线、穿透深度，不是候选对（候选对是宽相给的）。它按形状组合分派算法（collision dispatcher）：凸对凸用 GJK 判断是否相交、求最近距离（在两形状的差集上迭代逼近离原点最近的点），用 EPA 求穿透深度和法线（从相交的差集向外扩多面体，找最浅的穿出方向）；球、盒、胶囊等简单形状有专门的解析算法；凹三角 mesh（静态）先过中相，用 mesh 自己的三角形 BVH 找出可能碰到的那几个三角形，再逐三角形做凸对三角形；复合形状先用子形状的包围树筛子块，再逐个子凸块计算，会动的凹物体一般就是这样用凸块拼出来的。</p>
 <p>接触流形：每对物体最多保留 4 个接触点，跨帧复用，离开超过阈值（contact breaking threshold，默认约 0.02）才删除。</p>
 <p>你问过：「形状对……能画出来吗？……形状点和接触点到底是啥？」形状对是宽相用包围盒粗筛后配成的一对可能接触的物体，加上各自的形状类型，窄相按类型选算法：球对球比圆心距；盒对球找球心在盒面上的最近点；斜放的盒对盒、任意凸包用迭代逼近最近点。接触点是窄相的结果：位置、法线方向（推开的方向）和穿透深度；每个接触点变成一条约束，沿法线不许再穿，切向按摩擦；数量不固定，两球最多 1 个，盒平放在地上 4 个，斜压 2 个，没碰上 0 个。</p>
-<p>你说过：「你这画的图是球对球、球对盒儿，那实际上我们碰撞的时候都是凸包对凸包。」凸包对凸包有四种情况（2D 切面）：分离（包围盒重叠但实际有缝，最近点迭代跑完产出 0 个）；顶点扎进面（1 个接触点）；边平压在面上（2 个）；大凸包顶点多（每步要在更多顶点里找最远点，迭代轮数多）。3D 里面贴面时每对最多保留 4 个（覆盖面积最大的 4 个），棱交叉 1 个，但判断更麻烦。你又说：「那这个……Bullet……形状对基本上都是凹面体或者凸凸包。」生产中绝大多数是凸包对凸包加凸包对地面，真正的凹面很少（凹面要遍历三角形树，慢、抖、易穿透，常先凸分解成复合形状）。Voronoi 碎块天生是凸的：每个单元是多个半空间的交集，半空间之交必然凸；只有噪声切割或 boolean 出来的碎块才凹，默认仍包凸包近似（凹处被填平，碎块之间隔一点空气碰撞）。即使统一成凸包对凸包，迭代次数也随顶点数、朝向、距离不同，接触点 0 到 4 个不等，依旧不规则。</p>
+<p>你说过：「你这画的图是球对球、球对盒儿，那实际上我们碰撞的时候都是凸包对凸包。」凸包对凸包有四种情况（2D 切面）：分离（包围盒重叠但实际有缝，最近点迭代跑完产出 0 个）；顶点扎进面（1 个接触点）；边平压在面上（2 个）；大凸包顶点多（每步要在更多顶点里找最远点，迭代轮数多）。3D 里面贴面时每对最多保留 4 个（覆盖面积最大的 4 个），棱交叉 1 个，但判断更麻烦。你又说：「那这个……Bullet……形状对基本上都是凹面体或者凸凸包。」生产中绝大多数是凸包对凸包加凸包对地面，真正的凹面很少（凹面要遍历三角形树，慢、抖、易穿透，常先凸分解成复合形状）。最近点分区 碎块天生是凸的：每个单元是多个半空间的交集，半空间之交必然凸；只有噪声切割或 boolean 出来的碎块才凹，默认仍包凸包近似（凹处被填平，碎块之间隔一点空气碰撞）。即使统一成凸包对凸包，迭代次数也随顶点数、朝向、距离不同，接触点 0 到 4 个不等，依旧不规则。</p>
 <p>你还问过：「它这个就是转凹面体为什么要在 DOP 里面进行？呃，因为就是说，它最终导出是一个质点，质点呢还有速度信息、呃旋转信息等等，呃，然后它用这个质点去驱动原来的碎块。而如果说我们呃说。呃，在 SOP 里面做多一步，然后把这个切割好的几何体打包做成凹凹面体。那我们导出导出这个质点，到底是对凹面体来进行就是匹配运动呢，还是还是对这些原有切割好的几何体做匹配运动呢？这样就会混乱一点。所以打包凹面体这一步放在 DOP 去做。」核心的「一个刚体最后只输出一个点、用它驱动碎块」对；结论不对。刚体的身份由 name（一个 packed primitive）决定，碰撞形状只是挂在刚体上的数据，可以由很多凸块组成，输出仍是一个点。SOP 里做凸分解完全可以，规则只有一条：一个刚体一个 name，碰撞形状的细分全在 name 内部；凸块各给一个 name，就变成了独立的刚体。</p>
 
 <h2 id="求解把接触当成速度约束">求解：把接触当成速度约束</h2>

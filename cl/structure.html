@@ -68,15 +68,25 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="intuition.html" aria-label="上一篇">←</a><span class="dim mono">15 / 24</span><a href="perspective.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="intuition.html" aria-label="上一篇">←</a><span class="dim mono">15 / 24</span><a href="perspective.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>15</b>　方法论　·　引用 1 篇笔记</div><h1>结构与解构</h1></div>
 <article>
 <p>暴露结构本身就是一种美：公式、变量和代码一一对上，像看一张爆炸图。下面是原页原文，一字未改，代码原样带走（补写）。</p>
 <p>骨架、拆解、透视、暴露内核</p>
-<p>这段代码是基于 C++ 编写的，引用了 NASA 的公开课程资料，用于构造基于 Riemann 解的状态重构，目的是计算二维 Euler 方程的基于流线方向的特征向量分解。</p>
+<p>这段代码是基于 C++ 编写的，引用了 NASA 的公开课程资料，用于构造基于 Riemann 解的状态重构，目的是计算二维 无黏流体方程的基于流线方向的特征向量分解。</p>
 <pre class="cpp"><code>//---------------------------------------------------------------------------
 // Left and right eigenvector matrices in the direction of (kx,ky)
 // Following function uses the streamline direction.
@@ -119,7 +129,9 @@ void compute_eigen_matrix (const dealii::Vector&lt;double&gt; &amp;W,
 <p>公式、变量、代码映射关系的状态，感觉就像看一张爆炸图，连续气体公式被拆解成了 <code>rho</code>、<code>u</code>、<code>E</code>。</p>
 <p>这种美感来自于暴露结构，就像蓬皮杜中心的高技派建筑风格——它故意把水管、电梯、钢架等系统的内部逻辑全部翻在外面给人看。</p>
 <p>这是一种冷峻的、理性的、剥离了修饰的工业美学。</p>
-<p>注（补写）：原页末尾有一张图片（image.png），没有文字说明，这里看不到，要看请回原页。这段代码讲的是二维气体方程的特征向量分解，和 Gas Dynamics 库是同一块内容。</p>
+<p>注（补写）：原页末尾那张图放在下面，原图没有文字说明。这段代码讲的是二维气体方程的特征向量分解，和 Gas Dynamics 库是同一块内容。</p>
+<figure class="ixg box"><span class="tag">原页配图 · 结构与解构</span><div class="ims"><img src="../notion-raw/computing-language/assets/2f43d2854726800cb4bfe6440eff8dee/image.png" alt="原页配图 1" loading="lazy"></div></figure>
+
 <blockquote class="src"><p>原笔记（1 篇）：结构与解构</p>
 </blockquote>
 </article>

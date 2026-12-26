@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="transform.html" aria-label="上一篇">←</a><span class="dim mono">05 / 22</span><a href="fourier.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="transform.html" aria-label="上一篇">←</a><span class="dim mono">05 / 22</span><a href="fourier.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>05</b>　底座：线性代数　·　引用 1 篇笔记</div><h1>向量的积：点积、外积、叉积</h1></div>
 <article>
@@ -319,7 +319,7 @@ staticLayer(); draw();
 <h2 id="叉积面积和法线">叉积：面积和法线</h2>
 <pre class="txt"><code>|a × b| = |a| |b| sin θ</code></pre>
 <p>模长等于两个向量张成的平行四边形面积，方向垂直于它们所在的平面。叉积本身不是投影，但和投影有两点关联：一是模长 = |b| × a 垂直于 b 的分量长度，这个分量正是投影之外剩下的部分（a 减去它在 b 上的投影，补写）；二是标量三重积 (a × b) · c 是平行六面体的体积，它把面积和投影结合起来：底面积乘上 c 在法线方向的投影高度（补写）。</p>
-<p>这种二元叉积只在三维和七维有定义。在三维里它正好是旋转切空间（so(3)，原名李代数）里的交换差（原名李括号）：把 a、b 各自写成反对称矩阵，[a]ₓ[b]ₓ − [b]ₓ[a]ₓ = [a × b]ₓ（补写）。这部分推导在 Constraints Dynamics 的刚体旋转页（原”旋转的导数：李群与李代数”，已迁过去）。</p>
+<p>这种二元叉积只在三维和七维有定义。在三维里它正好是旋转切空间（so(3)）里的交换差：把 a、b 各自写成反对称矩阵，[a]ₓ[b]ₓ − [b]ₓ[a]ₓ = [a × b]ₓ（补写）。这部分推导在 Constraints Dynamics 的刚体旋转页（原”旋转的导数：旋转群与旋转切空间”，已迁过去）。</p>
 <h2 id="在模拟里的用处">在模拟里的用处</h2>
 <p>外积：APIC 每个粒子带的那个矩阵 B_p = Σᵢ w_ip · vᵢ (xᵢ − x_p)ᵀ，就是一堆外积加权加起来，每一项是”格点速度 × 格点相对粒子的偏移”这一对向量的外积，乘上插值权重（补写）（见 Gas Dynamics 的 PIC / FLIP / APIC 页；权重本身见<a href="kernels.html">权重函数家族</a>）。</p>
 <p>反对称矩阵和三维向量一一对应：3×3 反对称矩阵只有 3 个独立数。速度梯度的反对称部分 ½(∇u − ∇uᵀ) = [½ω]ₓ，对应的向量就是涡度 ω 的一半。也就是说，一个速度场局部的”转动”部分，本身就是一次叉积 ½ω × r（补写）。</p>

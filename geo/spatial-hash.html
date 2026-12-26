@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>空间哈希 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：空间哈希。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="pc-query.html" aria-label="上一篇">←</a><span class="dim mono">21 / 32</span><a href="accel-ray.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="pc-query.html" aria-label="上一篇">←</a><span class="dim mono">21 / 32</span><a href="accel-ray.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>21</b>　运算</div><h1>空间哈希</h1></div>
 <article>
@@ -96,20 +97,20 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>空间哈希 = 均匀网格 + 稀疏存储：切法和均匀网格完全一样，只是把 (i, j, k) 哈希成键，只存有东西的格子，所以既稀疏又没有边界。可以把它看成只有一层的 VDB，VDB 是在它下面加了几层固定分支。</p>
 <p>它不是稠密网格。你问过「其实就是空间哈希，它也是属于一个稠密网格的一种。它这个位置是存在这个节点呢，还是存在边和面呢？」——空间哈希和 VDB 是一家；只有“按格子排序”那个变体（cellStart / cellEnd 按全部格子开）才是稠密网格加排序。</p>
 <p>按寻址方式归类，空间哈希属于“根部稀疏键值表 + 数组”这一类：域无界、格子大小全局统一、不按密度细分，所以点挤在一起的地方要检查的候选会暴涨，它也就不算自适应树。按格子排序的有界变体则属于“直接算数组下标”那一类。VDB 的根也是稀疏键值表，但用的是有序 map：根条目很少（每条覆盖 4096^3 个体素），又有 ValueAccessor 缓存，O(log n) 无所谓，有序反而方便遍历和分块并行；空间哈希格子小、条目多、查得频繁，才需要哈希的 O(1)。</p>
-<p>它的弱点是内存局部性最差：相邻格子哈希以后散落在内存各处，还有冲突。常见的改法是先分 8^3 的块再对块哈希（往 VDB 的方向走），或者用 Morton 码当键。注意 Morton 码和哈希性质相反：Morton 是保序的，让空间上相邻的东西在内存里也相邻；哈希是故意把局部性打散。</p>
+<p>它的弱点是内存局部性最差：相邻格子哈希以后散落在内存各处，还有冲突。常见的改法是先分 8^3 的块再对块哈希（往 VDB 的方向走），或者用 Z 序码当键。注意 Z 序码和哈希性质相反：Z 序 是保序的，让空间上相邻的东西在内存里也相邻；哈希是故意把局部性打散。</p>
 <h2 id="gpu-上排序版与-voxel-hashing">GPU 上：排序版与 Voxel Hashing</h2>
-<p>GPU 上常见的是排序版（Green 2008）：每个粒子算 cellHash，按 cellHash 做基数排序，扫描一遍得到每格的 cellStart / cellEnd，查询时看 27 个邻格的区间。同一格的粒子在内存里连续，缓存命中高，也没有冲突。Voxel Hashing（Nießner 2013）是对 8^3 体素块坐标做哈希，得到一层扁平的稀疏 Volume，和 OpenVDB 解同一个问题，只是路线不同，GPU 上并行插入更容易。</p>
+<p>GPU 上常见的是排序版：每个粒子算 cellHash，按 cellHash 做基数排序，扫描一遍得到每格的 cellStart / cellEnd，查询时看 27 个邻格的区间。同一格的粒子在内存里连续，缓存命中高，也没有冲突。Voxel Hashing（Nießner 2013）是对 8^3 体素块坐标做哈希，得到一层扁平的稀疏 Volume，和 OpenVDB 解同一个问题，只是路线不同，GPU 上并行插入更容易。</p>
 <p>Houdini 22 的 COP Pyro 正好是这条路：每步在 GPU 上重建 NanoVDB 拓扑时，把活跃位置量化成键（每轴 10 位打包成 32 位），用开放寻址哈希表（线性探测、原子比较交换、无锁）去重，插入时顺带插邻居实现 leaf dilation，再前缀和分配连续下标，自底向上建出新树。CPU 上的 PointIndexGrid 一点哈希都没用，GPU 上 SideFX 反而用了真正的空间哈希，因为原子并行插哈希表比维护一张有序 map 容易得多。</p>
-<p>Morton 编码（Z-order）把 x、y、z 整数坐标的二进制位交错成一个一维整数，大致保留空间上的邻近。比如 x = 5（101）、y = 3（011），交错成 011011 = 27。用途：缓存局部性、线性八叉树（每 3 位一层，前缀就是祖先）、LBVH（按 Morton 码排序后 GPU 并行建树）、空间哈希和邻域查询、GPU 纹理 swizzle。实现是 expandBits 把位扩散开再移位、按位或，BMI2 上用 _pdep。局限是跨大块边界时有跳跃，Hilbert 曲线局部性更好但更贵。矩阵计算里的「编码」也有同样的几层：内存布局（行主序、列主序 addr = i·N + j，分块 tiled，Morton 布局，Hilbert，BLIS packing）；GPU 共享内存的 swizzle（col′ = col XOR (row mod 32) 消除 bank conflict，CUTLASS / CuTe）；稀疏格式（COO、CSR / CSC、ELL、DIA、BSR，和 OpenVDB 是同一思路）；数值编码（FP64 到 FP8、INT8 / INT4 量化、块浮点）；纠错（ECC、ABFT 校验行列）。三件事：让访问连续，让存储更省，让计算可靠。</p>
+<p>Z 序编码（Z-order）把 x、y、z 整数坐标的二进制位交错成一个一维整数，大致保留空间上的邻近。比如 x = 5（101）、y = 3（011），交错成 011011 = 27。用途：缓存局部性、线性八叉树（每 3 位一层，前缀就是祖先）、LBVH（按 Z 序码排序后 GPU 并行建树）、空间哈希和邻域查询、GPU 纹理 swizzle。实现是 expandBits 把位扩散开再移位、按位或，BMI2 上用 _pdep。局限是跨大块边界时有跳跃，连续折返填充曲线 曲线局部性更好但更贵。矩阵计算里的「编码」也有同样的几层：内存布局（行主序、列主序 addr = i·N + j，分块 tiled，Z 序布局，连续折返填充曲线，BLIS packing）；GPU 共享内存的 swizzle（col′ = col XOR (row mod 32) 消除 bank conflict，CUTLASS / CuTe）；稀疏格式（COO、CSR / CSC、ELL、DIA、BSR，和 OpenVDB 是同一思路）；数值编码（FP64 到 FP8、INT8 / INT4 量化、块浮点）；纠错（ECC、ABFT 校验行列）。三件事：让访问连续，让存储更省，让计算可靠。</p>
 
 <h2 id="pointindexgrid-不是哈希">PointIndexGrid 不是哈希</h2>
 <p>你问过「PointIndexGrid是不是近似实现了空间哈希」。不是近似，是同一个问题换了寻址方式：“排序分桶 + 区间”这一半几乎一样，“坐标 → 位置”这一半，空间哈希用散列（会冲突），PointIndexGrid 用 VDB 树一层层按位切出下标（相当于把一个巨大的稠密数组拆成几层稀疏的稠密数组，不会冲突）。硬要说谁近似谁，空间哈希更像近似。一句话：PointIndexGrid 等于 Green 式的排序分桶，再用 VDB 树代替哈希表做格子寻址。</p>
 <p>你的理解：「相当于是直接用到了openvdb本身的层级用来寻址的工具」——对。PointIndexGrid 就是标准 VDB 树，只把叶子换成 PointIndexLeafNode，根、两层 Internal、ValueAccessor、激活位、迭代器、世界到索引的变换都照用。VDB 负责回答“格子在哪”，PointIndexLeafNode 负责回答“格子里有哪些点”。额外的好处是一个 8^3 叶子里相邻体素在内存里连续，27 个邻格多半落在少数几个叶子里。</p>
 <p>你再问「这一路有用到哈希表吗」：没有。PointPartitioner、PointIndexGrid、RootNode、InternalNode、ValueAccessor 里都没有散列表或哈希函数；建表用的是基数排序加 std::map 暂存桶。ValueAccessor 有个 isHashed()，名字带 hash，实际是把坐标低位清零得到节点原点，再和缓存的键比较，像 CPU 缓存的 tag，每层只缓存一个节点。功能上和空间哈希等价，机制完全不同。VEX 的 pgfind 背后建的也是 PointIndexGrid（getPointGrid(divsize)），所以它是均匀网格，但不是哈希表。</p>
 <h2 id="houdini-里对应什么">Houdini 里对应什么</h2>
-<p>Houdini 没有叫“空间哈希”的节点或 VEX 函数。最接近的是 VDB 的 PointIndexGrid（ParticleAtlas 用多分辨率的 PointIndexGrid 处理半径不同的粒子），以及 Sort SOP 按空间局部性排序（和 Morton 同类思想，只改存储顺序）。HDK 里管点邻域的有一串：PointIndexGrid、UT_PointGrid（注释里写参考了 Green 的 CUDA 粒子论文）、UT_HashGrid（真正的空间哈希）、GU_NeighbourList、kd-tree、UT_SpatialTree。UT_HashGrid 在 HDK 里只被 GU_NeighbourList 用。</p>
+<p>Houdini 没有叫“空间哈希”的节点或 VEX 函数。最接近的是 VDB 的 PointIndexGrid（ParticleAtlas 用多分辨率的 PointIndexGrid 处理半径不同的粒子），以及 Sort SOP 按空间局部性排序（和 Z 序 同类思想，只改存储顺序）。HDK 里管点邻域的有一串：PointIndexGrid、UT_PointGrid（注释里写参考了 Green 的 CUDA 粒子论文）、UT_HashGrid（真正的空间哈希）、GU_NeighbourList、kd-tree、UT_SpatialTree。UT_HashGrid 在 HDK 里只被 GU_NeighbourList 用。</p>
 <p>VEX 里自己搭一个也简单：wrangle 里算 cell = floor(position / h)，拼成一个整数属性当键，查询时算本格和周围 26 格的键，用 findattribval 找点，效果就是哈希网格。findattribval 内部会为属性值建一张查找表，相当于 VEX 自带的哈希表。</p>
-<p>你问过「空间哈希也能实现reseeding吗」：能，但格子尺寸要取体素尺寸并和 surface 场对齐（不是取搜索半径），循环由 surface 场的窄带体素驱动，不由哈希表驱动，空体素查到空桶 count = 0 就补点。reseeding 是精确计数，冲突必须过滤（桶里存格子坐标，或取出后重算 floor 校验）。更干净的做法是不取模，直接把 (i, j, k) 编成 64 位线性键或 Morton 键做基数排序，没有冲突，HDK 的 PointPartitioner 走的就是这条路，再套一层 VDB 树。</p>
+<p>你问过「空间哈希也能实现reseeding吗」：能，但格子尺寸要取体素尺寸并和 surface 场对齐（不是取搜索半径），循环由 surface 场的窄带体素驱动，不由哈希表驱动，空体素查到空桶 count = 0 就补点。reseeding 是精确计数，冲突必须过滤（桶里存格子坐标，或取出后重算 floor 校验）。更干净的做法是不取模，直接把 (i, j, k) 编成 64 位线性键或 Z 序键做基数排序，没有冲突，HDK 的 PointPartitioner 走的就是这条路，再套一层 VDB 树。</p>
 <h2 id="hdk-里的实现ut_hashgrid">HDK 里的实现：UT_HashGrid</h2>
 <p>UT_HashGrid 是 HDK 里的稀疏三维均匀网格，用来在固定半径 r 下快速做近邻查询或碰撞检测。它的”哈希”一点也不复杂：只是把 (i, j, k) 三个整数打包成一个 64 位键，存进 UT_Map&lt;exint, exint&gt;；真正的空间分块仍是规则立方体格子，所以查找期望 O(1)。</p>
 <p>它由几部分组成。UT_HashGridCell 是一个格子，里面一个 UT_IntArray 存这个格子里所有元素的编号（默认容量 50）。UT_HashGrid<utPtr> 管理整张表，模板参数 utPtr 允许存 GA_Offset、自定义结构指针等。myGridSet（UT_Map&lt;exint, exint&gt;）把线性化的格坐标映射到 myCellArray 的下标，空格子不分配，所以是稀疏的。myPositions（UT_Vector3Array）和 myElements（UT_ValArray<utPtr>）按插入顺序各存一份位置和元素，支持”外部主数组 + HashGrid 只做邻域索引”的用法。</p>

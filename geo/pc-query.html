@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Point Cloud 半径查询 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：Point Cloud 半径查询。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -67,9 +68,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="channel.html" aria-label="上一篇">←</a><span class="dim mono">20 / 32</span><a href="spatial-hash.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="channel.html" aria-label="上一篇">←</a><span class="dim mono">20 / 32</span><a href="spatial-hash.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>20</b>　运算</div><h1>Point Cloud 半径查询</h1></div>
 <article><style>
@@ -90,7 +101,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
 </style>
 <p>Point Cloud 不存边，一个点的”邻居”不是存好的，而是每次用 pcfind() / pcopen() 在半径内临时查出来的；查询的快慢全靠底层的加速结构把大部分无关的点一次性跳过。pcfind() 底层是点 BVH，pcopen() 底层是 KD-tree，两者都在做”半径内最多 k 个最近点”的查找（k 最近邻，k-NN）。</p>
-<p>这一点正是 Point Cloud 和 mesh 的根本区别：mesh 的邻居由拓扑存下来，用 neighbours() 查表即可；Point Cloud 没有拓扑，邻域每次都要靠空间查询算出来（见 <a href="structures.html">几何体的三类数据结构</a>）。所以凡是在 Point Cloud 上做的”邻居运算”（平滑、<a href="diffusion.html">拉普拉斯</a>、法线估计），第一步都是一次半径查询。各个查询函数分别用哪种结构，总表见 <a href="accel-ray.html">加速结构与射线求交</a>；半径固定时更省的均匀格子做法见 <a href="spatial-hash.html">空间哈希</a>。</p>
+<p>这一点正是 Point Cloud 和 mesh 的根本区别：mesh 的邻居由拓扑存下来，用 neighbours() 查表即可；Point Cloud 没有拓扑，邻域每次都要靠空间查询算出来（见 <a href="structures.html">几何体的三类数据结构</a>）。所以凡是在 Point Cloud 上做的”邻居运算”（平滑、<a href="diffusion.html">邻域不平衡算子</a>、法线估计），第一步都是一次半径查询。各个查询函数分别用哪种结构，总表见 <a href="accel-ray.html">加速结构与射线求交</a>；半径固定时更省的均匀格子做法见 <a href="spatial-hash.html">空间哈希</a>。</p>
 <h2 id="查询过程">查询过程</h2>
 <p>BVH 和 KD-tree 是索引结构，k-NN 是跑在这些结构上的查询算法。pcfind 和 pcopen 把两者封装成一个简单接口，过程分三步。</p>
 <p>第一步，构建或取出加速结构。对输入的 SOP 点集，pcfind 会构建（或从缓存取出）这个几何体的点 BVH；pcopen 则通过 GVEX_GeoCache::getPCloud 拿到一个由 IMG3D_Manager 管理的 IMG3D_PCloud 对象，它内部用的是 KD-tree。</p>
@@ -148,7 +159,7 @@ using GVEX_PointTreeType = GEO::PointBVH;</code></pre>
 <p>BVH 做点查询还有几样好处：粒子每帧动时可以 refit，只更新盒子不重建；天然支持带半径的点（pcfind_radius 把每个点当成一个小球，盒子往外扩）；重合点直接放进同一片叶子，而 KD-Tree 按空间切，重合点切不开，只能越切越深；点和图元可以共用一套遍历代码。KD-Tree 的长处是节点只存一个分割值、更省内存，剪枝只比一个坐标，中位数切分天然平衡，做 kNN 剪枝也自然。两种树的查询方式其实一样：按到盒子的最近距离由近到远展开，维护当前最好的 k 个，比第 k 名还远的盒子整棵跳过。</p>
 
 <h2 id="pcfind-的遍历球与盒子的剪枝">pcfind 的遍历：球与盒子的剪枝</h2>
-<p>建树（点 BVH 的通用做法）：用表面积启发式（SAH）或按 Morton 码排序把点聚成团，自底向上给每个节点算轴对齐包围盒。</p>
+<p>建树（点 BVH 的通用做法）：用表面积启发式（SAH）或按 Z 序码排序把点聚成团，自底向上给每个节点算轴对齐包围盒。</p>
 <p>查询 pcfind(geometry, “P”, Pq, maxdist, maxpoints) 是”球对盒子”的分支限界：</p>
 <ol type="1">
 <li>以查询点 Pq 为球心、r = maxdist 为半径做搜索球；维护一个容量为 maxpoints 的最大堆，堆顶是当前已找到的点里最远的那个。</li>
@@ -176,6 +187,7 @@ using GVEX_PointTreeType = GEO::PointBVH;</code></pre>
 
 <p>Attribute Blur 背后用不用空间树？你问的是（语音识别原话）：「无哪些或低迷的这些节点或函数背后它调用的或者PointDVH等等标准体积的这些节点它背后当然有雕油龙体积的数据结构但有些它隐藏在背后节点有哪些比如说ATTributEBLur。这个节点背后好像有调用自适应空间术」。Connectivity 模式用连接表，不建树；Proximity 模式才走点空间树。你还说过：「不能换查询空间是错误的，可以输入属性」。我在 Houdini 22.0.368 上列全参数核对，只有 Attributes（模糊谁）、Weight Attribute、Alpha Attribute，没有指定查询位置属性的参数，Proximity 始终按 position 找邻居；节点里的绕法是前后各一个 Attribute Swap，把 rest（或 color diffuse）和 position 交换。这一条我们结论不一致，以你自己的版本为准。</p>
 
+<figure class="ixg box"><span class="tag">原页配图 · pcfind&pcopen点云查询</span><div class="ims"><img src="../notion-raw/geometry-context/assets/2553d285472680b480e9c29b65daf165/image.png" alt="原页配图 1" loading="lazy"></div></figure>
 </article>
 <nav class="pn"><a href="channel.html"><span>← 19</span>时间曲线 channel</a><a class="n" href="spatial-hash.html"><span>21 →</span>空间哈希</a></nav>
 </main>

@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="gpu-arch.html" aria-label="上一篇">←</a><span class="dim mono">11 / 24</span><a href="power.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="gpu-arch.html" aria-label="上一篇">←</a><span class="dim mono">11 / 24</span><a href="power.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>11</b>　硬件与底层 · GPU　·　引用 3 篇笔记</div><h1>分块与矩阵单元</h1></div>
 <article>
@@ -89,7 +89,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
                  每个线程用这两块累加 T 次乘加到寄存器里的 C[i][j]
              写回 C 块
           显存读取 = (N/T)² 个 C 块 × (N/T) 步 × 2T² = 2N³ / T</code></pre>
-<p>每个读进片上的数被用了 T 次，所以显存流量正好降到不分块时的 1/T。块不能无限放大：两块一共 2T² 个数要放进共享内存和寄存器，块越大，一个 SM 上能同时驻留的线程块越少，藏延迟的能力就越差（补写；这正是下面 FFT 那节”扣 smem 尺寸”的那个权衡）。寄存器这份预算怎么算见 <a href="gpu-arch.html">GPU 结构</a>。</p>
+<p>每个读进片上的数被用了 T 次，所以显存流量正好降到不分块时的 1/T。块不能无限放大：两块一共 2T² 个数要放进共享内存和寄存器，块越大，一个 SM 上能同时驻留的线程块越少，藏延迟的能力就越差（补写；这正是下面 快速频率分解 那节”扣 smem 尺寸”的那个权衡）。寄存器这份预算怎么算见 <a href="gpu-arch.html">GPU 结构</a>。</p>
 <p>你的判断原文：“Tiling 解决带宽，但只有一层尺度；要处理低频误差必须再加多尺度层次——那就是多重网格，而它底层依然跑的是 tiled kernel。”多重网格在求解流程里怎么用，见 Gas Dynamics 的压力投影那一组。</p>
 <p>原页还把 Tiled 和分页放在一起比：两者底层逻辑相似，都是”按需加载、分块管理”，都是把超过系统承载能力的数据切成标准化的小单元（瓦片或页），只处理当前关注的部分；但应用场景和实现方式不同。Houdini 几何属性的分页（1024 个元素一页）见 <a href="data-stack.html">数据栈</a>。（原页还有一段 GIS 地图瓦片与空间数据库分页查询的例子，偏题，删掉。）</p>
 <figure class="f-cl-tiling box"><span class="tag">图 · 分块矩阵乘</span>
@@ -265,13 +265,13 @@ M = 16：A 的行数    N = 16：B 的列数    K = 16：A 的列数 = B 的行�
 <p>反过来它把 tiling 变难了。Tensor Core 让算力涨得远比带宽快，算术强度（每搬一个字节要做多少次运算）的门槛被抬高，复用比必须更高才能喂饱那个固定形状的 MMA。于是 Hopper 之后冒出 TMA、多级异步流水、warp specialization 这一整套复杂结构，全是为了伺候一个形状固定的硬件原语。“这是硬件固化反向塑造软件的典型。”</p>
 <p>你的口语总结原样留着：“那说白了，Tensor Core 就是为了让这个大规模的这个矩阵乘更加的，就是效能更加提升了，而是可控性呢，就是可操作性的变小。”</p>
 <p>核心机制是指令摊薄：一条 <code>mma</code> 编码 16 × 16 × 16 = 4096 次 FMA，取指、译码、发射的开销被 4096 次运算平摊掉。代价是这个块必须定长：没法用固定的数据通路去服务一个尺寸可变的块，那走的是 CPU 上 gather / scatter 的路子，摊薄就没了。再叠上低精度（乘法器面积随位宽平方缩小）和紧耦合的数据通路（操作数在 lane 之间直连，不反复经过通用寄存器堆），才凑出那个数量级。所以 16×16×16 不是拍脑袋划的线，它是某一代硬件上能把指令开销摊到可忽略的最小物理块（原文写作”是效率最优点本身”，太强：MMA 的形状随架构变，例如还有 m16n8k16，这里改正）。</p>
-<h2 id="案例fft-这种访存密集的算子怎么调">案例：FFT 这种访存密集的算子怎么调</h2>
+<h2 id="案例fft-这种访存密集的算子怎么调">案例：快速频率分解 这种访存密集的算子怎么调</h2>
 <p>一句话结论：“算法决定了下限（算得对），而硬件微架构的极致工程调优决定了上限（算得快）。”底层算子开发的门槛往往不在教科书上的公式，而在把算法映射到物理硬件时的工程调优和访存取舍。</p>
-<p>快速频率分解（FFT）的核心算法，对半拆分递归的快速频率分解（Cooley-Tukey），1965 年就成熟了，从纯数学和 CPU 串行编程看，写一个 O(N log N) 的 FFT 并不复杂。可在 VkFFT 这类 GPU 算子库里，开发者要一直死磕代码，因为 GPU 是吞吐优先的架构：计算单元的算力过剩，显存带宽和片上存储却很宝贵，而 FFT 是典型的访存密集型（Memory-bound）算子，照公式直译，大部分时间都在等显存。（原文写作”90% 以上的时间都会浪费在等待全局显存”“算力利用率甚至不到 10%”“耗费数年的精力”，没有出处，删掉。）</p>
+<p>快速频率分解的核心算法，对半拆分递归的快速频率分解（Cooley-Tukey），1965 年就成熟了，从纯数学和 CPU 串行编程看，写一个 O(N log N) 的 快速频率分解 并不复杂。可在 VkFFT 这类 GPU 算子库里，开发者要一直死磕代码，因为 GPU 是吞吐优先的架构：计算单元的算力过剩，显存带宽和片上存储却很宝贵，而 快速频率分解 是典型的访存密集型（Memory-bound）算子，照公式直译，大部分时间都在等显存。（原文写作”90% 以上的时间都会浪费在等待全局显存”“算力利用率甚至不到 10%”“耗费数年的精力”，没有出处，删掉。）</p>
 <p>技术群聊里说的”扣 smem 尺寸”“慢慢调上去”“没有 AI 的时候干一大堆劳力活”，落在四个约束上：</p>
 <ol type="1">
 <li>片上存储与 occupancy：每个 SM 的寄存器和共享内存容量是固定的，块分得大，数据留在片上复用得多，但单个线程块申请得多，同一个 SM 能驻留的线程块就少，没法靠切换线程藏延迟；调优就是在共享内存、寄存器和并发度之间找约束下的最优点（原文写作”纳什均衡点”，这不是博弈，这里改正）。</li>
-<li>合并访存与 bank conflict：相邻线程要访问连续地址才能合并成一次内存事务，FFT 每一级蝶形运算的跨度都在变，容易打断连续性；共享内存分成多个 bank，同一个 warp 的线程撞同一个 bank 的不同地址就会退化成串行排队，多维转置和跨步读写是重灾区，要靠补齐（Padding）或异或混淆地址（Swizzling）规避。</li>
+<li>合并访存与 bank conflict：相邻线程要访问连续地址才能合并成一次内存事务，快速频率分解 每一级蝶形运算的跨度都在变，容易打断连续性；共享内存分成多个 bank，同一个 warp 的线程撞同一个 bank 的不同地址就会退化成串行排队，多维转置和跨步读写是重灾区，要靠补齐（Padding）或异或混淆地址（Swizzling）规避。</li>
 <li>混合基与运行时生成代码：实际的长度 N 常常不是 2 的幂，含 3、5、7、11、13 这些质因数，不同的分解组合对应不同的最优寄存器分配和蝶形计算图；VkFFT 不写死 kernel，而是在运行时按输入维度、数据类型和硬件参数拼接生成代码，相当于内置一个小型专用编译器。</li>
 <li>跨平台微架构：NVIDIA 的 Ampere 与 Hopper、AMD 的 RDNA 与 CDNA、Apple Silicon 的 warp / wavefront 大小、缓存策略、指令吞吐各不相同，一张卡上调出的最优参数换一张卡可能大跌；不同后端（Vulkan、CUDA、HIP、OpenCL、Metal）的驱动编译器优化能力参差，常要调整源码写法去诱导编译器生成理想的汇编，甚至绕过特定驱动版本的 bug。</li>
 </ol>

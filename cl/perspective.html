@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="structure.html" aria-label="上一篇">←</a><span class="dim mono">16 / 24</span><a href="semantic.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="structure.html" aria-label="上一篇">←</a><span class="dim mono">16 / 24</span><a href="semantic.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>16</b>　方法论　·　引用 1 篇笔记</div><h1>视角主义</h1></div>
 <article>
@@ -81,7 +81,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <p>认识即解释：事实并非客观静止地等待被发现，而是通过特定视角的解释被建构。</p>
 <p>主观视角的有限性与可叠加性：单一视角仅能展现事物的特定侧面。获得更全面认识的途径并非摒弃视角，而是汇集和切换尽可能多的不同视角。</p>
 <h2 id="我怎么用多视角几何笔记的两条排法">我怎么用多视角：几何笔记的两条排法</h2>
-<p>几何笔记我按两条线看：一条是数据结构视角，几何体按怎么存来分类，Point Cloud、mesh、Volume 三类，曲线单列；另一条是操作视角，按跨越这些结构的运算来分，比如邻域查询、扩散与邻域不平衡算子（拉普拉斯 ∇²）、梯度与法线、距离与内外、测地线，曲线结构和曲线建模的运算放在一起。同一篇笔记在两种排法里各有一个位置：mesh 上的拉普拉斯，在数据结构视角里和半边邻接、面法线放一起，在操作视角里和 Point Cloud 上的拉普拉斯、Volume 上的卷积核放一起。两条叠起来就是几何笔记库首页那张”运算 × 数据结构”的表，它的一句话总结是”同一种运算换一种结构，变的只是邻居从哪里来”。（补写：这两种排法来自你在项目里说过的话，不是这页原有的内容。）</p>
+<p>几何笔记我按两条线看：一条是数据结构视角，几何体按怎么存来分类，Point Cloud、mesh、Volume 三类，曲线单列；另一条是操作视角，按跨越这些结构的运算来分，比如邻域查询、扩散与邻域不平衡算子（邻域不平衡算子 ∇²）、梯度与法线、距离与内外、测地线，曲线结构和曲线建模的运算放在一起。同一篇笔记在两种排法里各有一个位置：mesh 上的邻域不平衡算子，在数据结构视角里和半边邻接、面法线放一起，在操作视角里和 Point Cloud 上的邻域不平衡算子、Volume 上的卷积核放一起。两条叠起来就是几何笔记库首页那张”运算 × 数据结构”的表，它的一句话总结是”同一种运算换一种结构，变的只是邻居从哪里来”。（补写：这两种排法来自你在项目里说过的话，不是这页原有的内容。）</p>
 <p>这正是原页最后一条的用法。只按数据结构排，看不出 Smooth、热方法测地线、SDF 模糊其实是同一种运算；只按运算排，又看不出一种结构上哪些事做起来顺手、哪些要先转换。“获得更全面认识的途径并非摒弃视角，而是汇集和切换尽可能多的不同视角”，所以两种排法都留着，按手头的问题切换。（补写）</p>
 <figure class="f-cl-perspective box"><span class="tag">图 · 两条排法</span>
 <style>
@@ -117,7 +117,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 .f-cl-perspective .band{fill:var(--glow);fill-opacity:.18}
 .f-cl-perspective .ma{font:italic 13px Georgia,serif;fill:var(--mute)}
 </style>
-<svg viewBox="0 0 540 272" role="img" aria-label="同一组几何笔记卡片，在数据结构视角（按 Point Cloud、mesh、曲线、Volume 分组）、操作视角（按邻域查询、扩散与拉普拉斯、梯度与法线、距离与内外分组）和两者叠成的表之间切换">
+<svg viewBox="0 0 540 272" role="img" aria-label="同一组几何笔记卡片，在数据结构视角（按 Point Cloud、mesh、曲线、Volume 分组）、操作视角（按邻域查询、扩散与邻域不平衡算子、梯度与法线、距离与内外分组）和两者叠成的表之间切换">
 <g class="f-cl-perspective-bg"></g>
 <g class="f-cl-perspective-cards"></g>
 <text class="ma" x="14" y="262">同一种运算换一种结构，变的只是邻居从哪里来</text>
@@ -136,10 +136,10 @@ const root = document.querySelector('.f-cl-perspective');
 const bg = root.querySelector('.f-cl-perspective-bg'), cg = root.querySelector('.f-cl-perspective-cards');
 const ro = root.querySelector('#f-cl-perspective-ro');
 const S = ['Point Cloud', 'mesh', '曲线', 'Volume'];
-const O = ['邻域查询', '扩散与拉普拉斯', '梯度与法线', '距离与内外'];
+const O = ['邻域查询', '扩散与邻域不平衡算子', '梯度与法线', '距离与内外'];
 const C = [
   ['半径查询', 0, 0], ['半边与邻接', 1, 0], ['前后 vertex', 2, 0], ['VDB 树', 3, 0],
-  ['拉普拉斯', 0, 1], ['拉普拉斯', 1, 1], ['曲线平滑', 2, 1], ['卷积与核函数', 3, 1],
+  ['邻域不平衡算子', 0, 1], ['邻域不平衡算子', 1, 1], ['曲线平滑', 2, 1], ['卷积与核函数', 3, 1],
   ['面法线与点法线', 1, 2], ['切线与标架', 2, 2], ['SDF 梯度', 3, 2],
   ['粒子转距离场', 0, 3], ['热方法测地线', 1, 3], ['SDF 与布尔', 3, 3],
 ];
@@ -170,7 +170,7 @@ function place(i) {
   return { x: 14 + g * 130, y: Y0 + rank * DY, w: CW, sub: view === 's' ? O[c[2]] : S[c[1]] };
 }
 function groupOf(i, v) { return v === 's' ? C[i][1] : C[i][2]; }
-function mates(i, v) { return C.map((c, k) => k).filter(k => k !== i && groupOf(k, v) === groupOf(i, v)).map(k => C[k][0] + (C[k][0] === '拉普拉斯' ? '（' + S[C[k][1]] + '）' : '')); }
+function mates(i, v) { return C.map((c, k) => k).filter(k => k !== i && groupOf(k, v) === groupOf(i, v)).map(k => C[k][0] + (C[k][0] === '邻域不平衡算子' ? '（' + S[C[k][1]] + '）' : '')); }
 
 function drawBg() {
   const sc = C[sel];
@@ -209,7 +209,7 @@ function draw() {
   });
   drawBg();
   root.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('main', b.dataset.v === view));
-  const nm = sc[0] + (sc[0] === '拉普拉斯' ? '（' + S[sc[1]] + '）' : '');
+  const nm = sc[0] + (sc[0] === '邻域不平衡算子' ? '（' + S[sc[1]] + '）' : '');
   ro.innerHTML = `${VIEW[view].name}　选中：${nm}　结构 = ${S[sc[1]]}，运算 = ${O[sc[2]]}` +
     `<span>数据结构视角里同组：${mates(sel, 's').join('、') || '无'}</span>` +
     `<span>操作视角里同组：${mates(sel, 'o').join('、') || '无'}</span>` +

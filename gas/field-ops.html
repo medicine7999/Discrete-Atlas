@@ -816,9 +816,19 @@ GasLab.pipeStrip = function (box, hl) {
     b.style.display = "inline-flex"; b.style.alignItems = "center"; pipe.appendChild(b);
   });
 };
-</script></head>
+</script><style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
+</head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><span class="dim mono">02 / 19</span><a href="burn.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><span class="dim mono">02 / 19</span><a href="burn.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　补源与反应　·　引用 6 篇笔记</div><h1>逐体素运算、归约与衰减</h1></div>
 <article>
@@ -847,7 +857,7 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 <p>“数据结构开始起作用，是在运算需要用到邻居的时候。”按这个标准分三层：</p>
 <ol type="1">
 <li>逐点运算：矩阵是对角的，和数据结构无关。Volume Mix 属于这一层。</li>
-<li>邻域运算：blur、梯度、拉普拉斯 ∇² 也是线性的，但矩阵在对角线旁边多了几条带，带的位置就是”邻居是谁”。Volume 的邻居是固定的 ±1 偏移，所以 stencil 处处一样；mesh 的邻居来自拓扑连接，每个点的权重都不同，比如 cotan 拉普拉斯。这一层在子步里就是 <a href="diffuse.html">扩散</a>。</li>
+<li>邻域运算：blur、梯度、邻域不平衡算子 ∇² 也是线性的，但矩阵在对角线旁边多了几条带，带的位置就是”邻居是谁”。Volume 的邻居是固定的 ±1 偏移，所以 stencil 处处一样；mesh 的邻居来自拓扑连接，每个点的权重都不同，比如 cotan 邻域不平衡算子。这一层在子步里就是 <a href="diffuse.html">扩散</a>。</li>
 <li>求逆：压力投影就是解 L·p = b，L 是第 2 层的那个稀疏矩阵，用共轭梯度（CG）之类的迭代法求解，见 <a href="project.html">压力投影</a>。</li>
 </ol>
 <p>Volume Mix 自己其实也藏着一个第 2 层的矩阵：“B 会按 A 的分辨率和朝向重新采样”。三线性插值就是一个稀疏矩阵 R，每行 8 个权重，所以 Copy 实际上是 result = R·B，而不是简单的 B。这正好对应矩阵笔记里”查找表 + 插值”那一节。</p>
@@ -1082,12 +1092,14 @@ decay = min(f@vol, rate * control * timestep); f@vol -= decay;
 decay = pow(0.5, timestep / (rate * control)); f@vol *= decay;</code></pre>
 <p>最后按上下限钳制：开了下限就 f@vol = max(f@vol, 下限)，开了上限就 f@vol = min(f@vol, 上限)。（原文写作 <code>#if ch('dominlimit')</code> / <code>#if ch('domaxlimit')</code>，VEX 里 #if 是预处理指令，不能读 ch() 的值，实际节点里怎么写的待查。）Mode 0 和 Mode 3 都是乘一个和 Δt 挂钩的系数，所以结果和子步怎么切无关；Mode 1 和 Mode 2 是按 Δt 线性扣（补写）。</p>
 <p>这四种 Mode 和 Gas Burn 的四种消耗模式一一对应，见 <a href="burn.html">燃烧链</a>。</p>
-<p>原页第二张截图上你留过一条评论（已解决）：“乐了，pyrosolver 和 sop pyro 都不给你选择”。截图在原页里。</p>
+<p>原页第二张截图上你留过一条评论（已解决）：“乐了，pyrosolver 和 sop pyro 都不给你选择”。截图在本节末尾。</p>
+<figure class="ixg box"><span class="tag">原页配图 · Gas Dissipate</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2026-07-26_055736.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/image.png" alt="原页配图 2" loading="lazy"></div></figure>
 <h2 id="temperature-cooling-rate绑定了-temperature-的-dissipate">Temperature Cooling Rate：绑定了 temperature 的 Dissipate</h2>
 <p>Temperature Cooling Rate 和 Flame Life Span 都直接决定 Pyro 消散得多快：前者作用在 temperature 场，后者只影响 flame。temperature 经浮力给 velocity 加力，velocity 再平流 temperature，所以冷却得快慢会改变烟的运动，也会影响后面的 Pyro Bake Volume。（原文写作”temperature 场经 gas advect 驱动 vel 场”，方向说反了，这里改正。）</p>
 <p>“实际上是一个 binding 了 temperature 场的 gas dissipate。”</p>
 <p>“这好像被作为一种替代方法来替代这个就是冷却的一个速度，就来替代刚刚那个节点。毕竟它只是一个数值衰减，完全可以用 linear combination 再加一个 Gaussian blur 就可以解决。”</p>
-<p>原页两张截图在原页里。原页还有一条 Velocity Voxel Scale（控制 vel 场分辨率），和冷却无关，挪到 <a href="sparse.html">稀疏与存储</a>。</p>
+<p>原页两张截图在本页末尾。原页还有一条 Velocity Voxel Scale（控制 vel 场分辨率），和冷却无关，挪到 <a href="sparse.html">稀疏与存储</a>。</p>
+<figure class="ixg box"><span class="tag">原页配图 · Temperature Cooling Rate</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="原页配图 2" loading="lazy"></div></figure>
 <blockquote class="src"><p>原笔记（6 篇）：Gas Linear Combination &amp; Gas Calculate &amp; Volume Mix、Gas Reduce &amp; Volume Reduce（归约）、Volume Source、Speed Field、Gas Dissipate、Temperature Cooling Rate</p>
 </blockquote>
 <p>Volume Source 本身不定义分辨率，但会做属性传递：velocity 从 vel 场采样，源几何上的点属性（color diffuse、temperature 等）可以随新粒子带进来。</p>

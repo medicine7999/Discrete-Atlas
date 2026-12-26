@@ -816,9 +816,19 @@ GasLab.pipeStrip = function (box, hl) {
     b.style.display = "inline-flex"; b.style.alignItems = "center"; pipe.appendChild(b);
   });
 };
-</script></head>
+</script><style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
+</head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="diffuse.html" aria-label="上一篇">←</a><span class="dim mono">09 / 19</span><a href="weights.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="diffuse.html" aria-label="上一篇">←</a><span class="dim mono">09 / 19</span><a href="weights.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>09</b>　边界与投影　·　引用 7 篇笔记</div><h1>碰撞与边界：直接改格点值</h1></div>
 <article>
@@ -827,7 +837,7 @@ GasLab.pipeStrip = function (box, hl) {
 <p>核心思路在 Pyro 和 FLIP 里是相同的，但 FLIP 比 Pyro 多了一层，所以碰撞问题更复杂一些。</p>
 <p>相同的部分在网格层面。FLIP 的压力求解和 Pyro 一样发生在网格上。碰撞体也转成 SDF 加上碰撞速度（<code>collision</code> / <code>collisionvel</code>），在压力投影时作为固体边界：流体的法向速度不能穿进固体，并且会被碰撞体的运动速度带动。所以”SDF 定边界 + 碰撞速度推流体”这个原理完全一样。</p>
 <p>多出来的部分在粒子层面。FLIP 是粒子和网格的混合方法，速度在网格上求解，但真正移动的是粒子。每一步都是：粒子映射到网格、网格上求解、速度传回粒子、粒子移动。问题在最后一步：粒子移动时，网格的边界条件管不到它，粒子可能直接穿进碰撞体里。所以 FLIP Solver 额外有一套针对粒子的碰撞处理：Collision Detection 在粒子穿进 SDF 后把它推回表面（Move Outside Collision），或者按粒子逐个检测；Collision Separation 让粒子和碰撞面保持一小段距离，减少贴面和穿透；Slip on Collision 控制液体沿碰撞面滑动还是被粘住，影响挂壁、流过物体表面的效果。Pyro 在这方面几乎不需要考虑。</p>
-<p>所以漏液比漏烟更常见，原因也更多。网格层：碰撞体比体素还薄，SDF 表达不出来，这点和 Pyro 一样。粒子层：粒子速度快，一个子步里直接跳过了碰撞体的厚度，这时要提高 substeps、降低 CFL（每步最多走几格），或者把碰撞 VDB 加厚（往内部扩展 SDF，不要只做一层薄壳）。运动碰撞体：<code>collisionvel</code> 不准会让液体被”甩穿”，变形或快速运动的碰撞体最好用 Collision Source 生成带正确速度的 VDB，而不是只给一个静态 SDF。</p>
+<p>所以漏液比漏烟更常见，原因也更多。网格层：碰撞体比体素还薄，SDF 表达不出来，这点和 Pyro 一样。粒子层：粒子速度快，一个子步里直接跳过了碰撞体的厚度，这时要提高 substeps、降低 单步跨格数（每步最多走几格），或者把碰撞 VDB 加厚（往内部扩展 SDF，不要只做一层薄壳）。运动碰撞体：<code>collisionvel</code> 不准会让液体被”甩穿”，变形或快速运动的碰撞体最好用 Collision Source 生成带正确速度的 VDB，而不是只给一个静态 SDF。</p>
 <p>总结一下：Pyro 的碰撞只是网格上的边界条件；FLIP 则是网格边界条件加上粒子推出、分离和滑移。调 FLIP 碰撞时，要同时检查 SDF 是否够厚够精确，以及粒子在子步里有没有跳过碰撞体。</p>
 <p>把几页的数据流串起来，一个子步里和碰撞有关的部分大致是下面这样（补写，顺序按 Collision Pipleline 和 Static Object 两页的数据流排；Stick on Collision 在子步里的确切位置待查）：</p>
 <pre class="txt"><code>collision, collisionvel = build_collision_mask(static_object)   # Gas Build Collision Mask
@@ -838,7 +848,7 @@ vel = project(vel, collisionweights, collisionvel)              # 写进矩阵�
 particles = g2p(vel, particles)                                 # 仅 FLIP
 particles = collision_detect(particles, collision)              # 仅 FLIP：d &lt; 0 的粒子推回表面
 rbd_force += feedback(pressure, collisionweights)               # 可选：Gas Feedback 把压力还给碰撞体</code></pre>
-<p>你在 Collision Pipleline 页的评论是这一页的总纲：“将严格的由散度求压力的方程的边界条件与简单的几何推回相结合，就能让液体既守恒体积又不穿墙。理解权值在压力矩阵中的作用，才能理解 Flip / Pyro / Viscosity 等解算器中’Collisions’页签的参数。”（原评论写的是 Poisson 和泊松矩阵，这里按术语约定改了名字。）权值怎么进矩阵见 <a href="weights.html">权重进投影矩阵</a>。</p>
+<p>你在 Collision Pipleline 页的评论是这一页的总纲：“将严格的由散度求压力的方程的边界条件与简单的几何推回相结合，就能让液体既守恒体积又不穿墙。理解权值在压力矩阵中的作用，才能理解 Flip / Pyro / Viscosity 等解算器中’Collisions’页签的参数。”权值怎么进矩阵见 <a href="weights.html">权重进投影矩阵</a>。</p>
 <figure class="f-boundary box"><span class="tag">图 · 网格层和粒子层</span>
 <div class="f-boundary-lab"></div>
 <figcaption>中间的圆是固体。边界这一环直接改格点值：贴着固体的面，法向速度设成 0，不解任何方程。点上面的“边界”把它关掉，烟会钻进圆里（固体画成半透明，漏进去看得见）。切到 FLIP，还多一层粒子：网格的边界条件管不到粒子，所以边界这一环里还要把跑进固体格的粒子推出去。</figcaption>
@@ -900,17 +910,17 @@ rbd_force += feedback(pressure, collisionweights)               # 可选：Gas F
 </thead>
 <tbody>
 <tr class="odd">
-<td>定值边界（Dirichlet）</td>
+<td>定值边界</td>
 <td>场的值：u = g</td>
 <td>自由面 p = 0；Enforce Boundary 把碰撞体素设成 Collision Value；固体上 u·n = u_s·n 对速度来说也是定值边界</td>
 </tr>
 <tr class="even">
-<td>定法向导数边界（Neumann）</td>
+<td>定法向导数边界</td>
 <td>场的法向导数：∂u/∂n = g</td>
 <td>固体边界上的压力条件（见下）；开放边界上常用的”零梯度”</td>
 </tr>
 <tr class="odd">
-<td>混合边界（Robin）</td>
+<td>混合边界</td>
 <td>值与导数的线性组合：α·u + β·∂u/∂n = g</td>
 <td>部分滑移、半透明边界之类；Collisions 页签的 Transparency 在效果上接近，但文档没有这样表述</td>
 </tr>
@@ -920,7 +930,7 @@ rbd_force += feedback(pressure, collisionweights)               # 可选：Gas F
 <p>速度条件和压力条件是同一件事的两面。把速度的 u·n = u_s·n 代入压力修正 u_new = u* − (Δt/ρ)·∇p，就变成压力的定法向导数条件：</p>
 <pre class="txt"><code>∂p/∂n = (ρ/Δt) · (u* − u_s)·n</code></pre>
 <p>所以”不穿墙”可以在投影里通过压力实现，也可以在投影前后直接改速度实现。前一半在 <a href="project.html">压力投影</a> 里，后一半就是本页的 Gas Enforce Boundary。</p>
-<p>你在 Enforce Boundary 页的评论一句话点破：“其实就是boundary condition”。另一条已解决的评论把它定位得更细：“Gas Enforce Boundary = 一次显式定值/半定值投影 + 网格域裁剪。它先在欧拉网格层把值改到合法区间，再交给后续压力投影等全局步骤；对应的理论基础就是嵌入式有限差分与一侧投影（free-slip）边界条件。这样既简单高效，又能与任意由散度求压力的求解器或 VOF / FLIP 求解器解耦。”（原评论写作 Dirichlet / 半 Dirichlet、Poisson，这里按术语约定改名。）</p>
+<p>你在 Enforce Boundary 页的评论一句话点破：“其实就是boundary condition”。另一条已解决的评论把它定位得更细：“Gas Enforce Boundary = 一次显式定值/半定值投影 + 网格域裁剪。它先在欧拉网格层把值改到合法区间，再交给后续压力投影等全局步骤；对应的理论基础就是嵌入式有限差分与一侧投影（free-slip）边界条件。这样既简单高效，又能与任意由散度求压力的求解器或 VOF / FLIP 求解器解耦。”</p>
 <h2 id="谁负责哪一条">谁负责哪一条</h2>
 <div class="tw"><table>
 <colgroup>
@@ -1098,7 +1108,9 @@ v = collisionvel + newRel;</code></pre>
   → Gas Enforce Boundary        # 处理壁面速度条件
   → Gas Project Non Divergent   # 压力投影</code></pre>
 <p>所以 Static Object 只负责把几何搬进 DOP、提供初步碰撞参数，真正的 SDF 采样和权值计算由下游 microsolver 完成。关键一点：Static Object 可以带任意世界或对象级动画，甚至逐帧形变，它只是不受其他物体或力场回馈，不被 RBD / Bullet 解算器更新 Position，所以带关键帧或 BlendShape 的几何可以直接当动碰撞体。原页那张 Mode / Division Method / Sign Sweep Threshold / Tolerance 的参数表（含”默认 3”“默认 0.001”）没有出处，已删；Bullet Shape 那几行属于刚体，放到 Constraints Dynamics。</p>
-<p>反方向是 Gas Feedback：涉及刚体与流体的交互，计算逻辑是提取流体在解算不可压缩性时产生的压力场，然后把这个压力转化为物理受力，反向施加给碰撞体。和 Pyro 一样，FLIP 也靠它把力传回 RBD，实现浮力、液体推动物体这类效果，这同样依赖 DOP 那一整套体系。你在原页末尾只记了一个词”collision weight”，原页还有一张截图（无文字说明）在原页里。</p>
+<p>反方向是 Gas Feedback：涉及刚体与流体的交互，计算逻辑是提取流体在解算不可压缩性时产生的压力场，然后把这个压力转化为物理受力，反向施加给碰撞体。和 Pyro 一样，FLIP 也靠它把力传回 RBD，实现浮力、液体推动物体这类效果，这同样依赖 DOP 那一整套体系。你在原页末尾只记了一个词”collision weight”，原页那张截图放在下面，原图没有文字说明。</p>
+<figure class="ixg box"><span class="tag">原页配图 · Gas Feedback</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/21e3d28547268033b824c11c9673df04/image.png" alt="原页配图 1" loading="lazy"></div></figure>
+
 <blockquote class="src"><p>原笔记（7 篇）：Gas Enforce Boundary（边界条件：直接改格点值）、碰撞思路、Collision Pipleline、Gas Collision Detect、Stick on collsion（Flip）、Static Object、Gas Feedback</p>
 </blockquote>
 </article>

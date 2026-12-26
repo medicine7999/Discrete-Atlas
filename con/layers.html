@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="state.html" aria-label="上一篇">←</a><span class="dim mono">02 / 13</span><a href="iterate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="state.html" aria-label="上一篇">←</a><span class="dim mono">02 / 13</span><a href="iterate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　总纲　·　引用 3 篇笔记</div><h1>位置层与速度层</h1></div>
 <article><style>
@@ -423,7 +423,7 @@ staticLayer(); reset(); setPlay(playing); draw(); requestAnimationFrame(frame);
 <p>POP 在这张图里的位置：POP 大部分是无约束的积分（力、阻尼、引导），只有碰撞响应（Collision Behavior、Sticking）是在速度上做修正。</p>
 <p>你最早问的是：「按道理说bullet会比vellum求解的步骤多一步速度，因为vellum它不求解实际的速度就对吧，还是两者步骤基本一样，至少约束作用的那一步不一样」。步骤数基本一样（积分 → 碰撞 → 约束 → 更新），区别是约束那一步把谁当未知量：Bullet「解速度、推位置」，Vellum「解位置、推速度」。你后来补了一句：「位置和速度互为对时间的积分微分」。无约束时两种做法代数上完全相同，都是辛（半隐式）积分；差异只来自约束修正项：速度层强制 dC/dt = 0，不保证 C = 0，于是漂移；位置层强制 C = 0，不保证 dC/dt = 0，于是速度里混进了修正的能量。两种补救方向相反：一个从速度层补位置，一个在位置层之后补速度。</p>
 <p>Bullet 在速度层，未知量是冲量，约束线性化后迭代中局部拉伸矩阵固定，位置会漂，要把位置误差回灌进速度（ERP，会注入能量、有弹跳感）、用 split impulse（伪速度只修位置，不注入真实速度），或者积分后再做一次位置投影（两层串着用）。Vellum 在位置层，每次迭代都重算梯度，位置不漂，但速度是位置差分出来的「脏速度」，所有修正（包括修穿透）都会变成速度，所以要阻尼和速度后处理。Bullet 里速度是因、位置是果（积分）；Vellum 里位置是因、速度是果（微分），它「回头看一步」算出自己是怎么到这里的。所以在 wrangle 里直接改 Bullet 的 position 只会瞬移、不产生速度，要动起来得改 velocity、angular velocity；反过来改 Vellum 的 position 等于隐式地改了速度，瞬移会产生巨大的速度，约束之后再改 velocity 又往往被覆盖。Bullet 里 animated / deforming 的物体由动画 position 差分出速度给碰撞用；Vellum 的摩擦、drag 也是在速度层修的。</p>
-<p>Bullet 的约束写成 J·velocity + b ≥ 0（接触）或 = 0（关节），每个刚体 6 列，角度部分对角速度求导（旋转在旋转群上，不对欧拉角求导）。接触是非光滑的：穿透 C ≥ 0、冲量 λ ≥ 0、λ·C = 0（要么分开没力，要么接触有力），摩擦锥还要 clamp，切换的瞬间不可微，所以不能用二阶法，用逐约束投影（算冲量再 clamp 到合法范围）。只要一阶方法，约束 C1 且梯度不退化就够；二阶法要 C2；碰撞这种天生不光滑的靠投影绕开导数。</p>
+<p>Bullet 的约束写成 J·velocity + b ≥ 0（接触）或 = 0（关节），每个刚体 6 列，角度部分对角速度求导（旋转在旋转群上，不对三轴顺序转角求导）。接触是非光滑的：穿透 C ≥ 0、冲量 λ ≥ 0、λ·C = 0（要么分开没力，要么接触有力），摩擦锥还要 clamp，切换的瞬间不可微，所以不能用二阶法，用逐约束投影（算冲量再 clamp 到合法范围）。只要一阶方法，约束 C1 且梯度不退化就够；二阶法要 C2；碰撞这种天生不光滑的靠投影绕开导数。</p>
 <p>自由度挂在谁身上也不同。你问过：「Vellum 和 Bullet 都是约束投影迭代，但是约束的对象不一样吧，bullet是对6个dof的约束，vellum是对什么的约束？距离？还有什么，vellum的约束的自由度是无限的？」Bullet 每个刚体 6 个自由度，和 mesh 精度无关；Vellum 每个点 3 个（带 orient 再加 3），总数随点数增长，有限但很大，是 3N 或 6N。约束数逼近或超过自由度就会锁死（locking），物体比设定的更硬。刚体就是一团点的内部约束柔度趋于 0 的极限，3N 个自由度塌成 6 个；Bullet 直接用这 6 个参数，Shape Match 是在点的框架里逼近这个极限。你又问「vellum的点也有dof吗」：普通点只有 position 三个平移自由度，布在「转」其实是点之间的相对位置在变；带 orient 的点（头发、绳）再加 3 个转动，用来记扭转。关自由度的办法：质量设 0（逆质量 0）、stopped 属性（1 冻结位置，2 冻结转动，3 都冻结）；Pin 约束只是把点拉向目标，不是删掉自由度。速度不算自由度，是状态。</p>
 
 <h2 id="xpbd-一步怎么算">XPBD 一步怎么算</h2>

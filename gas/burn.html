@@ -816,9 +816,19 @@ GasLab.pipeStrip = function (box, hl) {
     b.style.display = "inline-flex"; b.style.alignItems = "center"; pipe.appendChild(b);
   });
 };
-</script></head>
+</script><style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
+</head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="field-ops.html" aria-label="上一篇">←</a><span class="dim mono">03 / 19</span><a href="forces.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="field-ops.html" aria-label="上一篇">←</a><span class="dim mono">03 / 19</span><a href="forces.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>03</b>　补源与反应　·　引用 5 篇笔记</div><h1>燃烧链：flame 的消耗、补充与驱动</h1></div>
 <article>
@@ -880,7 +890,9 @@ GasLab.pipeStrip = function (box, hl) {
 <p>Gas Burn 是 Sparse Pyro 的燃烧节点：读取燃烧场，按燃烧场的剩余寿命把它转化为烟（density）、温度（temperature）、膨胀（divergence）三种输出，同时把燃烧场本身消耗掉。Pyro Solver 的 Flames 页签内部就是它（hython 在 H22.0.368 核对：Pyro Solver (Sparse) 里的 gasburn1 挂在 FLAMES 开关下，属于 Sourcing 合并）。</p>
 <p>燃烧场就是 flame：它存的是反应物（燃料）的剩余寿命，被速度场平流，靠 sourcing 补充，由解算器按 Flame Lifespan 消耗并产生输出。Gas Burn 的 Source 绑定默认就是 flame。Flame Lifespan 越大反应越慢：Lifespan 为 2 时，flame 值 1 要 2 秒才耗尽。flame 也可以直接作为渲染的发光场。在 SOP 里燃烧场、温度场可以随便命名和绘制，在 Volume Source 里映射到对应名字即可。温度是数值模拟的核心，驱动浮力和平流，让整个模拟动起来。</p>
 <p>老版和新版的区别（核对修正）：H18 以前用 fuel 场，燃料在高温处点燃，产生瞬时 burn 场，再刷新 heat，这套已经被取代。说 flame 只用于渲染、从温度场插值得来、不影响数值模拟，那是老版 Pyro 的情况；Sparse Pyro 里 flame 会通过 Gas Burn 产生温度、膨胀和烟，所以会影响模拟。现在的推荐流程：瞬时的 burn 在 SOP 里做好，作为 sourcing 带进来，合并到 flame 和 divergence 上（例子是 Sparse Fireball 工具架：burn 体积作为初始爆炸的源）。好处是可预测、可控，比如想让燃料上升，直接按想要的速度去动画 burn 源。蔓延的火用 Pyro Source Spread SOP 在点云上模拟蔓延，对应 Spreading Fire 工具架。往 flame 里 source 时，Volume Source 的合并方式推荐 Maximum：源处的 flame 被刷新，又不会像 Add 那样过度累积。</p>
-<p>默认值（三篇原文里重复了三次，这里只留一份）：消耗模式 Lifespan；Smoke 的 Operation 默认 Maximum，另一个是 Add；温度的 Operation 默认 Pull，另一个是 Add。原页有一张截图是”默认的 field 绑定关系”，在原页里。</p>
+<p>默认值（三篇原文里重复了三次，这里只留一份）：消耗模式 Lifespan；Smoke 的 Operation 默认 Maximum，另一个是 Add；温度的 Operation 默认 Pull，另一个是 Add。原页那张”默认的 field 绑定关系”截图放在下面。</p>
+<figure class="ixg box"><span class="tag">原页配图 · Gas Burn</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/2923d285472680ca8920dad8b1466e01/image.png" alt="原页配图 1" loading="lazy"></div></figure>
+
 <p>烟（Smoke 输出 → density）是燃烧重要的视觉效果之一：火焰顶部、外缘逸出的黑烟，就是反应物快耗尽时生成的碳烟。flame 值先从 Flame Range 映射到 0–1，再可选经过 Flame Ramp，乘以 Emission Amount。把烟的 Flame Range 放在寿命后段（比如 flame 以 1 发射时设 0.1–0.4，配一个山形 ramp），反应物年轻时只放热，快用完时才冒烟，就形成下面是火、上面是烟，烟也不会挡住火焰根部。ramp 端点不为 0 时，范围外那一侧的 flame 值也会产生输出；想只在范围内冒烟，两端要为 0。Emission Amount 决定烟看起来有多厚。合并方式：Maximum（默认）只在还没饱和的地方补烟，防止 density 无限增长；Add 不管已有多少直接累加，按时间步归一化，Emission Amount 表示每个标准帧（1/24 秒）加多少，适合重型爆炸、大烟柱。燃料越”脏”、供氧越不足，碳烟越多（汽油、橡胶、塑料）：观察真实火焰后，把烟输出调多。</p>
 <p>温度输出（Temperature → temperature）模拟放热反应，让火球保持高温、持续上升，爆炸里特别有用。Temperature Amount 控制总量。Pull（默认）按时间步无关的方式向输出值靠拢，只在输出高于当前温度的地方起作用，只加热、不降温，最多把气体加热到反应温度，Strength 越大靠得越紧；Add 按时间步累加。</p>
 <p>膨胀输出（Expansion → divergence）产生向外的速度，让爆炸在初始爆轰之后继续膨胀；上升火球加一点会有”翻滚”感，并且可控地持续膨胀。Expansion Rate 越大膨胀越快。</p>
@@ -955,6 +967,7 @@ f@divergence += erate;</code></pre>
 <p>燃料越”脏”、供氧越不足，碳烟越多：燃气灶几乎不冒烟，汽油火、橡胶、塑料冒浓黑烟。这时 Gas Burn 的烟输出要调多。</p>
 <p>不经过火焰的烟。真实燃烧的烟有两类来源。第一类就是上面没烧完的碳烟，跟着火焰寿命走，从火焰尖端和外缘冒出，偏黑。第二类和火焰位置、寿命没有直接关系，用独立的 density 源来做：热解（木头、塑料受热分解，放出焦油类气溶胶，白色或灰色；火焰还没蔓延到的区域先冒烟就是这个）；阴燃（炭火、烟头、闷烧的木头，没有明火但烟量可以很大）；水蒸气（湿木头、灭火时的白烟）；扬起的灰烬和灰尘，火灭后物体继续冒的余烟。</p>
 <p>用法：普通火焰只输入 flame 和 temperature，打开烟输出并放在寿命后段，火不会被烟挡住。需要独立控制的烟，额外输入 density 源，一般比火焰源稍大、稍往上偏，或在火焰外缘发射；密度从低起步。两种方式可以同时用。黑烟、白烟可以用额外的场标记来源，在 shader 里分开着色。</p>
+<figure class="ixg box"><span class="tag">原页配图 · 观察真实的pyro燃烧</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927220059.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927223619.png" alt="原页配图 2" loading="lazy"></div></figure>
 <blockquote class="src"><p>原笔记（5 篇）：flame 的消耗、补充与驱动链、Gas Burn、flame作为火焰也作为发射源、实测、观察真实的pyro燃烧</p>
 </blockquote>
 </article>

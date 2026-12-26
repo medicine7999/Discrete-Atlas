@@ -70,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="fem.html" aria-label="上一篇">←</a><span class="dim mono">17 / 22</span><a href="local-iter.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="fem.html" aria-label="上一篇">←</a><span class="dim mono">17 / 22</span><a href="local-iter.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>17</b>　求解　·　引用 4 篇笔记</div><h1>线性求解：为什么一切都化成 Ax = b</h1></div>
 <article>
@@ -90,7 +90,7 @@ until |f(x)| 足够小</code></pre>
 <h2 id="为什么偏偏是线性">为什么偏偏是线性</h2>
 <p>硬件最擅长的就是它。线性代数拆到底只有一种操作：乘加 a ← a + x·y。矩阵乘向量、点积、消元都是它的循环，而且没有分支，每个元素做的事完全一样，适合 SIMD 和 GPU 上成千上万个线程同时做同一件事；内存访问规整（连续数组、固定步长），缓存和预取效率高；一条 FMA 指令一次完成乘加，CPU 的 AVX-512 一次处理 16 个 float，GPU 的 Tensor Core 一次算一小块矩阵乘加。所以是线性运算的形状正好对上了硬件的形状，吞吐量才这么高。</p>
 <p>要分清两种情况。稠密矩阵乘计算量大、数据复用多，能把 SIMD / Tensor Core 跑满。稀疏矩阵（比如压力的有源平衡方程，每行只有 7 个非零）每读一个数只做一两次乘加，瓶颈在显存 / 内存带宽，而不在算力。稀疏矩阵有成熟的算法：迭代法里的共轭梯度 CG / 带预条件的 PCG（对称正定时用）和多重网格，压力投影用的就是这一类；存储上只存非零元（CSR 等），或者干脆不存矩阵，直接按差分模板算 Ax（matrix-free）。</p>
-<p>步数可预测。直接法（上下三角拆分 LU、对称三角拆分 Cholesky）运算量固定，例如上下三角拆分约 (2/3)n³ 次运算，跑多久事先就知道。共轭梯度在精确算术下 n 步内一定收敛到精确解，实际要几步取决于条件数 κ，预条件的作用就是降低 κ。对比非线性：切线迭代要几步、会不会发散，取决于初值，事先说不准。</p>
+<p>步数可预测。直接法（上下三角拆分 LU、对称三角拆分）运算量固定，例如上下三角拆分约 (2/3)n³ 次运算，跑多久事先就知道。共轭梯度在精确算术下 n 步内一定收敛到精确解，实际要几步取决于条件数 κ，预条件的作用就是降低 κ。对比非线性：切线迭代要几步、会不会发散，取决于初值，事先说不准。</p>
 <p>舍入误差可控、可预测。舍入误差不会消失，但它的影响有清楚的上界：</p>
 <pre class="txt"><code>‖δx‖ / ‖x‖ ≲ κ(A) · ε_machine</code></pre>
 <p>误差放大倍数由条件数 κ(A) 决定，事先就能估计。带选主元的上下三角拆分、QR 等算法是”向后稳定”的：算出的解恰好是一个和原问题非常接近的问题的精确解。所以说”有效抑制”不准确，准确的说法是：误差被放大多少是可预测的；κ 很大（病态）时照样会被放大很多。</p>
@@ -99,7 +99,7 @@ until |f(x)| 足够小</code></pre>
 <h2 id="线性迭代">线性迭代</h2>
 <p>迭代：不断重复同一个计算，让结果逐步逼近目标。解 Ax = b 时，把方程改写成不动点形式反复代入：</p>
 <pre class="txt"><code>x⁽ᵏ⁺¹⁾ = M·x⁽ᵏ⁾ + c          收敛条件：M 的谱半径 ρ(M) &lt; 1</code></pre>
-<p>它不是总能收敛。A 严格对角占优时，冻结旧态式和即时回写式都保证收敛；A 对称正定时，即时回写式保证收敛（原文写作”Jacobi / Gauss-Seidel 在 A 对角占优或对称正定时才保证收敛”，这里改正：这两条都是充分条件不是必要条件，而且对称正定只保证即时回写式，冻结旧态式在对称正定矩阵上也可能发散），细节见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<p>它不是总能收敛。A 严格对角占优时，冻结旧态式和即时回写式都保证收敛；A 对称正定时，即时回写式保证收敛（原文写作”冻结旧态、归并修正式迭代 / 即时回写式迭代 在 A 对角占优或对称正定时才保证收敛”，这里改正：这两条都是充分条件不是必要条件，而且对称正定只保证即时回写式，冻结旧态式在对称正定矩阵上也可能发散），细节见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -115,12 +115,12 @@ until |f(x)| 足够小</code></pre>
 </thead>
 <tbody>
 <tr class="odd">
-<td>冻结旧态、归并修正式迭代（Jacobi）</td>
+<td>冻结旧态、归并修正式迭代</td>
 <td>拆成对角 + 其余项，每个分量只用上一轮的值独立更新</td>
 <td>简单、容易并行，但慢</td>
 </tr>
 <tr class="even">
-<td>即时回写式迭代（Gauss-Seidel）</td>
+<td>即时回写式迭代</td>
 <td>用本轮已经更新的分量</td>
 <td>通常比冻结旧态式收敛快，但有顺序依赖</td>
 </tr>
@@ -143,7 +143,7 @@ until |f(x)| 足够小</code></pre>
 </table></div>
 <p>为什么这几种方法迭代次数差那么多、Vellum 和 Gas Project 的 Iterations 为什么要随尺寸加，见<a href="local-iter.html">局部迭代</a>。</p>
 <h2 id="非线性迭代每一步都在切线上解线性方程">非线性迭代：每一步都在切线上解线性方程</h2>
-<p>切线迭代（牛顿迭代法）求解非线性方程，每一步都是在切线上求解线性方程 J Δx = −f（原文写作 Ax = b，这里写成它具体解的那个方程）。</p>
+<p>切线迭代求解非线性方程，每一步都是在切线上求解线性方程 J Δx = −f（原文写作 Ax = b，这里写成它具体解的那个方程）。</p>
 <p>解 f(x) = 0 或 min f(x) 时，每一步在当前点做线性（或二次）近似，解这个近似问题，再挪过去。求根时用局部拉伸矩阵：J Δx = −f(x)。优化时用局部曲率矩阵：H Δx = −∇f。局部曲率矩阵就是梯度的局部拉伸矩阵，所以两者其实是同一个方法用在不同的函数上（见<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
 <div class="tw"><table>
 <colgroup>
@@ -174,19 +174,19 @@ until |f(x)| 足够小</code></pre>
 <td>同上</td>
 </tr>
 <tr class="odd">
-<td>一阶近似曲率切线迭代（Gauss–Newton）</td>
+<td>一阶近似曲率切线迭代</td>
 <td>局部拉伸矩阵</td>
 <td>用 JᵀJ 近似局部曲率矩阵</td>
 <td>非线性最小二乘</td>
 </tr>
 <tr class="even">
-<td>带阻尼的切线迭代（Levenberg–Marquardt）</td>
+<td>带阻尼的切线迭代</td>
 <td>局部拉伸矩阵</td>
 <td>JᵀJ + λI</td>
 <td>在一阶近似曲率切线迭代和梯度下降之间切换，更稳</td>
 </tr>
 <tr class="odd">
-<td>近似拉伸矩阵切线迭代（Broyden）</td>
+<td>近似拉伸矩阵切线迭代</td>
 <td>近似局部拉伸矩阵</td>
 <td>—</td>
 <td>不显式计算局部拉伸矩阵，省代价</td>
@@ -367,7 +367,7 @@ staticLayer(); reset();
 </script>
 </figure>
 <h2 id="线搜索控制步长不是必须的">线搜索：控制步长，不是必须的</h2>
-<p>线搜索（line search）是为了保证数值算法的稳定性和收敛性而对步长进行控制的策略。仅靠局部模型（局部逐阶多项式逼近，或者纯粹的切线迭代一步）算出的步长，不一定能让目标函数值下降；线搜索沿这一步的方向找一个确保函数值下降的步长，换来稳定性和全局收敛。用到它的方法有最速下降、共轭梯度、近似曲率切线迭代（拟牛顿）、切线迭代。</p>
+<p>线搜索（line search）是为了保证数值算法的稳定性和收敛性而对步长进行控制的策略。仅靠局部模型（局部逐阶多项式逼近，或者纯粹的切线迭代一步）算出的步长，不一定能让目标函数值下降；线搜索沿这一步的方向找一个确保函数值下降的步长，换来稳定性和全局收敛。用到它的方法有最速下降、共轭梯度、近似曲率切线迭代、切线迭代。</p>
 <p>原页写”基于梯度的迭代方法每一步都需要调用 line-search 来确定”，你在旁边批了一句：“不是必须的”。照你的批注改：线性共轭梯度的步长有解析式，不用搜；切线迭代在解附近可以直接走全步（α = 1），这时收敛最快；线搜索主要是为了离解远、局部模型不可信时也能收敛。原页”在陡峭区域小步、平缓区域大步”一句删掉（步长大小由下降条件决定，不按陡缓分）；末尾那段残缺的”2. 数值方法层”跨层对照图也删掉，第 1 层缺失，“直接受限于 GPU 无分支架构的强制约束”说得过头：GPU 能分支，只是同一组线程走不同分支时有代价。</p>
 <h2 id="在模拟里对应什么">在模拟里对应什么</h2>
 <div class="tw"><table>
@@ -397,7 +397,7 @@ staticLayer(); reset();
 <tr class="odd">
 <td>隐式时间积分</td>
 <td>每一步解一个（非）线性方程</td>
-<td>隐式黏性、终点斜率一步法（backward Euler）的有限元</td>
+<td>隐式黏性、终点斜率一步法的有限元</td>
 </tr>
 </tbody>
 </table></div>

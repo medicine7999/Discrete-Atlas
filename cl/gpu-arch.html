@@ -68,16 +68,29 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="ixf-css">
+.ixf{margin:2.2em 0;padding:34px 0 10px}
+.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
+.ixf iframe{display:block;width:100%;height:100%;border:0}
+.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute,#999);padding:10px 20px 0}
+.ixg{margin:2.2em 0;padding:34px 20px 14px}
+.ixg .ims{display:grid;gap:14px}
+.ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
+.ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="memory.html" aria-label="上一篇">←</a><span class="dim mono">10 / 24</span><a href="tiling.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="memory.html" aria-label="上一篇">←</a><span class="dim mono">10 / 24</span><a href="tiling.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>10</b>　硬件与底层 · GPU　·　引用 4 篇笔记</div><h1>GPU 结构：SM、warp 与寄存器预算</h1></div>
 <article>
 <p>CPU 把晶体管花在控制逻辑和大缓存上，追求单线程延迟最低；GPU 把晶体管花在海量简单的执行通道上，靠成千上万个线程轮流执行来藏住访存延迟。这样做的代价落在寄存器上：每个线程的寄存器都要常驻芯片，所以一个 SM 的寄存器堆有 256 KB，比 L1 的 128 KB 还大，而且它是一份预算，每个线程用得越多，同时能驻留的 warp 就越少。</p>
 <h2 id="图例和总体思路">图例和总体思路</h2>
 <p>画架构图时用的图例：“橙色是控制，绿色是执行，紫色 SRAM（缓存 / 寄存器），黄色 Tensor 乘加单元，粉色 RT Core，灰色 I/O / 内存。”“控制 执行 寄存器是通用的”：不管 CPU 还是 GPU，拆开都是这三样，差别只在三样各占多少。</p>
-<p>原页带两张照真实硬件画的交互图，GB203-GPU-interactive.html 和 Morpheus-Core-CPU-LPDDR6-LPCAMM2-native-blocks.html，是附件，在原页里，这里看不到。下面那张图只重画了其中寄存器预算这一块。</p>
+<p>下面两张是照真实硬件画的交互架构图：GPU 是 GB203（RTX 5080 和 5070 Ti 用的那颗芯片），CPU 是 Zen 6 的 Morpheus Core（9950X 那一代的下一代）。图例同上：橙色控制、绿色执行、紫色 SRAM。再往下那张小图只把寄存器预算单独拎出来。</p>
+<figure class="ixf box"><span class="tag">交互图 · GPU · GB203</span><div class="ixw" style="--h:1100px"><iframe src="../ix/gpu-gb203.html" title="GPU · GB203" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>GB203：7 个 GPC、84 个 SM、64 MB 分片 L2、8 颗 GDDR7。点 L2、Warp 调度器、寄存器堆或 SM 里的计算单元看说明。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/gpu-gb203.html">单独打开</a></figcaption></figure>
+<figure class="ixf box"><span class="tag">交互图 · CPU · Morpheus Core（Zen 6）</span><div class="ixw" style="--h:1100px"><iframe src="../ix/cpu-morpheus.html" title="CPU · Morpheus Core（Zen 6）" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>Morpheus Core：2 个 CCD、24 核、96 MB L3。点乱序调度、整数、FPU、L1/L2、向量寄存器或 Infinity Fabric 看说明。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/cpu-morpheus.html">单独打开</a></figcaption></figure>
+
 <ul>
 <li>CPU：少量强大的核心，追求单线程延迟最低。大量晶体管花在控制逻辑（分支预测、乱序执行）和大缓存上。</li>
 <li>GPU：海量简单的执行通道，追求总吞吐最高。靠成千上万个线程轮流执行来隐藏访存延迟，而不是靠大缓存。</li>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>引言 · 几何笔记库</title>
+<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：引言。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><span class="dim mono">01 / 32</span><a href="structures.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><span class="dim mono">01 / 32</span><a href="structures.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>01</b>　总纲</div><h1>引言</h1></div>
 <article>
@@ -102,7 +103,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>至于 COP 的合成模块，都没有按照 NUKE 也就是特效师的使用习惯去写 UI。</p>
 <p>或许有人会说，你没有看到 houdini 最新推出的 cop pyro 吗？用 GPU 解算那么的快，你有没有看到他在改进 mpm solver 吗？那么的强大，可以多材料耦合。</p>
 <p>我不想花费太多时间去解释这些新解算器，但是我可以用我的直觉告诉你，真正强大且发挥着功能的，依然是 bullet、vellum、dop sparse pyro、flip 这四个解算器。</p>
-<p>dop sparse pyro 的压力求解在去除速度散度这一步上更逼近真实。这也是为什么它生产的火焰更加有撕裂的感觉，更符合真实的物理，而 cop pyro 是无法解决这个问题的，其压力求解项本质上是用静电法去解一个由散度求势的方程（Poisson 方程）：点电荷的 1/r 势是这个方程的基本解，把它和散度源叠加起来得到的是一个近似的结果。（原文写作”库伦是泊松方程的一个特解”，这里改正：点电荷势是基本解，不是特解。）</p>
+<p>dop sparse pyro 的压力求解在去除速度散度这一步上更逼近真实。这也是为什么它生产的火焰更加有撕裂的感觉，更符合真实的物理，而 cop pyro 是无法解决这个问题的，其压力求解项本质上是用静电法去解一个由散度求势的方程：点电荷的 1/r 势是这个方程的基本解，把它和散度源叠加起来得到的是一个近似的结果。（原文写作”库伦是有源平衡方程的一个特解”，这里改正：点电荷势是基本解，不是特解。）</p>
 <p>无论怎么测试 cop pyro，依旧没有得到我想要的动态，但是这消耗了我大量的时间，而文档中也没有对此做任何描述。</p>
 </article>
 <nav class="pn"><div></div><a class="n" href="structures.html"><span>02 →</span>几何体的三类数据结构</a></nav>
