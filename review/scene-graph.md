@@ -28,13 +28,13 @@ out      = write(color_manage(composite(aovs)))   # 输出与合成：分层合�
 | 相机与灯光 | USD 相机、Lens Model；人脸打光 | 标准参数是描述，镜头着色器是 CVEX 代码 | 无 |
 | 渲染器 | CPU 渲染器为什么还活着（建议迁 Computing Language，这里留链接） | 计算 | Computing Language：异构运算一句"xpu 类渲染器就是异构运算但不是 UMA"留在那边，这里链接 |
 | 输出与合成 | nuke的原子操作、ACES；拍屏流程 | 合成是像素计算，色彩管理是映射规则 | Computing Language：贴图绘制与后期合成 |
-| 调度 | Task Graph 调度模型 | 计算的组织，不是计算本身 | Dynalink：节点图设计迁出，Task Graph 被 Dynalink 链接 |
+| 调度 | Task Graph 调度模型 | 计算的组织，不是计算本身 | Clay Render：节点图设计迁出，Task Graph 被 Clay Render 链接 |
 
 三个判断，迁移时写在入口页：
 
 1. 你在 Render Settings 页留的评论"归根到底还是在做场景的描述，不涉及到计算"，加上"从schema prim角度去理解"，可以当整个库的分界线。从 compose 到 camera，每一步都只是往 Stage 上写 prim 和属性：渲染设置是 UsdRenderSettings prim，Karma 几何属性是 primvar，相机是 UsdGeomCamera，材质是交给 Hydra 读的参数。真正的计算只在 hydra\_render 那一步（CPU 渲染器那篇讲的就是它）和调度。你在 OpenPBR 页自己留了限定："不能完全归为描述，因为 scatter、程序化材质等操作仍涉及计算"。这条线落到页面上就是：镜头着色器是写进字符串属性的 CVEX 代码，MaterialX 节点要编译，Gas 迁来的 ocean材质编译里你的评论"复杂材质的编译和计算还得靠 CPU"也是同一件事。所以我的看法是：描述里一旦夹带代码，那段代码归渲染器执行，本库只记"代码写在哪个属性、怎么生成"。
 2. 材质这一格两条主线可以拼起来。"纯态负责物理正确，混合负责表示现实材料的不均匀"（界面/介质/混合页）管参数结构；"Roughness 是一个概率相关的参数"和"所有的渲染器优化……都是在寻找更好的概率密度函数"（OpenPBR 页）管一个纯态里算的是什么。Metallic-Roughness 页你那句总结正好是两者的桥："这个点反弹光线的能量有多大（Metalness/Specular），以及它反弹方向的集中概率有多高（Roughness）"，前者落在 F，后者落在 D。Standard Volume 是"没有介电界面的内部介质"，Whitewater 是它的一个用法。所以材质拆成两篇（积分与概率 / 参数结构）加一篇 Volume，不按 OpenPBR、Metallic-Roughness 这种来源名分。
-3. 输出这一侧，你在 Nuke 页写的"大多数都是多个基础节点的变体或组合"和 Computing Language 那篇"相同像素代数，不同计算模型"是同一个思路，也和 Dynalink 的原子节点设计一致。拍屏流程是一份固定配方，Task Graph 是它背后的通用规则：singletask 就是"一个 work item 描述整段帧"，viz\_expand 就是 Work Item Expand，viz\_wait 就是按帧分区收拢。所以 Task Graph 讲解页里拿拍屏流程当实例链接过去，拍屏流程本身一个字不动。
+3. 输出这一侧，你在 Nuke 页写的"大多数都是多个基础节点的变体或组合"和 Computing Language 那篇"相同像素代数，不同计算模型"是同一个思路，也和 Clay Render 的原子节点设计一致。拍屏流程是一份固定配方，Task Graph 是它背后的通用规则：singletask 就是"一个 work item 描述整段帧"，viz\_expand 就是 Work Item Expand，viz\_wait 就是按帧分区收拢。所以 Task Graph 讲解页里拿拍屏流程当实例链接过去，拍屏流程本身一个字不动。
 
 ## 先看这几条
 
@@ -42,7 +42,7 @@ out      = write(color_manage(composite(aovs)))   # 输出与合成：分层合�
 2. OpenUSD 有三篇几乎空页（Scene Graph Tree、Flatten、Schema），但每一句都是你自己写的，并进 Composition Arcs 做一篇"合成与层"讲解页，三句原话逐字保留，LIVRPS 画成分层覆盖图。
 3. 工作流程页的具体设置全部不动：拍屏流程原样保留；USD 相机的 VEX、三条 ramp 漏写导致 XPU 崩溃（exit 139）、Camera LOP 编辑模式写默认值这些踩坑全文保留；Task Graph 的 240 帧表、28920 帧实测、Resume 伪代码和 7 条使用原则全文保留；LOP 约束节点的 22.0.368 实测表、usd\_setprimvar 两行、Whitewater 的搭建要点都保留。
 4. 有一处和规范矛盾要在合并时改：Metallic-Roughness 说"Metallic=1 时 Specular 怎么拉都没变化"，这是旧 Disney / UE 式说法，DFG 锚点页按 OpenPBR 写的是金属分支的 Specular Weight / Color 仍然控制边缘色调。
-5. 迁出 2 篇（CPU 渲染器 → Computing Language，节点图设计 → Dynalink UI），迁入 5 篇。只丢 1 篇：render geometry setting，它和 Render Settings 页中间一段逐字重复，而且那句"RenderSettings 影响所有 Geometry"已经被 Solaris 渲染设置页更正。
+5. 迁出 2 篇（CPU 渲染器 → Computing Language，节点图设计 → Clay Render UI），迁入 5 篇。只丢 1 篇：render geometry setting，它和 Render Settings 页中间一段逐字重复，而且那句"RenderSettings 影响所有 Geometry"已经被 Solaris 渲染设置页更正。
 6. 坏公式集中在 Standard Volume（行内公式里插了 `<br />`，单位被 $ 包进了中文括号），另外 Metallic-Roughness 的转义加粗坏了、标准曲面的 `<b>$D$</b>` 拆在标签里。还有 5 篇在用 LaTeX，迁移时统一改纯文本。
 
 ## 合并（7 组）
@@ -57,7 +57,7 @@ out      = write(color_manage(composite(aovs)))   # 输出与合成：分层合�
 
 ## 单独做成 HTML 讲解页（1）
 
-- [Task Graph 调度模型](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/024%20Task%20Graph%20%E8%B0%83%E5%BA%A6%E6%A8%A1%E5%9E%8B.md)：和你一起在 Houdini 里实测的整理，已经是函数式伪代码管线的写法，还带 pdg\_scheduler.html 交互调度图（看不到，导出后直接嵌进去）。要保留：开头你的话"Schedule 和 Graph 解耦"和"换调度器或改 slot 数，图都不用变"；实测"只有开 All Frames in One Batch 或 Cook Frames as Single Work Item 时才是一个 work item 描述 240 帧"；MapReduce 类比和三点不同（任意 DAG、边运行边生长、结果保留可跳过）；generate / partition / ready / schedule / cook 骨架；2 wedge × 4 帧演示（slot 1 / 2 / 4 分别 32 / 17 / 10 步，页里说明是演示值）；Generate When 四种；"依赖只来自图结构，PDG 不解析 DOP，不根据读写路径推断依赖"；Partition 不计算只等待合并，"所以它表达不了模拟的帧间依赖"，8 item 按帧分成 4 区的实测；两层并行和 Slots Per Work Item；三种 Cook 方式；real\_start / real\_end 和 240 帧表（240 / 48 / 1 / 1）；逐帧模式 240 帧总共算 28920 帧的实测，所以模拟用 All Frames in One Batch、跨节点串行用 Feedback；恢复只看路径不校验内容，Resume Partially Cached Batches 伪代码和 6 帧实测表，"没有 sim cache 时只省写文件不省解算"；7 条使用原则原文。要改：分类从 Task 改成调度；加一段"实例：拍屏流程"，只放链接；Dynalink 的规格文档里链接这页（schedule 与 graph 解耦、子步调度）。留在本库还是迁去 Dynalink 见问题 1。
+- [Task Graph 调度模型](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/024%20Task%20Graph%20%E8%B0%83%E5%BA%A6%E6%A8%A1%E5%9E%8B.md)：和你一起在 Houdini 里实测的整理，已经是函数式伪代码管线的写法，还带 pdg\_scheduler.html 交互调度图（看不到，导出后直接嵌进去）。要保留：开头你的话"Schedule 和 Graph 解耦"和"换调度器或改 slot 数，图都不用变"；实测"只有开 All Frames in One Batch 或 Cook Frames as Single Work Item 时才是一个 work item 描述 240 帧"；MapReduce 类比和三点不同（任意 DAG、边运行边生长、结果保留可跳过）；generate / partition / ready / schedule / cook 骨架；2 wedge × 4 帧演示（slot 1 / 2 / 4 分别 32 / 17 / 10 步，页里说明是演示值）；Generate When 四种；"依赖只来自图结构，PDG 不解析 DOP，不根据读写路径推断依赖"；Partition 不计算只等待合并，"所以它表达不了模拟的帧间依赖"，8 item 按帧分成 4 区的实测；两层并行和 Slots Per Work Item；三种 Cook 方式；real\_start / real\_end 和 240 帧表（240 / 48 / 1 / 1）；逐帧模式 240 帧总共算 28920 帧的实测，所以模拟用 All Frames in One Batch、跨节点串行用 Feedback；恢复只看路径不校验内容，Resume Partially Cached Batches 伪代码和 6 帧实测表，"没有 sim cache 时只省写文件不省解算"；7 条使用原则原文。要改：分类从 Task 改成调度；加一段"实例：拍屏流程"，只放链接；Clay Render 的规格文档里链接这页（schedule 与 graph 解耦、子步调度）。留在本库还是迁去 Clay Render 见问题 1。
 
 ## 单独重写（0）
 
@@ -66,12 +66,12 @@ out      = write(color_manage(composite(aovs)))   # 输出与合成：分层合�
 ## 原样保留（2）
 
 - [拍屏流程](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/005%20%E6%8B%8D%E5%B1%8F%E6%B5%81%E7%A8%8B.md)：你的标准拍屏设置，另一个会话每次拍屏都先读这页照搭。正文一个字不改、不合并、不拆：节点链（caches\_done → viz\_flipbook → viz\_expand → viz\_watermark → viz\_wait → viz\_mp4，加 makedir 和 localscheduler），ROP Flipbook 全部参数（loppath /stage/VIZ\_STAGE、相机 /rig/cam\_pivot/follow\_cam、singletask on、res 960 540、ocioview "sRGB - Display" / "Un-tone-mapped"、headlight 0.4、pointsize 3、AA 4x、fp16 等），oiiotool 两条参数原样（`--text:x=16:y=30:size=20:color=1,1,1 ...` 和 `--ch R,G,B`），ffmpeg 全部参数（libopenh264、yuv420p、-b:v 12M、bt709、iec61966\_2\_1、hffmpeg），调度和 headless 步骤，复用时要改的四项。迁成 Markdown 时逐字迁。页面以外只有两件可以做：分类从"灯光"改成"拍屏 / 流程"（只改属性），Task Graph 讲解页和 Gas 库的"FLIP 粒子预览着色"页链接过来。第 7 条里"（ 1920×1080）"意思含糊，见问题 4，我不建议替你改。
-- [LOP 约束节点的实现：VEX 与 CHOP](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/009%20LOP%20%E7%BA%A6%E6%9D%9F%E8%8A%82%E7%82%B9%E7%9A%84%E5%AE%9E%E7%8E%B0%EF%BC%9AVEX%20%E4%B8%8E%20CHOP.md)：Houdini 22.0.368 实测结论，完整。要保留：Parent、Look At、Align、Pin 在 LOP 层用 VEX，Blend、Follow Path、Points、Surface 内部仍是 CHOP；菜单 8 个约束只对应 6 个节点类型（Align 只留旋转、Pin 只留位置，都创建 parentconstraint）；usd\_worldtransform → 算新矩阵 → usd\_addtransform 这条链和 lookat()、maketransform()；内部 sopnet 只服务点实例目标，普通 prim 下不 cook；Blend 用 10 个 geometry CHOP；Follow Path 的 get\_pos wrangle 只把 position 夹到合法范围，真正沿曲线求位置的是 constraintpath CHOP；汇总表。页首加一句"这里的约束是变换约束，不是 Constraints Dynamics 的动力学约束"。可以当 Dynalink 节点实现的参考链接过去。
+- [LOP 约束节点的实现：VEX 与 CHOP](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/009%20LOP%20%E7%BA%A6%E6%9D%9F%E8%8A%82%E7%82%B9%E7%9A%84%E5%AE%9E%E7%8E%B0%EF%BC%9AVEX%20%E4%B8%8E%20CHOP.md)：Houdini 22.0.368 实测结论，完整。要保留：Parent、Look At、Align、Pin 在 LOP 层用 VEX，Blend、Follow Path、Points、Surface 内部仍是 CHOP；菜单 8 个约束只对应 6 个节点类型（Align 只留旋转、Pin 只留位置，都创建 parentconstraint）；usd\_worldtransform → 算新矩阵 → usd\_addtransform 这条链和 lookat()、maketransform()；内部 sopnet 只服务点实例目标，普通 prim 下不 cook；Blend 用 10 个 geometry CHOP；Follow Path 的 get\_pos wrangle 只把 position 夹到合法范围，真正沿曲线求位置的是 constraintpath CHOP；汇总表。页首加一句"这里的约束是变换约束，不是 Constraints Dynamics 的动力学约束"。可以当 Clay Render 节点实现的参考链接过去。
 
 ## 迁到库外（2）
 
 - [CPU 渲染器为什么还活着：材质负载不均](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/007%20CPU%20%E6%B8%B2%E6%9F%93%E5%99%A8%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E6%B4%BB%E7%9D%80%EF%BC%9A%E6%9D%90%E8%B4%A8%E8%B4%9F%E8%BD%BD%E4%B8%8D%E5%9D%87.md)：讲的是 GPU 的 warp 分歧、寄存器压力和 SER，渲染器只是语境，分类标 OpenUSD 也不对。放 Computing Language，和那边的"warp 负载不均 空转 lane""CPU编译优势"合成一篇"CPU 和 GPU 各自便宜在哪"（建议它当主页，那两篇由那边的分拣决定）。要保留：bounce 伪代码（intersect 有 RT core 相对规整，shade 才是真正耗时），GPU 两种代价（分歧串行、按最重材质分配寄存器拖低 occupancy），wavefront 先求交再按材质排序着色，"能做，但划不来，方向反了"那段 PCIe 来回传几百 MB 的论证和"排序本不是瓶颈，真正开销是光线状态写回显存再读出"，SER 和共享内存机器，"不是关键的"三条（乱序和分支预测、核心数、着色器编译），CPU 真正便宜的三点和现实原因，结论"材质杂、场景大、要求一致时 CPU 合适，趋势是混合"。要改：数字见"要核实的说法"。本库材质那一格留一个链接，因为它和 ocean材质编译里你的评论"复杂材质的编译和计算还得靠 CPU"是同一条线。合并后适合做成带 warp 分歧示意图的讲解页。
-- [节点图设计](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/006%20%E8%8A%82%E7%82%B9%E5%9B%BE%E8%AE%BE%E8%AE%A1.md)：Dynalink UI 节点编辑器的设计稿，放 Dynalink UI 项目资料。唯一的文字原样带走："几何体到 SUBSTEP 的连线由灰白色渐变到紫色；SUBSTEP 到几何体数据导出的连线由紫色渐变到灰白色。"图片"几何与动力学UI2x.png"我们看不到，导出一起放过去。
+- [节点图设计](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/scene-graph/view/006%20%E8%8A%82%E7%82%B9%E5%9B%BE%E8%AE%BE%E8%AE%A1.md)：Clay Render UI 节点编辑器的设计稿，放 Clay Render UI 项目资料。唯一的文字原样带走："几何体到 SUBSTEP 的连线由灰白色渐变到紫色；SUBSTEP 到几何体数据导出的连线由紫色渐变到灰白色。"图片"几何与动力学UI2x.png"我们看不到，导出一起放过去。
 
 ## 丢掉（1）
 
@@ -89,7 +89,7 @@ Geometry Context：Whitewater 用 VDB Analysis 求 density 或 SDF 的梯度当�
 
 Constraints Dynamics：只有名字重叠。LOP 约束节点讲的是变换约束（Parent、Look At），和 Bullet / Vellum 的动力学约束无关，不迁、不合并，页首注一句即可。
 
-另外三处库外重叠：Computing Language 迁来"贴图绘制与后期合成"（进合并组 7），本库迁出 CPU 渲染器页，"异构运算"那句留在那边；Numerical Analysis 放随机抽样积分和概率密度的一般理论，本库只留渲染用法；Dynalink 接收节点图设计，Task Graph 和 LOP 约束节点被 Dynalink 规格文档链接。
+另外三处库外重叠：Computing Language 迁来"贴图绘制与后期合成"（进合并组 7），本库迁出 CPU 渲染器页，"异构运算"那句留在那边；Numerical Analysis 放随机抽样积分和概率密度的一般理论，本库只留渲染用法；Clay Render 接收节点图设计，Task Graph 和 LOP 约束节点被 Clay Render 规格文档链接。
 
 ## 只有图或附件看不到的页
 
@@ -106,7 +106,7 @@ HTML 附件三个：OpenPBR-DFG-节点参数解释图.html（DFG 锚点页）、
 
 ## 要你定的问题
 
-1. Task Graph 调度模型留在本库当"调度"一层，还是迁去 Dynalink 设计资料？按你那句"归根到底还是在做场景的描述，不涉及到计算"，调度确实不是描述。但它是 Houdini 实测、拍屏流程就是它的实例，迁走会把配方和规则拆到两处。我建议留在本库，Dynalink 规格里链接它。
+1. Task Graph 调度模型留在本库当"调度"一层，还是迁去 Clay Render 设计资料？按你那句"归根到底还是在做场景的描述，不涉及到计算"，调度确实不是描述。但它是 Houdini 实测、拍屏流程就是它的实例，迁走会把配方和规则拆到两处。我建议留在本库，Clay Render 规格里链接它。
 2. 材质这 7 篇合成两篇（积分与概率 / 参数结构）还是一篇？我建议两篇互相链接：一篇讲一个纯态在算什么（漏斗、D、PDF），一篇讲参数怎么组织（界面、介质、覆盖率），合成一篇会太长，你那几句原话会被参数表淹没。
 3. Gas Dynamics 那 4 篇渲染页是否接收、按上面的位置放？我建议接收，ocean材质编译单独成一篇短页，其余三篇并进合并组 4 和 6。
 4. 拍屏流程第 7 条"分辨率（ 1920×1080）"：是想把默认 res 从 960 540 改成 1920×1080，还是只提醒复用时可以改？这页是拍屏会话的固定依据，我不建议替你改，你说一句我只记下你的意思，正文由你自己改或明确让我改。顺带确认：页尾要不要加一行链接到 Task Graph 讲解页，还是正文和页尾都不动（我倾向都不动，只从别的页链接过来）。

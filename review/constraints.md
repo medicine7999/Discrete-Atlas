@@ -24,7 +24,7 @@ Geometry Context 那次你说过，整理是为了看清结构，不是去重。
 1. 合并收益最大的是两组。Bullet 约束种类散在 5 篇里（约束总览、bullet constraint properties、Degrees of Freedom、Slider 与 Motor、Houdini RBD 研究笔记），约束总览已经修正过其余几篇的错，并进去就行。约束的矩阵形式散在 3 篇里（将约束条件写成矩阵形式、物理引擎底层约束解析、CFM 与 ERP），合起来正好讲清"速度层和位置层是同一个结构"。
 2. 有 6 篇的公式已经坏了，不能直接搬：Vellum属性、Vellum碰撞约束、预测（Predict Positions）、POP 节点目录（大面积）、POP Drag 的线性阻力那行、POP Solver 流程的 integrate\_torques 那行。另外 8 篇还在用 LaTeX，迁移时统一改成纯文本。
 3. 页面之间有 5 处矛盾要在合并时定下来：Glue 走不走约束方程（Bullet Solver 流程图说是硬约束，Bullet Glue 和约束总览说不走，后者对）；6DOF 万向节死锁影响哪些约束（以约束总览的修正版为准）；Slider 锁不锁绕轴旋转、带不带 Motor（要查文档）；Cone Twist 会不会断（约束总览写"不会"，你评论"其实可以断裂的"，见"待你拍板"）；POP Drag 能不能直接用在 Bullet 上（两页说法相反）。
-4. 6 篇不属于约束动力学，建议迁移时直接放到别处：bullet GPU化、PhysX 5 GPU、刚体破碎管线选型（放 Bullet 4 调研）；Voronoi 2.0（Dynalink / Topolink 开发笔记）；计算碰撞速度（Flip & Pyro）；地震破坏（工程档案，先把约束那一节拆出来）。
+4. 6 篇不属于约束动力学，建议迁移时直接放到别处：bullet GPU化、PhysX 5 GPU、刚体破碎管线选型（放 Bullet 4 调研）；Voronoi 2.0（Clay Render / Topolink 开发笔记）；计算碰撞速度（Flip & Pyro）；地震破坏（工程档案，先把约束那一节拆出来）。
 5. 没有一篇可以直接丢。最薄的几篇（Degrees of Freedom、Vellum碰撞约束、DOP Import Records）也各有一两句要并走，所以都放在合并里。
 
 ## 合并（14 组）
@@ -68,7 +68,7 @@ Geometry Context 那次你说过，整理是为了看清结构，不是去重。
 - [bullet GPU化](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/constraints-dynamics/view/010%20bullet%20GPU%E5%8C%96.md)：观点页，质量好，但讲的是怎么把 Bullet 搬上 GPU，放 Bullet 4 调研。写回时机那段和即时回写页重复，改成链接；Gauss-Seidel、Jacobi 换成你的叫法。
 - [PhysX 5 GPU 开源架构与 Warp 负载均衡机制](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/constraints-dynamics/view/007%20PhysX%205%20GPU%20%E5%BC%80%E6%BA%90%E6%9E%B6%E6%9E%84%E4%B8%8E%20Warp%20%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1%E6%9C%BA%E5%88%B6.md)：引擎实现调研，放 Bullet 4 调研。页里自己标了的待核实数字（开源时间、许可、64 顶点上限、4 锚点）保持标注。
 - [刚体破碎管线选型：PhysX GPU vs. Bullet CPU](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/constraints-dynamics/view/006%20%E5%88%9A%E4%BD%93%E7%A0%B4%E7%A2%8E%E7%AE%A1%E7%BA%BF%E9%80%89%E5%9E%8B%EF%BC%9APhysX%20GPU%20vs.%20Bullet%20CPU.md)：同上，放 Bullet 4 调研。表里所有规模数字都是未验证的假设，最后那句"在目标硬件上做端到端基准"是真正的结论。
-- [Voronoi 2.0](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/constraints-dynamics/view/018%20Voronoi%202.0.md)：你自研 Voronoi 切割的开发记录（单独的内存容器算完再写进 GA\_Detail，切割边上的点和被切几何的顶点合并），属于 Dynalink / Topolink 的几何开发笔记。嵌的交互 HTML 一起带走。
+- [Voronoi 2.0](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/constraints-dynamics/view/018%20Voronoi%202.0.md)：你自研 Voronoi 切割的开发记录（单独的内存容器算完再写进 GA\_Detail，切割边上的点和被切几何的顶点合并），属于 Clay Render / Topolink 的几何开发笔记。嵌的交互 HTML 一起带走。
 - [计算碰撞速度](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/constraints-dynamics/view/030%20%E8%AE%A1%E7%AE%97%E7%A2%B0%E6%92%9E%E9%80%9F%E5%BA%A6.md)：用 Trail 算点速度，再 VDB from Polygons 溅射到 Volume，是给 Pyro / FLIP 准备碰撞速度场，放 Flip & Pyro。
 - [地震破坏](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/constraints-dynamics/view/020%20%E5%9C%B0%E9%9C%87%E7%A0%B4%E5%9D%8F.md)：AI 解析一个别人 hip 工程（Village House Destruction）的报告，整篇放工程档案。迁走之前把第 5 节拆出来：Glue、Hard、Cone Twist 三类约束各有自己的强度和 breakAngle / breakTorque，在 SOP Solver 里删 prim 断开，这条进 Threshold（见上）。
 

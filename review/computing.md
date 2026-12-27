@@ -43,13 +43,13 @@
 2. CPU 和 GPU 的所有差别都是同一个取舍：晶体管花在"猜"（乱序、分支预测、大缓存）还是花在"算"（更多 lane，靠海量线程轮换藏延迟）。Cell 是把"猜"全砍掉、把搬运交给程序员的极端；架构图页的面积估算说"干大部分日常计算的整数 ALU 反而是核心里最小的一块，控制逻辑却占了将近三分之一"；到晶体管这一层，同一个取舍变成 CPU 关键路径用低阈值电压冲频率、GPU 大面积用高阈值电压压漏电，能耗页的 V-f 曲线就是它的结果。所以 Cell、乱序执行、架构图、FinFET、能耗是一根线，不是五个话题。
 3. VEX 和 OpenCL 之争不是语言之争，是数据结构之争。opencl和vex 页的结论："真正拦住它的不是编译速度，而是数据结构"。拓扑编辑结果数量不定，留给 VEX；规整的数值迭代上 OpenCL；两者之间用 CSR（偏移数组 + 索引数组）和 Prefix Sum（先算数量、再分配、再填充）接起来。COP 实测给了数字：GPU 上轻量节点都在 1 ms 以下，CPU 上坡度遮罩反而慢 35 倍。节点 vs VEX 页是同一类判断在节点图这一层的版本：边界划在哪里，看的是局部性，不是数量。
 
-方法论是另一条线，和硬件没有一个交点：你自己的原则（压缩与塌缩、直觉、Transformer与还原论、心理模型、结构与解构），哲学立场（视角主义、黑格尔、范畴论），物理脉络（理论物理、连续介质、邓煜、量子观测合成一篇），加上语义元和 Lean 4。我的判断是把这个库拆成「硬件与底层」（HDK与VEX + 硬件，约 20 篇讲解页）和「方法论」（约 12 篇）两个库，理由是两条线的读者场景完全不同：前者是你做 Dynalink / Topolink 时要查的，后者是你整理所有笔记时用的原则，放在一个叫 Computing Language 的库里，方法论那几篇几乎找不到。见"要你定的问题"第 1 题。
+方法论是另一条线，和硬件没有一个交点：你自己的原则（压缩与塌缩、直觉、Transformer与还原论、心理模型、结构与解构），哲学立场（视角主义、黑格尔、范畴论），物理脉络（理论物理、连续介质、邓煜、量子观测合成一篇），加上语义元和 Lean 4。我的判断是把这个库拆成「硬件与底层」（HDK与VEX + 硬件，约 20 篇讲解页）和「方法论」（约 12 篇）两个库，理由是两条线的读者场景完全不同：前者是你做 Clay Render / Topolink 时要查的，后者是你整理所有笔记时用的原则，放在一个叫 Computing Language 的库里，方法论那几篇几乎找不到。见"要你定的问题"第 1 题。
 
 ## 先看这几条
 
 1. 最要紧的一处矛盾：编译栈第 8 节写"FLIP 压力投影、Vellum、FEM 依赖 MKL + TBB，MKL 共轭梯度求解器显式调用 AVX-512"，而 Houdini 数学库架构页是在 22.0.368 上解析 DLL 导入表实测的，结论是"FLIP/Pyro/Vellum/VDB/VEX 用的是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上"。以实测为准改编译栈，见合并组 1 和"要你定的问题"第 3 题。
 2. 合并收益最大的三组：内存（4 篇并一篇，两页的 2DPC 段几乎逐字重复）、GPU 结构（架构图页已经带交互图，SM、寄存器、寄存器编程都是它的子集）、物理脉络（5 篇并成一张"从粒子到场到有效理论"的讲解页，连续介质那篇的第四节拆去 Geometry Context）。
-3. 12 篇要离开这个库：两篇剧本是你自己的推理剧本，整篇原样搬去单独的创作库；Dynalink 相关 4 篇（Bazel、SwapChainPanel、C++26、Qt 反射）去 Dynalink 工程笔记；离散微分几何和 Albert Chern 去 Geometry Context；贴图绘制与后期合成去 Scene Graph；Gemini 高频词去 Gemini 复盘项目；Memory 移出本站；Zettelkasten 去 Memories 仓库。
+3. 12 篇要离开这个库：两篇剧本是你自己的推理剧本，整篇原样搬去单独的创作库；Clay Render 相关 4 篇（Bazel、SwapChainPanel、C++26、Qt 反射）去 Clay Render 工程笔记；离散微分几何和 Albert Chern 去 Geometry Context；贴图绘制与后期合成去 Scene Graph；Gemini 高频词去 Gemini 复盘项目；Memory 移出本站；Zettelkasten 去 Memories 仓库。
 4. 坏公式和格式：寄存器页"$2^{32}$ 字节"正文和评论都坏了；FinFET、矩阵乘加器、FFT 算子、Prefix Sum、Albert Chern、邓煜、Lean 4 用了 LaTeX；理论物理、连续介质、能耗、Prefill 有反斜杠转义残留；范畴论的加粗标签错配；直觉和 Streaming Multiprocessor 的标题里有 ；5 篇代码块语言误标成 javascript。清单见"要核实的说法"。
 5. 只建议丢 1 篇：注册机keygen，和硬件、和你的任何项目都无关，也没有你自己的话。
 
@@ -75,7 +75,7 @@
 ## 单独重写（4）
 
 - [范畴论](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/043%20%E8%8C%83%E7%95%B4%E8%AE%BA.md)：修加粗标签错配（"&#60;b>集合论（Set Theory）为底层逻辑…范畴论则以对象与态射"）；把连续介质假设第二节"理性力学属于布尔巴基结构主义而不属于范畴论"那段挪进来，两页本来就在互相引用同一个对比。结论"范式修正与超越，不等于彻底颠覆"保留；"最终导致格罗滕迪克退出布尔巴基小组"是流传说法，因果没核实，改成"一般认为"；"必然产物"收一收。
-- [语义元](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/046%20%E8%AF%AD%E4%B9%89%E5%85%83.md)：保留你的动机原话"我尝试用语义元来拆解编程中的术语"，那张 20 行表和三层划分（物理 / 内存层、语言与算法逻辑层、架构与设计层）。要补的是链接：数据栈第 9 节的状态操作表就是同一组词（Allocate / Declare / Reference / Assign），Scene Graph 的"nuke的原子操作"是同一种拆法，Dynalink 的节点原子操作设计可以拿它当清单。编程范式已经并进编译栈，这里链接过去。
+- [语义元](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/046%20%E8%AF%AD%E4%B9%89%E5%85%83.md)：保留你的动机原话"我尝试用语义元来拆解编程中的术语"，那张 20 行表和三层划分（物理 / 内存层、语言与算法逻辑层、架构与设计层）。要补的是链接：数据栈第 9 节的状态操作表就是同一组词（Allocate / Declare / Reference / Assign），Scene Graph 的"nuke的原子操作"是同一种拆法，Clay Render 的节点原子操作设计可以拿它当清单。编程范式已经并进编译栈，这里链接过去。
 - [视角主义](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/045%20%E8%A7%86%E8%A7%92%E4%B8%BB%E4%B9%89.md)：四段保留，补一句你自己怎么用"多视角"：几何笔记按数据结构视角和操作视角两条看，约束动力学从粒子视角起步（这两条来自你在项目里说过的话，不是这页的内容）。"更全面的认识不是摒弃视角，而是汇集和切换尽可能多的不同视角"正好是这两种做法的依据。
 - [Lean 4：形式化证明与极限唯一性](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/012%20Lean%204%EF%BC%9A%E5%BD%A2%E5%BC%8F%E5%8C%96%E8%AF%81%E6%98%8E%E4%B8%8E%E6%9E%81%E9%99%90%E5%94%AF%E4%B8%80%E6%80%A7.md)：LaTeX 改纯文本（ε、|a − b|、10^-10000）；"获得了 100% 的数学确定性""绝对成立"改成"在 Lean 内核与所用公理可信的前提下成立"；代码块语言改成 Lean；calc 第一步 ring\_nf 和 add\_halves 的参数写法在当前 Mathlib 下可能编不过，要实测。结语原句保留："数值计算是用有限的算力去无限逼近真理，而形式化证明是直接在逻辑规则的层面锁定真理"。放在方法论里，和 Numerical Analysis 送过来的「AI 的本质」放在一起，那篇讲"预测器加验证器"，Lean 就是验证器的现成例子（这是我的判断）。
 
@@ -91,10 +91,10 @@
 
 ## 迁到库外（12）
 
-- [Bazel 构建 cmake](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/001%20Bazel%20%E6%9E%84%E5%BB%BA%20cmake.md)：Dynalink 工程笔记，构建系统选型。结论"对 AI 体验影响更大的是构建/测试报错的精简程度、单测粒度、文档与 AGENTS.md 的准确性"保留；"clice 已经从 CMake 迁移到了 Bazel""xclang 工具链"是具体项目现状，标"未核实"。
-- [SwapChainPanel](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/004%20SwapChainPanel.md)：Dynalink UI 选型（视口嵌入）。选型结论原样保留："WinUI 3 并不缺底层权限，真正的短板是专业工具需要的控件生态，比如停靠布局、节点编辑器、复杂树表，这些要自己造或靠第三方，而 Qt 基本是现成的"。
-- [C++26 标准更新：版本演进、兼容性与工具链支持](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/002%20C%2B%2B26%20%E6%A0%87%E5%87%86%E6%9B%B4%E6%96%B0%EF%BC%9A%E7%89%88%E6%9C%AC%E6%BC%94%E8%BF%9B%E3%80%81%E5%85%BC%E5%AE%B9%E6%80%A7%E4%B8%8E%E5%B7%A5%E5%85%B7%E9%93%BE%E6%94%AF%E6%8C%81.md)：和下一篇合成一篇"C++26 与 Qt"，放 Dynalink 技术栈笔记。"Qt 最低 C++17"两页都有，只留一份；"Qt 7 前后才提到 C++20"是预测，没出处。C++17 删掉 register 用法那句和寄存器编程互相链接。
-- [Qt 与 C++26 反射的实际价值](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/003%20Qt%20%E4%B8%8E%20C%2B%2B26%20%E5%8F%8D%E5%B0%84%E7%9A%84%E5%AE%9E%E9%99%85%E4%BB%B7%E5%80%BC.md)：同上合并。最有用的是"节点参数结构体的序列化、属性面板、Dynalink 的参数绑定，反射可以省很多重复代码"，连同页上那句"这是我的推断，不是 Qt 官方说的"一起保留；"Qt 开发者在会议上的结论""QRangeModel 反射试验"没出处，要核实；标签 #fooqux 意义不明，问一下或删。
+- [Bazel 构建 cmake](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/001%20Bazel%20%E6%9E%84%E5%BB%BA%20cmake.md)：Clay Render 工程笔记，构建系统选型。结论"对 AI 体验影响更大的是构建/测试报错的精简程度、单测粒度、文档与 AGENTS.md 的准确性"保留；"clice 已经从 CMake 迁移到了 Bazel""xclang 工具链"是具体项目现状，标"未核实"。
+- [SwapChainPanel](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/004%20SwapChainPanel.md)：Clay Render UI 选型（视口嵌入）。选型结论原样保留："WinUI 3 并不缺底层权限，真正的短板是专业工具需要的控件生态，比如停靠布局、节点编辑器、复杂树表，这些要自己造或靠第三方，而 Qt 基本是现成的"。
+- [C++26 标准更新：版本演进、兼容性与工具链支持](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/002%20C%2B%2B26%20%E6%A0%87%E5%87%86%E6%9B%B4%E6%96%B0%EF%BC%9A%E7%89%88%E6%9C%AC%E6%BC%94%E8%BF%9B%E3%80%81%E5%85%BC%E5%AE%B9%E6%80%A7%E4%B8%8E%E5%B7%A5%E5%85%B7%E9%93%BE%E6%94%AF%E6%8C%81.md)：和下一篇合成一篇"C++26 与 Qt"，放 Clay Render 技术栈笔记。"Qt 最低 C++17"两页都有，只留一份；"Qt 7 前后才提到 C++20"是预测，没出处。C++17 删掉 register 用法那句和寄存器编程互相链接。
+- [Qt 与 C++26 反射的实际价值](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/003%20Qt%20%E4%B8%8E%20C%2B%2B26%20%E5%8F%8D%E5%B0%84%E7%9A%84%E5%AE%9E%E9%99%85%E4%BB%B7%E5%80%BC.md)：同上合并。最有用的是"节点参数结构体的序列化、属性面板、Clay Render 的参数绑定，反射可以省很多重复代码"，连同页上那句"这是我的推断，不是 Qt 官方说的"一起保留；"Qt 开发者在会议上的结论""QRangeModel 反射试验"没出处，要核实；标签 #fooqux 意义不明，问一下或删。
 - [Gemini 提问高频词统计](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/011%20Gemini%20%E6%8F%90%E9%97%AE%E9%AB%98%E9%A2%91%E8%AF%8D%E7%BB%9F%E8%AE%A1.md)：Gemini 对话复盘项目的工作文件，和它链接的两个页面（复盘总览、提炼审核台）放一起。xlsx 附件我没看到内容。
 - [Memory](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/016%20Memory.md)：移出本站，和慢波睡眠的话题挨着，例子是背日语单词，也可以从 JLPT 那边链过来。Zettelkasten 的"信息的双重编码"那段并进来。要改：错字（"一起发 an 电""细胞核接接到指令""过度饱合"）；"隔几个月甚至几年都不会忘""抵御 LTD 的能力成倍增加"夸张，收一收；ASCII 流程图的代码块语言标成了 javascript。两条启示（主动提取比被动看强，"背完词睡个好觉，比熬夜多背两遍管用得多"）保留。
 - [Zettelkasten](https://github.com/medicine7999/Dynalink-Memories/blob/main/notion-raw/computing-language/view/017%20Zettelkasten.md)：笔记方法，放 Memories 仓库的说明 / 方法目录，因为它正好是你迁移笔记时用的组织方式。你的 Rethinking 四句原样保留（"学习初期不必纠结细节，快速搭建框架是首要目的""前置知识掌握得越多，对新知识的理解就越容易""注重信息的密度、质量以及阅读体验""需要精神或物质上的激励作为动力"）；六要素压成一行；双重编码那段挪去 Memory。和压缩与塌缩互相链接。
@@ -140,7 +140,7 @@ AI 夸张或无出处：FFT 算子"90% 以上的时间等显存、算力利用�
 ## 要你定的问题
 
 1. 拆不拆库。我建议拆成「硬件与底层」（HDK与VEX + 硬件，合并后约 20 篇，按骨架那张表排）和「方法论」（压缩与塌缩、直觉、Transformer与还原论、心理模型、结构与解构、黑格尔、视角主义、范畴论、语义元、Lean 4、物理理论层级，加上 Numerical Analysis 送来的 AI 的本质，约 12 篇）。两条线没有一个交点，方法论那几篇是你整理所有库时用的原则，不该埋在一个叫 Computing Language 的库里。物理理论层级严格说不是方法论，但它是你看"连续和离散"的背景，暂放方法论比塞进 Numerical Analysis 好。
-2. 编译栈第 8 节的 MKL 说法，我想按数学库架构页的实测直接改。要不要我再用 headless hython 查一次 FLIP 压力投影实际调用的是哪个库（看 GAS / SIM 相关 DLL 的导入表），把这条从"以实测为准"变成"已核对"？我倾向查，花不了多少时间，而且这条结论会被 Dynalink 的 GPU Gas 调研引用。
+2. 编译栈第 8 节的 MKL 说法，我想按数学库架构页的实测直接改。要不要我再用 headless hython 查一次 FLIP 压力投影实际调用的是哪个库（看 GAS / SIM 相关 DLL 的导入表），把这条从"以实测为准"变成"已核对"？我倾向查，花不了多少时间，而且这条结论会被 Clay Render 的 GPU Gas 调研引用。
 3. 离散微分几何和 Albert Chern 去 Geometry Context，还是留在方法论当"人物"页？我建议去 Geometry Context：两页的实质内容是余切拉普拉斯、离散外微积分、Winding Number，正好是你说的操作视角那一侧；"为什么关注 Albert Chern"那句话保留在合并页开头就够了。邓煜和黑格尔留在方法论，因为它们讲的是"物理靠假设、数学要证明"和你的科学态度，不是算法。
 4. Memory 和 Zettelkasten 的去向：我建议 Memory 移出本站，Zettelkasten 去 Memories 仓库的方法说明。如果你更想要一个"学习与笔记方法"的小集合，把这两篇和压缩与塌缩放一起也说得通，但压缩与塌缩的分量远大于另外两篇，我还是倾向让它留在方法论当主文。
 5. 两篇剧本放哪。我建议新建一个只放你自己作品的创作库（或 Memories 仓库里单开一个不对外的目录），两篇原样搬，以后的剧本也放那里。它们不该出现在任何技术库的分拣里，这次也没有动它们的一个字。

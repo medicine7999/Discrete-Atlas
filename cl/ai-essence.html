@@ -277,7 +277,7 @@ staticLayer(); draw();
 </script>
 </figure>
 <h2 id="驱动-houdini-blender-建模的五步闭环">驱动 Houdini / Blender 建模的五步闭环</h2>
-<p>让大模型控制 Blender 或 Houdini 生成顶点和面（primitive）时，分工很清楚：大模型只负责脚本层面的序列预测，宿主引擎负责确定性的几何计算和拓扑构建。Dynalink 里让 AI 驱动节点的就是这个闭环（分拣时的判断，原页没写 Dynalink）。</p>
+<p>让大模型控制 Blender 或 Houdini 生成顶点和面（primitive）时，分工很清楚：大模型只负责脚本层面的序列预测，宿主引擎负责确定性的几何计算和拓扑构建。Clay Render 里让 AI 驱动节点的就是这个闭环（分拣时的判断，原页没写 Clay Render）。</p>
 <ol type="1">
 <li>意图编码与语义对齐：把自然语言需求切成 token、提取高维特征，在向量空间里和几何操作概念（基元创建、布尔、倒角、阵列、节点连接、属性读写）对上。</li>
 <li>自回归预测控制脚本：模型通常不逐点预测海量浮点坐标，而是预测程序化控制代码（Blender 的 <code>bpy</code> / <code>bmesh</code>，Houdini 的 <code>hou</code> 脚本和 VEX）。这一步是纯粹的序列概率预测。</li>

@@ -950,7 +950,7 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 <h2 id="三个判断">三个判断</h2>
 <p>第一，Pyro 和 FLIP 的所有分歧都来自”有没有粒子和自由液面”。Extrapolate、P2G / G2P、Variational 投影、surface weights、表面张力都是因为有液面才存在，Pyro 一概不需要。表里 FLIP 那列比 Pyro 多出来的格子就是这句话。</p>
 <p>第二，加力这一格的所有节点都是 u ← u + Δt·f，完全不管散度，统一交给后面的投影清理；而投影只删掉有散度的部分，“动能只会减少”（Gas External Force 页的结论）。所以力场组的每篇都挂在投影前一格，耗散组讲的就是投影和搬运各自吃掉了多少能量。</p>
-<p>第三，场运算这一族其实是 SOP 的 Volume 运算换了个名字。“Volume Source 实际上是打包了 merge field 和 gas calculate / gas linear combination”，“Cooling Rate 实际上是一个 binding 了 temperature 场的 gas dissipate”，“它只是一个数值衰减，完全可以用 linear combination 再加一个 Gaussian blur 解决”；Gas Dissipate 也就是 Wrangle 加 Gas Blur；Blur、Diffuse、Viscosity 都是邻域不平衡算子 ∇²。所以这些节点的理论部分放在 Memories 的”扩散与邻域不平衡算子”“体积的索引坐标与 VEX”，本库只留它们在子步里的位置和参数。这也是 Dynalink 文档里”几何运算在框内框外是同一个节点”的依据。</p>
+<p>第三，场运算这一族其实是 SOP 的 Volume 运算换了个名字。“Volume Source 实际上是打包了 merge field 和 gas calculate / gas linear combination”，“Cooling Rate 实际上是一个 binding 了 temperature 场的 gas dissipate”，“它只是一个数值衰减，完全可以用 linear combination 再加一个 Gaussian blur 解决”；Gas Dissipate 也就是 Wrangle 加 Gas Blur；Blur、Diffuse、Viscosity 都是邻域不平衡算子 ∇²。所以这些节点的理论部分放在 Memories 的”扩散与邻域不平衡算子”“体积的索引坐标与 VEX”，本库只留它们在子步里的位置和参数。这也是 Clay Render 文档里”几何运算在框内框外是同一个节点”的依据。</p>
 <p>Pyro 和 FLIP 共用好几个算子：Gas Advect Field（Pyro 用它平流所有场；FLIP 只平流 surface 以外的附加场，主速度不走这里）；Gas Project Non Divergent（Pyro 是全域流体的标准投影；FLIP 有自由表面，用 Variational，液面是 p = 0 的定值边界）；Gas Enforce Boundary（FLIP 另加 Stick on Collision）；Gas Vortex Confinement（Pyro 用来补被耗散掉的小涡，液体少用）；Gas Viscosity（Pyro 基本不用，是黏性液体的主力）。</p>
 <p>分辨率一变，后面是一串连锁：体素变小，同样的速度一步跨过的格子更多，要提高 单步跨格数 子步，否则快速区出现锯齿拖影；网格越大压力投影要的迭代越多，不够就残留散度、体积膨胀；薄的碰撞体在低精度下会漏烟；Sparse 的 Bounds Padding、活跃阈值是不是按体素计，会影响内存和速度。</p>
 <h2 id="dop-框架画图按照-dop-的节点顺序">DOP 框架：画图按照 DOP 的节点顺序</h2>

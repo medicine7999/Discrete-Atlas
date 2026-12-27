@@ -85,7 +85,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <div class="top"><div class="lbl"><b>12</b>　调度　·　引用 1 篇笔记</div><h1>Task Graph 调度模型</h1></div>
 <article>
 <p>Schedule 和 Graph 解耦。任务图描述了任务的先后顺序，也就是dependency，调度器是接近资源管理层面的概念了，调度器决定在哪里运行、同时跑几个，所以换调度器或改 slot 数，图都不用变。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　Task Graph 调度模型留在本库当”调度”一层，还是迁去 Dynalink 设计资料；这里先按留在本库写，Dynalink 的规格文档链接过来（schedule 与 graph 解耦、子步调度），你要改就说。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　Task Graph 调度模型留在本库当”调度”一层，还是迁去 Clay Render 设计资料；这里先按留在本库写，Clay Render 的规格文档链接过来（schedule 与 graph 解耦、子步调度），你要改就说。</p>
 </blockquote>
 <p>只有开 All Frames in One Batch 或 Cook Frames as Single Work Item 时，才是一个 work item 描述 240 帧。ROP Fetch 默认是 240 个独立的 item，而且 batch 下面还带 240 个子项。</p>
 <p>Task Graph 把一件大工作拆成带依赖的小任务，能并行的就并行，并记住每个任务的结果。</p>
