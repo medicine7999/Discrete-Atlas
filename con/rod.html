@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>带朝向的杆 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>带朝向的杆 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「粒子与约束」中的一页：带朝向的杆。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,24 +70,24 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="dop.html" aria-label="上一篇">←</a><span class="dim mono">11 / 13</span><a href="pop-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#part">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="breaking.html" aria-label="上一篇">←</a><a href="pop-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>11</b>　杆　·　引用 2 篇笔记</div><h1>带朝向的杆</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#part" style="color:inherit;text-decoration:none">粒子与约束</a></div><h1>带朝向的杆</h1></div>
 <article>
-<p>Wire 和 Vellum Hair 对一根线的建模很接近：都是一串带朝向的小段，每个点除了位置还带一个坐标轴，所以弯曲和扭转都能直接表示。两者最大的区别在求解方式：Wire 解力（力 → 速度 → 位置），Vellum 解约束（直接改位置，速度由位移反推）。</p>
+<p>Wire 与 Vellum Hair 对一根线的建模很接近：都是一串带朝向的小段，每个点除了位置还带一个局部坐标系，因此弯曲和扭转都能直接表示。两者的根本区别在求解方式：Wire 解力（力 → 速度 → 位置），Vellum 解约束（直接修改位置，速度由位移反推）。</p>
 <h2 id="wire-一步怎么算">Wire 一步怎么算</h2>
-<p>Wire Solver 可以看成一串带朝向的小刚体：每个点除了位置 P 和速度 v，还维护朝向 orient（四元数）和角速度 angvel，相邻点之间用一根拉伸弹簧加一根旋转弹簧连起来。力学上这叫带朝向杆模型。注意 SideFX 没有公开内部算法，下面是根据它维护的属性和参数推断的。</p>
-<p>离散步骤（概念示意，不是源码）：</p>
+<p>Wire Solver 可视为一串带朝向的小刚体：每个点除了 position 和 velocity，还维护 orient（四元数）和 angvel（角速度），相邻点之间以一根拉伸弹簧加一根旋转弹簧相连，力学上称为带朝向杆模型。SideFX 未公开内部算法，以下根据它维护的属性和参数推断。</p>
+<p>离散步骤（概念示意，非源码）：</p>
 <pre class="txt"><code>stretch_force(p[i], p[i+1], rest_len)   → 线性力（Linear spring constant，抗拉伸）
 bend_torque(q[i], q[i+1], rest_rel_q)   → 力矩（Angular spring constant，抗弯）
 couple(p, q)                            → 段方向与点朝向对齐
 damping(v, angvel)                      → 阻尼力 / 力矩
 (v, angvel) = integrate(力, 力矩, m, I, dt)
 (p, q)      = advance(p, q, v, angvel, dt)</code></pre>
-<p>前四行都在算力或力矩，后两行先把力积分成速度、再把速度推进成位置和朝向。</p>
-<p>关键是 couple：线段方向和点朝向不一致时互相拉回，力矩才能转化成位置移动，线才会弹直。没有 couple 的话，旋转弹簧只会让每个点的坐标轴转来转去，点的位置感觉不到；有了它，朝向和线段方向被绑在一起，转朝向就等于掰线段。</p>
-<p>因为每个点自带坐标轴，扭转可以直接表示；普通质点弹簧链只有位置，弯曲和扭转只能间接表达（比如靠隔一个点连一根弹簧来抗弯）。</p>
-<p>调参的坑：Angular spring constant = 0 可以做松软的绳子，但必须给 Angular damping；两者都为 0 时朝向自由度完全没有约束，wire 会发疯。</p>
+<p>前四行都在计算力或力矩，后两行先把力积分为速度，再把速度推进为位置和朝向。</p>
+<p>关键是 couple：线段方向与点朝向不一致时二者相互拉回，力矩才能转化为位置的移动，线才会弹直。没有 couple 时，旋转弹簧只会让各点的坐标系转动，点的位置不受影响；有了 couple，朝向与线段方向被绑定，转动朝向就等于扳动线段。</p>
+<p>由于每个点自带坐标系，扭转可以直接表示；普通质点弹簧链只有位置，弯曲和扭转只能间接表达（例如隔一个点连一根弹簧来抗弯）。</p>
+<p>Angular spring constant = 0 可以得到松软的绳子，但必须给 Angular damping；两者同时为 0 时朝向自由度完全不受约束，wire 会失控乱甩。</p>
 <figure class="f-rod box"><span class="tag">图 · 带朝向的杆</span>
 <style>
 .f-rod{margin:2.2em 0;padding:34px 20px 18px}
@@ -347,7 +347,7 @@ damping(v, angvel)                      → 阻尼力 / 力矩
 </script>
 </figure>
 <h2 id="wire-解力vellum-解约束">Wire 解力，Vellum 解约束</h2>
-<p>把两者的一步并排写：</p>
+<p>两者的一步并列如下：</p>
 <pre class="txt"><code>Wire:
 力/力矩 = f(p, q, v, angvel)              # 弹簧、阻尼
 (v, angvel) = integrate(力/力矩, dt)
@@ -358,17 +358,14 @@ Vellum（XPBD）:
 repeat N 次:
     (p*, q*) = project(p*, q*, 约束)       # 逐个约束直接改位置（即时回写式约束迭代）
 (v, angvel) = ((p*, q*) − 旧状态) / dt     # 速度由位移反推</code></pre>
-<p>Wire 的刚度由弹簧系数决定，想改位置必须经过力 → 速度 → 位置这条链。Vellum 每次迭代直接把点挪到满足约束的地方，速度是挪完之后算出来的；迭代次数或 substep 不够时约束没解到位，材料看起来就变软。这正是解力和解约束的分界：一个在力那一层施加影响，一个在位置那一层（三种层次的对照见 <a href="layers.html">位置层与速度层</a>，即时回写的写回方式见 <a href="iterate.html">即时回写与冻结旧态</a>）。</p>
-<p>朝向这一层两者没有本质差别。Vellum Hair 维持长度和朝向，包含扭转（扭力会让它屈曲），需要 orient 属性。在位置层的做法里，Wire 的 couple 对应拉伸剪切约束（stretch-shear，限制线段端点与旋转之间的剪切）；Blender 的 XPBD Solver 是这样实现的（待查），Vellum 内部具体怎么写未确认。Vellum String 类型不处理扭转，是不带朝向的绳子。</p>
-<p>点上的朝向 orient 和角速度 angvel 与位置、速度的一一对应关系见 <a href="state.html">粒子视角：线量与角量</a>。</p>
+<p>Wire 的刚度由弹簧系数决定，要改变位置必须经过力 → 速度 → 位置这条链。Vellum 每次迭代直接把点移到满足约束的位置，速度在移动之后算出；迭代次数或 substep 不足时约束解不到位，材料表现得更软。这正是解力与解约束的分界：一个在力这一层施加影响，一个在位置这一层（三种做法的对照见 <a href="layers.html">位置层与速度层</a>）。</p>
+<p>朝向这一层两者没有本质差别。Vellum Hair 维持长度和朝向，包含扭转（扭力会使其屈曲），需要 orient 属性。在位置层的做法中，Wire 的 couple 对应拉伸剪切约束（stretch-shear，限制线段端点与旋转之间的剪切）；Blender 的 XPBD 求解器采用这种实现（未核实），Vellum 的内部写法未确认。Vellum String 类型不处理扭转，是不带朝向的绳子。点上的 orient、角速度与位置、速度的对应关系见 <a href="state.html">粒子视角：线量与角量</a>。</p>
 <h2 id="怎么选">怎么选</h2>
-<p>默认用 Vellum：布料、毛发、软体统一一套约束，碰撞和自碰撞好调，能接 groom 工作流。Wire 适合要速度的弯曲弹性效果、可断裂的梁结构（比如倒塌的脚手架）、大片草这类细长物体。</p>
-<h2 id="文献谱系">文献谱系</h2>
-<p>这个模型不是图形学提出的，出自力学：Cosserat 兄弟 1909《Théorie des corps déformables》。引入图形学：Pai 2002 “STRANDS”（Eurographics）。离散实现里最接近 couple 思路的：Spillmann &amp; Teschner 2007 “CoRdE”（SCA）。把带朝向杆放进 XPBD 的论文：“Position and orientation based Cosserat rods”（给 XPBD 加入四元数旋转）。另一条路线 Bergou 2008 “Discrete Elastic Rods”（SIGGRAPH）用中心线加扭转角，不给每个点独立朝向、不可剪切，通常不算带朝向杆；Bertails 2006 “Super-Helices” 用分段螺旋表示。</p>
-<blockquote class="src"><p>原笔记（2 篇）：Wire vs Vellum Hair：解力 vs 解约束、Wire Solver 原理：带朝向杆</p>
-</blockquote>
+<p>默认用 Vellum：布料、毛发、软体共用一套约束，碰撞和自碰撞易于调节，能接入 groom 工作流。Wire 适合需要速度的弯曲弹性效果、可断裂的梁结构（如倒塌的脚手架），以及大片草这类细长物体。</p>
+<h2 id="文献谱系">模型谱系</h2>
+<p>带朝向杆模型出自连续介质力学（1909 年提出），2002 年引入图形学。离散实现中，2007 年的一种带朝向杆方法最接近 couple 的思路；把带朝向杆放进 XPBD 的方法是在 XPBD 中加入四元数旋转，即基于位置与朝向的带朝向杆。另一条路线是离散弹性杆（2008）：用中心线加扭转角描述，不给每个点独立朝向、不可剪切，通常不归入带朝向杆；还有用分段螺旋表示头发的路线（2006）。</p>
 </article>
-<nav class="pn"><a href="dop.html"><span>← 10</span>DOP 数据树</a><a class="n" href="pop-step.html"><span>12 →</span>POP 一步的流程</a></nav>
+<nav class="pn"><a href="breaking.html"><span>←</span>断裂与阈值</a><a class="n" href="pop-step.html"><span>→</span>POP 一步的流程</a></nav>
 </main>
 </body>
 </html>

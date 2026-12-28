@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VEX 与 VOP 按语义查找 · 几何笔记库</title>
-<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：VEX 与 VOP 按语义查找。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
+<title>VEX 与 VOP 按语义查找 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「方法论」中的一页：VEX 与 VOP 按语义查找。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,12 +70,12 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="deform.html" aria-label="上一篇">←</a><span class="dim mono">32 / 32</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#meth">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../cl/node-vs-vex.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>32</b>　VEX</div><h1>VEX 与 VOP 按语义查找</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#meth" style="color:inherit;text-decoration:none">方法论</a></div><h1>VEX 与 VOP 按语义查找</h1></div>
 <article>
-<p>先问”我要做什么”，再去找函数名：读写属性、空间查询、拓扑邻接、数学映射、分组筛选、数据结构、几何修改，各有一组常用函数。VEX 是表达式语言，VOP 是用节点连线构造程序的图形网络，Houdini 把 VOP 网络编译成 VEX；两者相关但不是一一对应：VOP 节点不一定有同名 VEX 函数，VEX 函数也不一定有对应节点（<a href="https://www.sidefx.com/docs/houdini/vex">VEX 文档</a>、<a href="https://www.sidefx.com/docs/houdini/nodes/vop/index.html">VOP 节点索引</a>）。</p>
-<p>向量和数值运算可以跨几何与着色场景复用；属性读取、几何操作以及哪些函数可用，则受 VEX 执行上下文影响（<a href="https://www.sidefx.com/docs/houdini/vex/functions">VEX 函数索引</a>）。</p>
+<p>查函数先问要做什么，再找名字：读写属性、空间查询、拓扑邻接、数学映射、分组筛选、数据结构、几何修改，各有一组常用函数。VEX 是表达式语言，VOP 是以节点连线构造程序的图形网络，Houdini 把 VOP 网络编译成 VEX；两者相关但不一一对应，VOP 节点不一定有同名 VEX 函数，VEX 函数也不一定有对应节点（<a href="https://www.sidefx.com/docs/houdini/vex">VEX 文档</a>、<a href="https://www.sidefx.com/docs/houdini/nodes/vop/index.html">VOP 节点索引</a>）。</p>
+<p>向量与数值运算可以在几何与着色上下文之间复用；属性读取、几何操作以及函数是否可用，则由 VEX 执行上下文决定（<a href="https://www.sidefx.com/docs/houdini/vex/functions">VEX 函数索引</a>）。完整名称、签名和限制以 Houdini 22 的函数索引为准，本页是语义分类，不是函数清单。</p>
 <h2 id="按问题查-vex">按问题查 VEX</h2>
 <div class="tw"><table>
 <colgroup>
@@ -109,7 +109,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <tr class="even">
 <td>做数学与变换</td>
 <td><code>dot()</code>、<code>cross()</code>、<code>length()</code>、<code>normalize()</code>；矩阵与四元数运算</td>
-<td>适合向量、方向、旋转和坐标变换；相关线性代数见原笔记里的”向量的积：点积、外积、叉积”和”矩阵：由线性映射规则推出的结构与变换编码”两页。</td>
+<td>适合向量、方向、旋转和坐标变换；背后的线性代数见 <a href="../num/products.html">向量的积</a> 与 <a href="../num/matrix.html">矩阵：线性映射的编码</a>。</td>
 </tr>
 <tr class="odd">
 <td>重映射与插值</td>
@@ -119,7 +119,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <tr class="even">
 <td>分组与筛选</td>
 <td><code>inpointgroup()</code>、<code>setpointgroup()</code>、<code>expandpointgroup()</code>；比较、逻辑与 <code>if</code></td>
-<td>mask 是数值选择信号；group 是几何元素集合（见 <a href="group.html">组就是属性</a>）。Connectivity / Cluster SOP 是节点，不是 VEX 函数。</td>
+<td>mask 是数值选择信号；group 是几何元素集合（见 <a href="structures.html#组">组就是属性</a>）。Connectivity / Cluster SOP 是节点，不是 VEX 函数。</td>
 </tr>
 <tr class="odd">
 <td>创建或修改几何</td>
@@ -143,6 +143,13 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 </tbody>
 </table></div>
+<h2 id="按几何意义分四类">按几何意义分：逐分量、真向量、取数据、查场</h2>
+<p>VEX 是 Vector Expression，vector、vector4、matrix3、matrix 都是原生类型，但能接收向量参数不等于在做向量运算。按几何意义，常用函数分为四类：</p>
+<p>逐分量函数：pow、sin、abs、clamp、fit、floor 等，本质是标量函数对向量的重载。<code>pow(v, 2)</code> 是三个互不相关的 x²、y²、z²，几何上是沿每根坐标轴各自做非线性拉伸，结果依赖坐标轴的选取，物体旋转后结果随之改变。</p>
+<p>真向量函数：dot、cross、length、normalize、distance、矩阵乘法、qrotate，混合各分量，输出投影长度、垂直方向、距离、旋转。整个场景旋转后，dot、length、distance 不变，cross 随之同步旋转。</p>
+<p>取数据函数：point()、nearpoints()、xyzdist()、primuv()，按编号或按空间位置读取其他元素。</p>
+<p>查场函数：noise(position)、volumesample()，空间中已有一个场，以位置为参数取值。</p>
+<p>判据是结果是否与坐标系的选取无关：标量结果不变、向量结果随物体一起旋转的，才是在操作向量这一几何对象。函数库中相当大的部分是几何查询、采样、数组与字符串处理，不属于向量运算。</p>
 <h2 id="vop-节点层">VOP 节点层</h2>
 <div class="tw"><table>
 <colgroup>
@@ -185,12 +192,12 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 </tbody>
 </table></div>
-<h2 id="使用时记住">使用时记住</h2>
-<p>先问它处理什么，再找名字：数据读写、空间查询、数学映射、分组筛选、数据结构、几何修改。</p>
 <p>区分四种对象：VEX 函数、VEX 变量（如 <code>@P</code>）、VOP 节点、SOP 节点；它们可以协作，但不能混称。</p>
-<p>核对上下文与版本：VEX 函数是否可用取决于执行上下文；完整名称、签名和限制以 Houdini 22 函数索引为准。本页是语义地图，不是完整函数清单；索引还覆盖数组、属性、几何、数学、字符串、USD 等更多类别。实际用法的片段见 VEX 片段。</p>
+<h2 id="函数库的规模与使用分布">函数库的规模与使用分布</h2>
+<p>Houdini 22 的 VEX 共 1070 个函数，分 45 类（usd 155、Math 99、Attributes 82、Shading 82、Crowds 65 等）。函数库基本没有做过清理：存在重复（ptlined 与 distance_pointsegment）、hscript_* 兼容函数、mantra 时代的旧着色模型（blinnBRDF、illuminance），以及不统一的命名（neighbours / pointprims、ch / chf）。不删除的原因是 VFX 资产寿命很长，删掉一个函数，引用它的旧 HDA 就会报错。</p>
+<p>在 Houdini 22.0.368 内置的 27 个 HDA 库（去重后 5348 段、约 10 万行代码）加 houdini/vex 下 214 个源文件上统计调用频次：前 10 个函数占全部调用的 46.6%，前 50 个占 80.5%，前 100 个占 90.9%，前 200 个占 97%；397 个函数一次都没有出现（usd 类 155 个只用到 38 个，chprim_* 与 Fuzzy Logic 基本未被使用）。前十名是 point、set、chi、chs、ch、chf、prim、setpointattrib、detail、normalize；属性读写共 11817 次，ch 系列参数读取 9549 次（约 22%，这是工具型代码的特征）。set 排第二，主要来自 <code>set(x, y, z)</code> 构造向量；SideFX 内部代码仍大量使用 point()、prim()、detail() 这类旧式读取。统计不含 VOP 网络，所以 curlnoise 的计数为 0：内置资产用的是 Curl Noise VOP。</p>
 </article>
-<nav class="pn"><a href="deform.html"><span>← 31</span>形变与捕获</a><div></div></nav>
+<nav class="pn"><a href="../cl/node-vs-vex.html"><span>←</span>节点 vs VEX：什么时候该收进 wrangle</a></nav>
 </main>
 </body>
 </html>

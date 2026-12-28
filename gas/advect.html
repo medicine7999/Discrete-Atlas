@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>搬运：回溯取值 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>搬运：回溯取值 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「邻居与取值」中的一页：搬运：回溯取值。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,10 +828,11 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="forces.html" aria-label="上一篇">←</a><span class="dim mono">05 / 19</span><a href="p2g.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#nbr">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../geo/connectivity.html" aria-label="上一篇">←</a><a href="../num/interp.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>05</b>　加力与搬运　·　引用 1 篇笔记</div><h1>搬运：回溯取值</h1></div>
-<article><style>
+<div class="top"><div class="lbl"><a href="../index.html#nbr" style="color:inherit;text-decoration:none">邻居与取值</a></div><h1>搬运：回溯取值</h1></div>
+<article>
+<style>
 .vf{margin:2.2em 0;padding:34px 16px 14px}
 .vf svg{width:100%;height:auto;display:block}
 .vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
@@ -852,7 +853,7 @@ GasLab.pipeStrip = function (box, hl) {
 .vf text.m{font-size:14px;fill:var(--ink);text-anchor:middle}
 .vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
 </style>
-<p>每个格子沿特征线”回头看”，上一时刻从哪里来，就取那里的值。不是把东西推出去，而是每个格子回头问”我上一刻是谁”。这一步有两个互相独立的误差：路径走歪了（Trace Method + 单步跨格数 管）和取值被抹平了（Advection Scheme 管）。</p>
+<p>平流对每个格子沿特征线回溯：上一时刻从哪里来，就取那里的值。它不是把量推出去，而是每个格子回溯自己上一时刻的来源。这一步有两个互相独立的误差：路径偏差（由 Trace Method 和单步跨格数控制）和取值被平均抹平（由 Advection Scheme 控制）。</p>
 <pre class="txt"><code>advect(q, vel, dt):
     for 每个格点 x_i:
         x_back = trace(x_i, vel, -dt)     # 寻路：沿速度往回走 dt，Trace Method + CFL 决定走得准不准
@@ -860,29 +861,28 @@ GasLab.pipeStrip = function (box, hl) {
     q_new = correct(q, q_new)             # Advection Scheme：MacCormack / BFECC 补偿插值误差
     q_new = clamp(q_new)                  # Clamp Values：补偿会过冲，夹回或退回
     return q_new</code></pre>
-<p>我原来的一句话：“用特征线法解决速度的’移动’，用五点差分法解决速度的’合规’。”这一页是前半句，后半句见 <a href="project.html">压力投影</a>。五点差分是二维的说法，三维里压力那一步是七点差分（原文写作五点差分，这里补正为三维七点）。在子步流水线里，搬运排在加力之后、投影之前（见 <a href="substep.html">子步与 DOP 框架</a>）。</p>
-<p>下面是特征线的交互演示：时空平面上，变速平流的特征线会弯但不相交；"速度自己搬自己"的方程（无黏一维动量方程）特征线是直线，会相交，相交处就是激波。特征线求解里同时包含时间积分和空间微分两类选项；Trace Method 各阶的时间截断误差见<a href="../num/step.html">时间积分</a>那页。</p>
+<p>流体一步中，速度的移动由特征线法处理，速度的合规（无散）由压力投影处理，后者在二维是五点差分模板、三维是七点差分模板，见 <a href="project.html">压力投影</a>。在子步流水线里，平流排在加力之后、投影之前（见 <a href="substep.html">子步与 DOP 框架</a>）。</p>
+<p>下面是特征线的交互演示：在时空平面上，变速平流的特征线会弯曲但不相交；速度自身平流的方程（无黏一维动量方程）特征线是直线，会相交，相交处形成激波。特征线求解同时包含时间积分和空间插值两类选项；Trace Method 各阶的时间截断误差见 <a href="../num/step.html">时间积分</a>。</p>
 <figure class="ixf box"><span class="tag">交互图 · 特征线</span><div class="ixw" style="--h:720px"><iframe src="../ix/characteristics-advection.html" title="特征线" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>拖时刻 t，看特征线怎么走。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/characteristics-advection.html">单独打开</a></figcaption></figure>
-
 <h2 id="方程平流-物质导数为零">方程：平流 = 物质导数为零</h2>
 <p>∂q/∂t + (u·∇)q = 0　⇔　Dq/Dt = 0</p>
-<p>左边是定点视角（盯着空间里一个固定点），右边是跟随视角（跟着一个流体微团走）。物质导数的来历见「导数、微分与积分」笔记第 2 节。</p>
-<p>Dq/Dt = 0 的几何含义：q 沿着流体微团的轨迹保持不变。这条轨迹就是特征线，由一个常微分方程给出：</p>
+<p>左边是定点视角（固定空间中的一点），右边是跟随视角（跟随一个流体微团）。物质导数的定义见 <a href="../num/derivative.html#物质导数跟着流体微团看变化">导数、微分与积分</a>。</p>
+<p>Dq/Dt = 0 的几何含义：q 沿流体微团的轨迹保持不变。这条轨迹就是特征线，由常微分方程给出：</p>
 <p>dx/dt = u(x, t)</p>
-<p>于是一个偏微分方程被拆成了两件简单的事：沿特征线走（解常微分方程）+ 在终点取值（插值）。</p>
-<p>在整个解算器里的位置（算子分裂）：流体运动方程的一步被拆成平流 → 外力 → 投影。平流这一步只管”东西被搬到哪里”，不管守不守恒、可不可压。速度场自己也会被平流（(u·∇)u 这个非线性项），所以平流完的速度一般带散度，必须交给投影收拾。</p>
+<p>于是一个偏微分方程拆成两件简单的事：沿特征线走（解常微分方程），在终点取值（插值）。</p>
+<p>在整个解算器中的位置（算子分裂）：流体运动方程的一步被拆成平流 → 外力 → 投影。平流只负责“量被搬到哪里”，不负责守恒和不可压。速度场自身也被平流（(u·∇)u 这一非线性项），所以平流后的速度一般带有散度，必须由投影修正。</p>
 <h2 id="离散回溯取值的两步">离散：回溯取值的两步</h2>
 <p>对每个格点 x_i：</p>
 <ol type="1">
-<li>回溯：沿速度场往回走 Δt，找到出发点 x_back ≈ x_i − Δt·u(x_i)（这是最简单的一步直走回溯，切线一步外推）。</li>
+<li>回溯：沿速度场倒退 Δt，找到出发点 x_back ≈ x_i − Δt·u(x_i)（最简单的一步直线回溯，即切线一步外推）。</li>
 <li>插值：出发点一般不在格点上，用三线性插值取值：q_iⁿ⁺¹ = qⁿ(x_back)。</li>
 </ol>
-<p>几何直觉：不是”把东西推出去”，而是每个格子”回头问：我上一刻是谁”。推出去会出现有的格子被推了好几次、有的没人推；回头看则每个格子都恰好被问一次。</p>
-<p>为什么无条件稳定：插值结果是周围格点值的加权平均（凸组合），新值永远不会超出旧值的范围（最大值原理）。所以不管 Δt 多大都不会爆炸。</p>
-<p>代价是数值耗散：每一步插值都是一次低通滤波，细节被一点点抹平。这就是烟雾越来越糊、涡越来越弱的来源，详见 <a href="dissipation.html">耗散与补偿</a>。</p>
+<p>正向推送会使有的格子被推送多次、有的格子无人推送；回溯则使每个格子恰好被查询一次。</p>
+<p>无条件稳定的原因：插值结果是周围格点值的加权平均（凸组合），新值不会超出旧值的范围（最大值原理），所以无论 Δt 多大都不会发散。</p>
+<p>代价是数值耗散：每一步插值都是一次低通滤波，细节逐步被抹平。这是烟雾越来越模糊、涡越来越弱的来源，详见 <a href="dissipation.html">耗散与补偿</a>。</p>
 <figure class="f-advect box"><span class="tag">图 · 每个格子回头看</span>
 <div class="f-advect-lab"></div>
-<figcaption>点烟面板上任意一点，紫线从这个格子出发沿速度往回走 Δt（为了看得见，路径放大了“回溯放大”倍），落点周围四个格子就是这一步要插值的邻居，方块大小是权重。“寻路”选一步直走还是多次采样加权（路径误差），“插值”选普通插值还是来回补偿（插值误差），这是两个独立的旋钮。</figcaption>
+<figcaption>点烟面板上任意一点，紫线从该格子出发沿速度倒退 Δt（为便于观察，路径按“回溯放大”倍数放大），落点周围四个格子就是这一步要插值的邻居，方块大小表示权重。“寻路”选择一步直走还是多次采样加权（路径误差），“插值”选择普通插值还是来回补偿（插值误差），这是两个独立的旋钮。</figcaption>
 <script>
 {
   let probe = [24.5, 12.5], mag = 6;
@@ -913,10 +913,9 @@ GasLab.pipeStrip = function (box, hl) {
 }
 </script>
 </figure>
-<p>你问过特征线是什么：「也就是说，速就是流体顺着速度场去走过的路径，就是速度场的某个指向的一个运动的趋势，就是特征线，对吗？然后这个特征线是一个呃弯曲的曲线。那其实，嗯，就就特征线，其其实我们那个 Gas Advect Field 里面的一些 RK 三、RK 四，它都是在近似这条曲线，在时间积分上近似这条曲线，把它模拟出来」。对。箭头只是切线，特征线是 dx/dt = u(x) 的解曲线；二、三、四阶的多点斜率积分在一个 Δt 里于路径上几处读速度再组合，阶数越高越贴近弯曲的路径，一阶就是直线。你后来自己说得更直接：「就是从几何的视角来看，这个好像就比较没有那么复杂。那特征线其实就是速度场的每一点这个箭头，然后呢，它把每个场这些呃切线方向每个连起来，就得到它的完整路径啊。」站在 x_G 看脚下的箭头，往反方向退一小步，到新位置再看箭头再退，轨迹就是特征线，步子越小越光滑；多点斜率积分就是路上多看几个箭头、取更准的平均方向。光滑场里每点只有一个箭头，所以特征线互不相交，每个格点往回追得到唯一的 x_P。同一时刻把箭头连起来是流线；场随时间变化时实际路径和流线不同，一步很短时可以看成相等。阶数只解决路径走没走歪，不解决终点取值被插值抹平。</p>
-<p>拆到每个体素上，一次回溯取样平流（density）是：反向追踪 p = x − dt · velocity（3 次乘加）；i = floor(p)，f = p − i（3 次浮点转整数加 3 次减）；算 8 个邻居的地址（十几次整数乘加）；读 8 个 density 加 3 个速度分量（11 次读）；三线性插值 7 次 lerp（约 14 次浮点）；写回 1 个。合计约 20 次浮点、十几次整数、12 次内存读写，瓶颈在访存。</p>
-
-<h2 id="两种误差源这页最重要的一点">两种误差源（这页最重要的一点）</h2>
+<p>特征线是 dx/dt = u(x) 的解曲线。速度场中每一点的箭头只是切线；把各点的切线方向连接起来，就得到完整的路径。从格点 x_G 出发，读取脚下的速度，向反方向退一小步，在新位置再读速度再退，轨迹就是特征线，步长越小越光滑。Gas Advect Field 中二阶、三阶、四阶的多点试探积分，是在一个 Δt 内于路径上几处读取速度再组合，阶数越高越贴近弯曲的路径，一阶就是直线。光滑场中每点只有一个箭头，所以特征线互不相交，每个格点回溯得到唯一的出发点 x_P。同一时刻把箭头连起来是流线；场随时间变化时实际路径与流线不同，一步很短时可视为相等。阶数只解决路径是否走偏，不解决终点取值被插值抹平。</p>
+<p>拆到每个体素上，一次回溯取样平流（density）的开销是：反向追踪 p = x − dt·velocity（3 次乘加）；i = floor(p)，f = p − i（3 次浮点转整数加 3 次减法）；计算 8 个邻居的地址（十几次整数乘加）；读 8 个 density 加 3 个速度分量（11 次读）；三线性插值 7 次 lerp（约 14 次浮点运算）；写回 1 个值。合计约 20 次浮点、十几次整数、12 次内存读写，瓶颈在访存。</p>
+<h2 id="两种误差源这页最重要的一点">两种误差源</h2>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -933,7 +932,7 @@ GasLab.pipeStrip = function (box, hl) {
 <tbody>
 <tr class="odd">
 <td>路径误差</td>
-<td>回溯的轨迹走歪了（常微分方程积分不准）</td>
+<td>回溯轨迹偏离（常微分方程积分不准）</td>
 <td>Trace Method + 单步跨格数</td>
 </tr>
 <tr class="even">
@@ -943,20 +942,19 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 </tbody>
 </table></div>
-<p>这两个旋钮互相独立：路径再准，插值照样耗散；插值补偿得再好，路径歪了照样取错点。</p>
-<p>换个说法记这张表：Trace 是寻路引擎，管”找得准不准”；Advection Scheme 管”拿得糊不糊”，MacCormack / BFECC 本质上是把插值糊掉的边缘重新锐化回来的权重调整策略。对流不等于积分器：对流是一个算子，它调用积分器（一步直走、多次采样加权）寻路，再配合插值搬运数据。</p>
+<p>这两个旋钮互相独立：路径再准，插值照样耗散；插值补偿得再好，路径偏了照样取错点。Trace Method 决定找得准不准；Advection Scheme 决定取值糊不糊，MacCormack / BFECC 本质上是把插值抹平的边缘重新锐化的权重调整策略。平流不等于积分器：平流是一个算子，它调用积分器（一步直走或多次采样加权）寻路，再配合插值搬运数据。</p>
 <h2 id="误差补偿方案">误差补偿方案</h2>
-<p>记 A 为一次正向回溯取值平流，Aᴿ 为反向（速度取反）平流。</p>
+<p>记 A 为一次正向回溯取样平流，Aᴿ 为反向（速度取反）平流。</p>
 <p>Modified MacCormack（2 次追踪）：</p>
 <pre class="txt"><code>q̂ⁿ⁺¹ = A(qⁿ)
 q̂ⁿ   = Aᴿ(q̂ⁿ⁺¹)
 qⁿ⁺¹ = q̂ⁿ⁺¹ + ½·(qⁿ − q̂ⁿ)</code></pre>
-<p>思路：走过去再走回来，如果平流没有误差应该回到原样；回不去的差值就是误差的估计，补一半回去。</p>
-<p>BFECC（3 次追踪，名字是”来回误差补偿与修正”的缩写（补写））：</p>
+<p>思路：走过去再走回来，若平流没有误差应回到原状；回不去的差值就是误差的估计，补回一半。</p>
+<p>BFECC（3 次追踪，名称意为来回误差补偿与修正）：</p>
 <pre class="txt"><code>q̄    = qⁿ + ½·(qⁿ − Aᴿ(A(qⁿ)))
 qⁿ⁺¹ = A(q̄)</code></pre>
 <p>思路：先修正起点的值，再用修正后的场重新正向平流一次。比 MacCormack 多一次追踪，结果最好。</p>
-<p>副作用：补偿后不再是凸组合，会过冲（负密度、异常大的速度），所以必须配限制器（limiter）。</p>
+<p>副作用：补偿后不再是凸组合，会过冲（负密度、异常大的速度），因此必须配合限制器（limiter）。</p>
 <h2 id="参数-方法选项gas-advect-field-2.0">参数 ↔︎ 方法选项（Gas Advect Field 2.0）</h2>
 <div class="tw"><table>
 <colgroup>
@@ -972,35 +970,35 @@ qⁿ⁺¹ = A(q̄)</code></pre>
 <tbody>
 <tr class="odd">
 <td>Field</td>
-<td>要平流的场列表（标量、向量、矩阵都可以），可以包括速度场自己 → 自平流 (u·∇)u</td>
+<td>被搬运的场列表（标量、向量、矩阵场均可，包括 stencil 场和速度场自身）；速度搬运自身即自平流 (u·∇)u</td>
 </tr>
 <tr class="even">
 <td>Stencil Field</td>
-<td>只在 stencil &gt; 0.5 的体素上计算，其余不动</td>
+<td>只在 stencil &gt; 0.5 的体素上计算，其余不变</td>
 </tr>
 <tr class="odd">
 <td>Velocity Field</td>
-<td>定义特征线的速度场</td>
+<td>执行搬运、定义特征线的速度场</td>
 </tr>
 <tr class="even">
 <td>Advection Scheme</td>
-<td>插值误差的补偿：Semi-Lagrangian（回溯取值，1 次追踪）/ Modified MacCormack（2 次）/ BFECC（3 次）</td>
+<td>插值误差的补偿：Semi-Lagrangian（回溯取样，1 次追踪）/ Modified MacCormack（2 次）/ BFECC（3 次）</td>
 </tr>
 <tr class="odd">
 <td>Clamp Values</td>
-<td>限制器：None 不处理；Clamp 夹到回溯取值会看到的范围；Revert 直接退回回溯取值的结果</td>
+<td>限制器：None 不处理；Clamp 夹到回溯取样会看到的范围；Revert 直接退回回溯取样的结果</td>
 </tr>
 <tr class="even">
 <td>Blend</td>
-<td>在未夹值和夹值之间平滑过渡；配合 Revert 用 0.05–0.1 能减少网格状瑕疵（这个数值没写出处，待查）</td>
+<td>在未夹值和夹值之间平滑过渡；配合 Revert 取 0.05–0.1 可减少网格状瑕疵（未核实）</td>
 </tr>
 <tr class="odd">
 <td>Trace Method</td>
-<td>回溯常微分方程的积分器阶数，从一步直走往上到多次采样加权，精度和开销递增</td>
+<td>回溯常微分方程的积分器阶数，从一步直走到多次采样加权，精度和开销递增</td>
 </tr>
 <tr class="even">
 <td>Use CFL / CFL Condition</td>
-<td>把回溯路径切成小步，每步最多走几格。这里的 单步跨格数 是为了路径精度，不是为了稳定性（回溯取值本身无条件稳定）</td>
+<td>把回溯路径切成小步，每步最多走几格。这里的单步跨格数服务于路径精度，而非稳定性（回溯取样本身无条件稳定）</td>
 </tr>
 <tr class="odd">
 <td>Limit Steps / Max Steps</td>
@@ -1008,22 +1006,21 @@ qⁿ⁺¹ = A(q̄)</code></pre>
 </tr>
 <tr class="even">
 <td>Limit Batch Size / Max Batch Size</td>
-<td>多个场按采样方式分批一起平流，一批越大越快但越吃内存</td>
+<td>多个场按采样方式分批一起平流，一批越大越快但越占内存</td>
 </tr>
 <tr class="odd">
 <td>Use OpenCL</td>
-<td>GPU 加速，但不分批，也不认 Stencil Field（出处没写，待查）</td>
+<td>GPU 加速，但不分批，也不识别 Stencil Field（未核实）</td>
 </tr>
 <tr class="even">
 <td>Use Timestep / Time Scale</td>
-<td>用真实时间步还是虚构时间；Time Scale 可以让局部”快进”或”慢放”</td>
+<td>使用真实时间步还是虚构时间；Time Scale 可以让局部快进或慢放</td>
 </tr>
 </tbody>
 </table></div>
-<p>官方提示：单步跨格数 设得合适时，一步直走就够用；只有想用更大的 单步跨格数 或关掉 单步跨格数 时才需要更高阶的 Trace Method。</p>
-<h2 id="工程补丁教科书没讲但离不开的部分">工程补丁：教科书没讲、但离不开的部分</h2>
-<p>限制器的三种退路：教科书讲 MacCormack 时常一笔带过”需要 clamp”，节点把它做成了 None / Clamp / Revert 三选一，外加 Blend 平滑过渡。NaN 死循环：关掉 Limit Steps 时，速度场里只要有 NaN，回溯就永远走不完，cook 会卡死。分批平流：density、temperature、vel 等多个场共享同一条回溯轨迹，只追踪一次、插值多次，用内存换时间。OpenCL 的取舍：GPU 版不分批、不认 stencil，稀疏场景下可能反而不划算。虚构时间：关掉 Use Timestep 后可以在一个”假的时间”里平流，比如让某个场单独多走几步。</p>
-<p>Gas Disturb 在速度趋近于零或剧烈反转时出现的十字形伪影，也是靠这一页的旋钮压：对流改用 BFECC、最高精度的 Trace Method、很小的 Blend（见 <a href="forces.html">加力</a>）。</p>
+<p>官方说明：单步跨格数设置合适时，一步直走即可；只有在使用更大的单步跨格数或关闭单步跨格数时，才需要更高阶的 Trace Method。</p>
+<h2 id="工程补丁教科书没讲但离不开的部分">节点实现上的补充</h2>
+<p>限制器的三种退路：教材讲 MacCormack 时通常只说“需要 clamp”，节点把它做成 None / Clamp / Revert 三选一，外加 Blend 平滑过渡。NaN 死循环：关闭 Limit Steps 时，速度场中只要有 NaN，回溯就永远走不完，cook 卡死。分批平流：density、temperature、velocity 等多个场共享同一条回溯轨迹，只追踪一次、插值多次，以内存换时间。OpenCL 的取舍：GPU 版不分批、不识别 stencil，稀疏场景下可能反而不划算。虚构时间：关闭 Use Timestep 后可以在虚构时间中平流，例如让某个场单独多走几步。速度趋近于零或剧烈反转时 Gas Disturb 产生的十字形伪影，也靠这一页的旋钮抑制（见 <a href="forces.html">加力</a>）。</p>
 <h2 id="同一条特征线的两种走法pyro-vs-flip">同一条特征线的两种走法：Pyro vs FLIP</h2>
 <div class="tw"><table>
 <colgroup>
@@ -1042,7 +1039,7 @@ qⁿ⁺¹ = A(q̄)</code></pre>
 <tr class="odd">
 <td>速度怎么移动</td>
 <td>网格上用 Gas Advect Field 向后回溯</td>
-<td>粒子自己沿速度向前积分（粒子平流）</td>
+<td>粒子自身沿速度向前积分（粒子平流）</td>
 </tr>
 <tr class="even">
 <td>是否经过插值</td>
@@ -1051,59 +1048,26 @@ qⁿ⁺¹ = A(q̄)</code></pre>
 </tr>
 <tr class="odd">
 <td>Gas Advect Field 的角色</td>
-<td>主力：平流 vel、density、temperature 等</td>
+<td>主力：平流 velocity、density、temperature 等</td>
 <td>配角：平流附加的网格场</td>
 </tr>
 </tbody>
 </table></div>
-<p>两者解的是同一条特征线 dx/dt = u，区别只在往前追还是往回找。这也是 Pyro 需要 vortex confinement 补涡、而 FLIP 不太需要的原因。FLIP 那边速度在粒子和网格之间怎么搬，见 <a href="p2g.html">粒子与网格之间搬速度</a>。</p>
-<p>说明：H22 里看不到 solver 的内部网络，上表 FLIP 一栏是按 solver 的工作原理和早期版本结构整理的。</p>
-<p>FLIP 里 surface SDF 每子步由粒子重建，Gas Advect Field 也拿来平流 SDF（补写，原页这里只链到已丢掉的 Rebuild &amp; Advect 页，见 <a href="surface.html">自由液面与窄带</a>）。纯 level set 用 Gas Advect Field 平流 SDF 时，|∇φ| 会逐渐偏离 1，需要 Gas Reinitialize SDF 重新”熨平”。</p>
-<p>同位和 MAC 上对流的思想相同（回溯加插值），细节不同。你说过「结合我上面 Flip 和 API-C 的交错网格和呃同位网格，嗯，就是说这两个在做就是对流项的时候，好像不会区分是交错还是同位，也就是计算方式都是呃用呃用这个格点来差值。」同位网格每个节点回溯一次，用同一组邻点插出整个速度向量；MAC 是三套错开的网格（u 在竖直面、v 在水平面，三维还有 w），每套单独回溯、单独插值，而且回溯的第一步需要完整的速度向量，要先从附近的面借另外两个分量。密度、温度这些标量在格心，两种网格做法一样。MAC 在投影时最自然，在对流时反而最麻烦。</p>
-<p>FLIP 里也能走回溯取样：FLIP Solver 可以挂 Gas Advect Field，Advection Scheme 里有 Semi-Lagrangian、Modified MacCormack、BFECC。但它对流的是你指定的场；FLIP 主流程的速度存在粒子上，粒子沿特征线往前走。Gas Advect Field 的 Field 参数列的是「被搬运的东西」（标量、向量、矩阵场都可以，包括 stencil 场和速度本身），Velocity Field 是「搬运者」。速度搬运自己就是自对流，Pyro 和 Smoke 都这样做，这就是流体方程里 u·∇u 那个非线性项的来源。</p>
-<p>你问过这一步能不能写成图或矩阵：「无论怎么用语言描述或者用静态图描述，我感觉都不如呃图比较直观一点儿。然后我想问一下这个，嗯、杰米拉格朗日 （Advection），嗯、它是否有用到这些，嗯、就是可以图论或者矩阵化表示的，还是说没有这个必要？」实现上不用矩阵：对流是显式的，每格只读旧值、回溯插值，完全并行，不存矩阵；压力投影相反，必须联立。但它可以写成 q新 = S · q旧，S 每行 4 个非零元（三维 8 个）就是插值权重；看成图，是每个格点向它出发点周围几个节点连一条有向边。这张图和邻域不平衡算子的图不同，边随速度场每步都在变。</p>
-<p>新旧 Pyro 的子步顺序也不一样。旧版（pyrosolver::2.0）先用 vel 自对流，再加外力（浮力、湍流、shred、涡量增强、disturb），再压力投影，然后用投影后的速度对流 density、temperature、heat、rest、color diffuse、fuel，最后耗散、冷却、锐化、源和燃烧；默认 Modified MacCormack 加 Clamp Revert（修正值超出旧值范围就退回普通回溯取值），单步跨格数 1.5。Sparse Pyro 一个子步：advect_fields 一次性把 density、temperature、flame、color diffuse、Alpha 和 vel 一起按上一步投影后的速度往回追，然后燃烧、耗散，按新场重算稀疏活跃区，再加浮力、湍流、shred 等外力，最后压力投影，结果留给下一子步。你问「为什么旧版要绕一下，新版它不这么绕了呢？」绕的是旧版：它为了让烟当步就响应这一步的浮力，先投影再用新速度搬标量，代价是同一步里 u 和标量用了两个速度，时间不对齐。新版回到教科书顺序，用同一个速度同时对流所有量，Gas Advect Field 把多个场分批、同一批共享一次轨迹追踪，场越多、分辨率越高越省。你还觉得「我怎么感觉新版的这个 sparse 比老的这个步骤要混乱了一些？嗯，唉。」网络更乱，逻辑更简单：q, u = advect(q, u, by=u_prev)；u = add_forces(u, q)；u = project(u)。乱的三类节点和物理无关：稀疏结构管理（RESIZE_ACTIVATE、compute_active、reset inactive，相当于 VDB 的拓扑维护），OpenCL 版和 substep_minimal 这类重复路径，以及调试开关。</p>
-
-<h2 id="为什么对流不用有限差分">为什么对流不用有限差分</h2>
-<p>（这一节原是「流体对流与特征线法」「特征线法 gas advect field」两页。）对流方程 ∂φ/∂t + u·∇φ = 0 里的 ∇φ 是彻头彻尾的空间微分。按传统数值分析在网格上硬解（纯定点网格法），就必须算空间差分（右边格子减左边格子，除以距离）。</p>
-<p>但顺着特征线物质属性不变，干嘛还要算空间差分？顺着特征线往回走，把源头的数值”搬”过来就行了。所以在对流这一步里，有限差分被特征线法（加插值）完全取代。原因有两条：直接对空间微分做差分，流速过快导致一步跨越多个网格时会数值爆炸（每步最多走几格的限制）；而”倒退寻路”而非”原地求导”，大步长也不炸。有限差分在对流环节被取代，但在压力投影（解由散度求压力的方程、算散度）环节依然是核心。</p>
-<p>平流能用特征线，而压力只能解全局线性系统，原因见「PDE分类（阶数、线性和双曲/抛物/椭圆）」笔记的特征线一节：对流是局部的，压力是全局的。</p>
-<h2 id="术语约定">术语约定</h2>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>层级</th>
-<th>推荐术语</th>
-<th>常用说法</th>
-<th>用法规则</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>数学层</td>
-<td>特征线（Characteristics）</td>
-<td>流线、特征线、特征轨迹</td>
-<td>放在”数学层 + 偏微分方程理论”，它是”解的轨迹”的连续概念。对流方程的特征线对应迹线（粒子轨迹），只有定常流时才和流线重合</td>
-</tr>
-<tr class="even">
-<td>数值方法层</td>
-<td>特征线法 / 回溯取值对流</td>
-<td>搬运厂、沿流线积分、特征线积分</td>
-<td>归入对流离散 / 时间积分方法，属于”数值方法设计”</td>
-</tr>
-</tbody>
-</table></div>
-<blockquote class="src"><p>原笔记（1 篇）：Gas Advect Field</p>
-</blockquote>
-<p>反射为什么能少丢能量，有一个几何图像：所有无散的速度场构成一个平面，advection 每一步把状态推离平面一点；投影是垂直落回平面（向量变短、能量变少）；反射是沿平面做镜像，翻到另一侧（长度不变，零损失）。公式：投影 u → P·u；反射 u → P·u − (u − P·u) = 2·P·u − u。翻过去之后，下一段 advection 的偏离方向大致相反，把状态推回平面附近，最后的投影只砍很小的残差，和中点法、蛙跳法一样，前后半步的误差一阶抵消。</p>
+<p>两者解的是同一条特征线 dx/dt = u，区别只在向前追踪还是向后回溯。这也是 Pyro 需要 vortex confinement 补涡、而 FLIP 较少需要的原因。FLIP Solver 同样可以挂 Gas Advect Field，Advection Scheme 中有 Semi-Lagrangian、Modified MacCormack、BFECC，但它只平流指定的附加场；FLIP 主流程的速度存在粒子上，粒子沿特征线向前走。速度在粒子与网格之间的传递见 <a href="p2g.html">粒子与网格之间搬速度</a>。表中 FLIP 一栏按 solver 的工作原理整理，H22 中无法查看其内部网络（未核实）。</p>
+<p>FLIP 中 surface SDF 每个子步由粒子重建，Gas Advect Field 也用来平流 SDF（见 <a href="surface.html">自由液面与窄带</a>）。纯 level set 用 Gas Advect Field 平流 SDF 时，|∇φ| 会逐渐偏离 1，需要 Gas Reinitialize SDF 重新初始化。</p>
+<h2 id="同位与交错上的平流">同位与交错上的平流</h2>
+<p>同位网格和交错（MAC）网格上平流的思想相同，都是回溯加格点插值，细节不同。同位网格每个节点回溯一次，用同一组邻点插出整个速度向量。MAC 是三套错开的网格（u 在竖直面、v 在水平面，三维还有 w），每套单独回溯、单独插值，而且回溯的第一步需要完整的速度向量，要先从附近的面借来另外两个分量。密度、温度等标量存在格心，两种网格做法相同。MAC 在投影时最自然，在平流时反而最麻烦（布局本身见 <a href="grid-layout.html">同位与交错</a>）。</p>
+<h2 id="矩阵与图的形式">矩阵与图的形式</h2>
+<p>实现上平流不需要矩阵：它是显式的，每格只读旧值、回溯插值，完全并行，不存储矩阵；压力投影则相反，必须联立求解。平流仍可以写成 q_new = S · q_old，S 每行 4 个非零元（三维 8 个），即插值权重；看作图，是每个格点向其出发点周围的几个节点连一条有向边。这张图与邻域不平衡算子的图不同，它的边随速度场每步变化。</p>
+<h2 id="两代-pyro-的子步顺序">两代 Pyro 的子步顺序</h2>
+<p>早期的 Pyro Solver（pyrosolver::2.0）先用 velocity 自平流，再加外力（浮力、湍流、shred、涡量增强、disturb），再压力投影，然后用投影后的速度平流 density、temperature、heat、rest、color diffuse、fuel，最后做耗散、冷却、锐化、源和燃烧；默认 Modified MacCormack 加 Clamp Revert（修正值超出旧值范围就退回普通回溯取样），单步跨格数 1.5。Sparse Pyro 的一个子步：advect_fields 一次性把 density、temperature、flame、color diffuse、Alpha 和 velocity 按上一步投影后的速度一起回溯，然后燃烧、耗散，按新场重算稀疏活跃区，再加浮力、湍流、shred 等外力，最后压力投影，结果留给下一子步。</p>
+<p>pyrosolver::2.0 的顺序是为了让烟在当步就响应这一步的浮力，先投影再用新速度搬运标量，代价是同一步中 u 和标量用了两个不同的速度，时间不对齐。Sparse Pyro 回到标准顺序，用同一个速度同时平流所有量，Gas Advect Field 把多个场分批、同一批共享一次轨迹追踪，场越多、分辨率越高越省。Sparse Pyro 的网络更复杂，但逻辑更简单：q, u = advect(q, u, by=u_prev)；u = add_forces(u, q)；u = project(u)。网络中复杂的三类节点与物理无关：稀疏结构管理（RESIZE_ACTIVATE、compute_active、reset inactive，相当于 VDB 的拓扑维护），OpenCL 版和 substep_minimal 等重复路径，以及调试开关。</p>
+<h2 id="为什么对流不用有限差分">为什么平流不用有限差分</h2>
+<p>平流方程 ∂φ/∂t + u·∇φ = 0 中的 ∇φ 是空间微分。按纯定点网格法直接求解，必须计算空间差分（右邻格减左邻格，除以间距）。但物质属性沿特征线不变，沿特征线回溯、把源头的数值搬过来即可，因此在平流这一步，有限差分被特征线法（加插值）完全取代。原因有两条：直接对空间微分做差分，流速过快、一步跨越多个格子时会数值发散（受每步最多走几格的限制）；回溯寻路而非原地求导，大步长也不会发散。有限差分在平流环节被取代，但在压力投影（计算散度、解由散度求压力的方程）中仍是核心。</p>
+<p>平流能用特征线，而压力只能解全局线性系统，原因是平流是局部的、压力是全局的，见 <a href="../num/pde.html#特征线三类方程的几何差别">三类方程</a> 的特征线一节。</p>
+<p>术语分层：特征线（characteristics）属于数学层，是偏微分方程解的轨迹这一连续概念；平流方程的特征线对应迹线（粒子轨迹），只在定常流中与流线重合。特征线法 / 回溯取样平流属于数值方法层，归入平流的离散与时间积分方法。</p>
 </article>
-<nav class="pn"><a href="forces.html"><span>← 04</span>加力：浮力、密度重力、扰动与外力</a><a class="n" href="p2g.html"><span>06 →</span>粒子与网格之间搬速度：PIC / FLIP / APIC</a></nav>
+<nav class="pn"><a href="../geo/connectivity.html"><span>←</span>连通分量与分岛</a><a class="n" href="../num/interp.html"><span>→</span>插值：嵌套 lerp</a></nav>
 </main>
 </body>
 </html>

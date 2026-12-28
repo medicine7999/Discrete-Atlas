@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>时间曲线 channel · 几何笔记库</title>
-<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：时间曲线 channel。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
+<title>时间曲线 channel · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「参数与频谱」中的一页：时间曲线 channel。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,13 +70,13 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="nurbs-brep.html" aria-label="上一篇">←</a><span class="dim mono">19 / 32</span><a href="pc-query.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#param">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="nurbs-brep.html" aria-label="上一篇">←</a><a href="uv.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>19</b>　曲线</div><h1>时间曲线 channel</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#param" style="color:inherit;text-decoration:none">参数与频谱</a></div><h1>时间曲线 channel</h1></div>
 <article>
-<p>channel 就是把参数 u 当成时间的<a href="curve.html">曲线</a>：一条通道是一串随时间采样的 float，CHOP 一次拿到整段时间的数据，所以能像处理曲线一样对时间做滤波、求导、积分、平移和重采样。CHOP 和 SOP VEX 的计算往往一模一样，真正的区别在数据模型；大部分 CHOP 节点都能在 SOP 层用 VEX 替代，只有音频、外部设备和通信基本无可替代。</p>
+<p>channel 是把参数 u 当作时间的<a href="curve.html">曲线</a>：一条通道是一串随时间采样的 float，CHOP 一次取得整段时间的数据，因此能像处理曲线一样对时间做滤波、求导、积分、平移与重采样。CHOP 与 SOP VEX 的计算往往完全相同，区别在数据模型；多数 CHOP 节点都能在 SOP 层用 VEX 替代，只有音频、外部设备与通信基本无法替代。</p>
 <h2 id="clip-是什么">clip 是什么</h2>
-<p>clip 就是随时间采样的数据，xyz 向量随时间变化只是其中最常见的一种。一个 clip 可以有任意数量的通道，每条通道叫什么名字、代表什么都可以。</p>
+<p>clip 是随时间采样的数据，xyz 向量随时间变化只是其中最常见的一种。一个 clip 可以有任意数量的通道，通道名称与含义不受限制。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -115,10 +115,10 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 </tbody>
 </table></div>
-<p>之所以会觉得 CHOP 是”xyz 三个通道”，可能是因为平时接触 CHOP 大多是在做变换动画，看到的 clip 恰好都是 tx ty tz 这种；约束类节点和 Channel Wrangle 的”按 T/R/S 迭代”模式也会把这些通道按约定组合成向量，强化了这个印象。但 Math、Filter、Noise 这些节点完全不关心通道名的含义，它们只是逐条处理 float 序列。</p>
-<p>Houdini 里 “clip” 这个词有好几种意思。CHOP clip 就是上面说的”多条命名通道 × 采样”的表格。KineFX MotionClip 是存储在几何体里的骨骼动画，每个关节是一个点。APEX 动画 clip 是角色文件夹结构里的 .clip，里面存 channel primitive。Agent clip 是群集代理的动画片段。后三种都是”动画片段”的意思，具体数据结构各不相同，和 CHOP clip 不是一回事。</p>
+<p>CHOP 最常见的用途是变换动画，此时 clip 恰为 tx ty tz 一类通道；约束节点与 Channel Wrangle 的 T/R/S 迭代模式也按约定把这些通道组合成向量。但 Math、Filter、Noise 等节点不关心通道名的含义，只逐条处理 float 序列。</p>
+<p>Houdini 中 “clip” 一词有多种含义。CHOP clip 是上述“多条命名通道 × 采样”的表格。KineFX MotionClip 是存储在几何体中的骨骼动画，每个关节是一个点。APEX 动画 clip 是角色文件夹结构中的 .clip，内含 channel primitive。Agent clip 是群集代理的动画片段。后三种都指动画片段，数据结构各不相同，与 CHOP clip 不是同一回事。</p>
 <h2 id="例子look-at-用-chop-和用-vex-有什么区别">例子：look at 用 CHOP 和用 VEX 有什么区别</h2>
-<p>核心数学是一样的，都是”用自己的位置、目标位置和 up 向量构建一个旋转矩阵”。区别在于数据怎么存、在哪算、结果写到哪。</p>
+<p>两种实现的核心数学相同：用自身位置、目标位置与 up 向量构建一个旋转矩阵。区别在于数据如何存储、在哪里计算、结果写到哪里。</p>
 <p>CHOP 版本（Channel Wrangle，迭代模式设为 Over Samples and Every Translate/Rotate/Scale）：</p>
 <pre class="c"><code>// 输入 0：自身的变换通道，输入 1：目标的变换通道
 matrix src = c-&gt;fetchInputMatrix(0);
@@ -136,7 +136,7 @@ matrix3 r = maketransform(normalize(tp - p), up);
 vector up = chv(&quot;up&quot;);
 matrix3 r = maketransform(normalize(tp - @P), up);
 p@orient = quaternion(r);</code></pre>
-<p>计算部分几乎相同，CHOP 版本里写的其实也是 VEX。文档里提到 CHOP 约束用到了 chop_constraints.h 里定义的 VEX 结构体，所以很多约束 CHOP 内部本身就是 VEX。真正的区别不在计算语言，而在数据模型。</p>
+<p>计算部分几乎相同，CHOP 版本中写的也是 VEX：CHOP 约束使用 chop_constraints.h 中定义的 VEX 结构体，许多约束 CHOP 内部本身就是 VEX。区别不在计算语言，而在数据模型。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -154,7 +154,7 @@ p@orient = quaternion(r);</code></pre>
 <tr class="odd">
 <td>数据形式</td>
 <td>9 条标量通道 tx…sz，旋转存成三轴旋转角</td>
-<td>矩阵或四元数（<span class="citation" data-cites="orient">@orient</span>、4@transform），直接存储</td>
+<td>矩阵或四元数（orient、transform 属性），直接存储</td>
 </tr>
 <tr class="even">
 <td>旋转表示</td>
@@ -193,9 +193,9 @@ p@orient = quaternion(r);</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>CHOP 更合适的情况：驱动 /obj 层的相机、灯光或对象；需要在 look at 之后加时间效果，比如”相机转向目标时有缓冲和过冲”，接一个 Lag CHOP 就行；需要和其他 /obj 约束混合切换。VEX 更合适的情况：大量实例都要朝向目标，比如一群鸟、一片向日葵、一堆碎块；数据本来就在 SOP 或 USD 里；不需要时间域后处理。所以 Look At LOP 选择用 VEX 是合理的：它作用在 USD prim 上，可能同时约束很多对象，也不需要时间域滤波。CHOP 版本的价值主要在 /obj 体系里，以及需要接时间运算的时候。</p>
+<p>CHOP 更合适的情形：驱动 /obj 层的相机、灯光或对象；需要在 look at 之后叠加时间效果，例如相机转向目标时的缓冲与过冲，接一个 Lag CHOP 即可；需要与其他 /obj 约束混合切换。VEX 更合适的情形：大量实例都要朝向目标，例如鸟群、成片的向日葵、大量碎块；数据本来就在 SOP 或 USD 中；不需要时间域后处理。Look At LOP 采用 VEX 正是因此：它作用在 USD prim 上，可能同时约束很多对象，且不需要时间域滤波。CHOP 版本的价值主要在 /obj 体系内，以及需要接时间运算的场合。</p>
 <h2 id="四种替代模式">四种替代模式</h2>
-<p>下面的列表基于 H22 文档里的 CHOP 节点，“替代”指在 SOP 层用 VEX（必要时配合内置 SOP 节点）实现同样的效果。CHOP 和 SOP 最大的区别是：CHOP 一次拿到整段时间的数据，SOP 每帧独立 cook。所以替代方式分四种。</p>
+<p>“替代”指在 SOP 层用 VEX（必要时配合内置 SOP 节点）实现同样的效果，节点范围以 Houdini 22 的 CHOP 为准。CHOP 与 SOP 的根本区别是：CHOP 一次取得整段时间的数据，SOP 每帧独立 cook。替代方式据此分为四种。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -212,7 +212,7 @@ p@orient = quaternion(r);</code></pre>
 <tbody>
 <tr class="odd">
 <td>A 时间函数</td>
-<td>直接用 <span class="citation" data-cites="Time">@Time</span>/<span class="citation" data-cites="Frame">@Frame</span> 算，每帧独立求值</td>
+<td>直接用 <code>@Time</code>/<code>@Frame</code> 算，每帧独立求值</td>
 <td>无状态的生成和运算：噪波、波形、数学</td>
 </tr>
 <tr class="even">
@@ -232,7 +232,7 @@ p@orient = quaternion(r);</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>模式 B 正好说明”channel 就是曲线”：把 clip 几何化之后，它就是一串按时间排好的点，前后样本就是曲线上的前后邻居，滤波、求导都变成了沿 u 的邻居运算。示例是 Box 滤波，替代 Filter CHOP：</p>
+<p>模式 B 直接体现了 channel 即曲线：clip 几何化后是一串按时间排序的点，前后样本就是曲线上的前后邻居，滤波与求导都成为沿 u 的邻居运算。示例为盒式滤波，替代 Filter CHOP：</p>
 <pre class="c"><code>// wrangle_build_clip（Detail Wrangle，从参数采样生成 clip）
 int start = chi(&quot;start&quot;), end = chi(&quot;end&quot;);
 for (int f = start; f &lt;= end; f++) {
@@ -241,7 +241,6 @@ for (int f = start; f &lt;= end; f++) {
     setpointattrib(0, &quot;t&quot;, pt, t);
     setpointattrib(0, &quot;v&quot;, pt, chf(&quot;value&quot;, t));
 }</code></pre>
-<p>原文这里用的是 HScript 表达式里的 FPS 全局变量做除法，VEX 里没有这个变量，这里改用 <span class="citation" data-cites="TimeInc">@TimeInc</span>（每帧的时间步长，即 1/FPS）。</p>
 <pre class="c"><code>// wrangle_filter（Point Wrangle）
 int r = chi(&quot;radius&quot;);
 int n = npoints(0);
@@ -252,13 +251,13 @@ f@v_f = s / (2 * r + 1);</code></pre>
 <pre class="c"><code>// wrangle_read_current（Detail Wrangle，取当前帧的值）
 int idx = int(@Frame) - chi(&quot;start&quot;);
 f@out = point(0, &quot;v_f&quot;, clamp(idx, 0, npoints(0) - 1));</code></pre>
-<p>模式 C 示例是弹簧，替代 Spring CHOP，放在 Solver SOP 内部：</p>
+<p>模式 C 的示例为弹簧，替代 Spring CHOP，置于 Solver SOP 内部：</p>
 <pre class="c"><code>// wrangle_spring（Solver 内部的 Point Wrangle）
 vector target = point(1, &quot;P&quot;, @ptnum);   // 第二输入接驱动动画
 float k = chf(&quot;stiffness&quot;), d = chf(&quot;damping&quot;);
 v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 @P += v@vel * @TimeInc;</code></pre>
-<h2 id="完整节点列表">完整节点列表</h2>
+<h2 id="完整节点列表">按替代模式归类的节点</h2>
 <p>生成器：</p>
 <div class="tw"><table>
 <thead>
@@ -286,7 +285,7 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 <td>Noise</td>
 <td>不重复的噪波</td>
 <td>A</td>
-<td>noise(<span class="citation" data-cites="Time">@Time</span> * freq)，减 0.5 后居中</td>
+<td>noise(<code>@Time</code> * freq)，减 0.5 后居中</td>
 </tr>
 <tr class="even">
 <td>Wave</td>
@@ -298,7 +297,7 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 <td>Pulse</td>
 <td>规律脉冲</td>
 <td>A</td>
-<td>frac(<span class="citation" data-cites="Time">@Time</span> * rate) &lt; width</td>
+<td>frac(<code>@Time</code> * rate) &lt; width</td>
 </tr>
 <tr class="even">
 <td>VEX Waveform</td>
@@ -559,7 +558,7 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 <td>Spectrum</td>
 <td>频谱分析</td>
 <td>D</td>
-<td>VEX 没有 快速频率分解，手写可以但不划算</td>
+<td>VEX 没有快速频率分解函数，手写可行但不划算</td>
 </tr>
 </tbody>
 </table></div>
@@ -578,7 +577,7 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 <td>Lag</td>
 <td>滞后和过冲</td>
 <td>C</td>
-<td>Solver：lerp(<span class="citation" data-cites="P">@P</span>, target, 1 - exp(-dt / tau))</td>
+<td>Solver：lerp(<code>@P</code>, target, 1 - exp(-dt / tau))</td>
 </tr>
 <tr class="even">
 <td>Spring</td>
@@ -670,67 +669,6 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 <td>多维示例插值</td>
 <td>B</td>
 <td>手写径向基函数插值，比较复杂</td>
-</tr>
-</tbody>
-</table></div>
-<p>通道管理：</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>节点</th>
-<th>作用</th>
-<th>替代</th>
-<th>方法</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Rename</td>
-<td>重命名</td>
-<td>—</td>
-<td>Attribute Rename SOP</td>
-</tr>
-<tr class="even">
-<td>Reorder / Shuffle</td>
-<td>重排</td>
-<td>—</td>
-<td>属性操作或数组重排</td>
-</tr>
-<tr class="odd">
-<td>Delete</td>
-<td>删除通道</td>
-<td>—</td>
-<td>Attribute Delete SOP</td>
-</tr>
-<tr class="even">
-<td>Attribute</td>
-<td>修改属性</td>
-<td>—</td>
-<td>Attribute Wrangle</td>
-</tr>
-<tr class="odd">
-<td>Null / Output / Subnetwork / Switch / Foreach</td>
-<td>网络结构</td>
-<td>—</td>
-<td>对应的 SOP 节点</td>
-</tr>
-<tr class="even">
-<td>Stash</td>
-<td>缓存运动</td>
-<td>—</td>
-<td>Stash SOP 或文件缓存</td>
-</tr>
-<tr class="odd">
-<td>Pose / Pose Difference</td>
-<td>存储姿势、求差</td>
-<td>B</td>
-<td>存成点或属性，invert(A) * B</td>
 </tr>
 </tbody>
 </table></div>
@@ -855,199 +793,14 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 </tr>
 </tbody>
 </table></div>
-<p>角色与骨骼：</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>节点</th>
-<th>作用</th>
-<th>替代</th>
-<th>方法</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>IKSolver / InverseKin / Handle</td>
-<td>IK</td>
-<td>—</td>
-<td>KineFX 的 IK Chains SOP、Full Body IK，或 APEX 绑定</td>
-</tr>
-<tr class="even">
-<td>ObjectChain</td>
-<td>对象链变换</td>
-<td>—</td>
-<td>KineFX 骨骼本身就是点链</td>
-</tr>
-<tr class="odd">
-<td>Foot Plant</td>
-<td>检测脚步静止</td>
-<td>B</td>
-<td>速度长度低于阈值时标记</td>
-</tr>
-<tr class="even">
-<td>Extract Locomotion</td>
-<td>提取根运动</td>
-<td>B</td>
-<td>从骨骼 clip 中分离根关节的平移</td>
-</tr>
-<tr class="odd">
-<td>Agent</td>
-<td>读取 agent clip</td>
-<td>—</td>
-<td>Agent 相关 SOP</td>
-</tr>
-<tr class="even">
-<td>FBX</td>
-<td>读取 FBX 动画</td>
-<td>—</td>
-<td>FBX Animation Import SOP</td>
-</tr>
-<tr class="odd">
-<td>Extract Bone Transforms / Extract Pose-Drivers / Stash Pose</td>
-<td>老式骨骼流程</td>
-<td>—</td>
-<td>已标记废弃，用 KineFX</td>
-</tr>
-</tbody>
-</table></div>
-<p>输入输出与导出：</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>节点</th>
-<th>作用</th>
-<th>替代</th>
-<th>方法</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Fetch Parameters</td>
-<td>读参数</td>
-<td>A</td>
-<td>chf()</td>
-</tr>
-<tr class="even">
-<td>Fetch Channels</td>
-<td>读别的 CHOP</td>
-<td>—</td>
-<td>几何引用：point(“op:…”, …)</td>
-</tr>
-<tr class="odd">
-<td>Geometry</td>
-<td>从 SOP 读通道</td>
-<td>—</td>
-<td>本来就在 SOP 里，不需要</td>
-</tr>
-<tr class="even">
-<td>Object</td>
-<td>物体相对关系</td>
-<td>A</td>
-<td>optransform() 后矩阵运算</td>
-</tr>
-<tr class="odd">
-<td>Export</td>
-<td>导出到参数</td>
-<td>—</td>
-<td>参数里写 HScript point()/detail() 读回来，VEX 不能直接写参数</td>
-</tr>
-<tr class="even">
-<td>File</td>
-<td>读通道或音频文件</td>
-<td>D</td>
-<td>音频无替代；通道数据可以转成几何文件</td>
-</tr>
-<tr class="odd">
-<td>ROP Channel Output</td>
-<td>输出通道文件</td>
-<td>—</td>
-<td>ROP Geometry 输出几何 clip</td>
-</tr>
-<tr class="even">
-<td>Image</td>
-<td>图像像素转通道</td>
-<td>A</td>
-<td>colormap() 采样，或 Copernicus 转几何</td>
-</tr>
-<tr class="odd">
-<td>Particle</td>
-<td>粒子驱动对象</td>
-<td>—</td>
-<td>Copy to Points 或打包实例，不需要 CHOP</td>
-</tr>
-</tbody>
-</table></div>
-<p>音频、设备、通信（基本无替代）：</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>节点</th>
-<th>作用</th>
-<th>替代</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Audio In / Band EQ / Parametric EQ / Pass Filter / Pitch</td>
-<td>音频输入和处理</td>
-<td>D</td>
-</tr>
-<tr class="even">
-<td>Acoustic / Spatial Audio</td>
-<td>空间音频</td>
-<td>D</td>
-</tr>
-<tr class="odd">
-<td>Phoneme / Voice Split / Voice Sync</td>
-<td>语音和口型</td>
-<td>D</td>
-</tr>
-<tr class="even">
-<td>MIDI In / MIDI Out</td>
-<td>MIDI</td>
-<td>D</td>
-</tr>
-<tr class="odd">
-<td>Gamepad / Keyboard / Mouse / Mouse 3D / Device Transform</td>
-<td>外部设备</td>
-<td>D</td>
-</tr>
-<tr class="even">
-<td>Pipe In / Pipe Out / Network</td>
-<td>进程间通信</td>
-<td>D（Python 可做）</td>
-</tr>
-<tr class="odd">
-<td>Record / Gesture</td>
-<td>录制实时输入</td>
-<td>D</td>
-</tr>
-</tbody>
-</table></div>
+<p>音频、设备与通信类节点基本无法替代（模式 D）：音频输入与处理（Audio In、Band EQ、Parametric EQ、Pass Filter、Pitch）、空间音频（Acoustic、Spatial Audio）、语音与口型（Phoneme、Voice Split、Voice Sync）、MIDI In / Out、外部设备（Gamepad、Keyboard、Mouse、Mouse 3D、Device Transform）、录制实时输入（Record、Gesture）；进程间通信（Pipe In、Pipe Out、Network）可由 Python 完成。</p>
 <h2 id="为什么-chop-用-cpu">为什么 CHOP 用 CPU</h2>
-<p>你的评论原话："一个典型的 CHOP 网络可能只有几条到几百条通道。很多时候还开着 time slice（时间切片），每次只算当前帧附近的一小段样本。这点数据根本填不满 GPU，启动 kernel 和在 CPU、GPU 之间传数据的开销，会远大于计算本身。CPU 更合适，而且很多情况下单线程就够了。"另一半原因是很多运算在时间上是串行的，比如滤波和弹簧要用上一帧的结果，没法把整条时间轴拆开并行。数据量小加上时间串行，所以这类计算业界基本也都放在 CPU 上。</p>
+<p>一个典型的 CHOP 网络只有几条到几百条通道，且常开启 time slice，每次只计算当前帧附近的一小段样本。这样的数据量填不满 GPU，启动 kernel 与 CPU、GPU 之间传输数据的开销远大于计算本身，CPU 更合适，很多情况下单线程即可。另一方面，许多运算在时间上是串行的，滤波与弹簧都依赖上一帧的结果，无法把整条时间轴拆开并行。数据量小加上时间串行，这类计算普遍放在 CPU 上。</p>
 <h2 id="总结">总结</h2>
-<p>约 60% 的节点（生成、数学、变换、约束）可以用模式 A 直接替代，而且 VEX 写起来更直接。约 20%（滤波、导数、重采样、拼接）需要模式 B，先把通道几何化，比 CHOP 麻烦但可行；骨骼和点动画已经有 Smooth Motion、MotionClip 系列等现成 SOP。约 5%（滞后、弹簧、计数）需要模式 C 的 Solver SOP。剩下约 15%（音频、设备、通信）基本没有替代，这正是 CHOP 现在真正不可替代的领域。</p>
-<p>另外，Export 到参数这件事 VEX 本身做不到，必须通过 HScript 表达式读几何。如果目标是驱动 /obj 层的相机或对象参数，CHOP 仍然最方便；在 SOP 和 LOP 流程里，变换直接写在几何或 USD 上，这个问题就不存在了。</p>
+<p>约 60% 的节点（生成、数学、变换、约束）可用模式 A 直接替代，且用 VEX 表达更直接。约 20%（滤波、导数、重采样、拼接）需要模式 B，先把通道几何化，比 CHOP 繁琐但可行；骨骼与点动画已有 Smooth Motion、MotionClip 系列等现成 SOP。约 5%（滞后、弹簧、计数）需要模式 C 的 Solver SOP。其余约 15%（音频、设备、通信）基本没有替代，这是 CHOP 目前真正不可替代的领域。</p>
+<p>Export 到参数这一功能 VEX 本身做不到，必须由参数中的 HScript 表达式（point()、detail()）读回几何。驱动 /obj 层相机或对象参数时，CHOP 仍最方便；在 SOP 与 LOP 流程中，变换直接写在几何或 USD 上，不存在这个问题。</p>
 </article>
-<nav class="pn"><a href="nurbs-brep.html"><span>← 18</span>NURBS 与 B-Rep</a><a class="n" href="pc-query.html"><span>20 →</span>Point Cloud 半径查询</a></nav>
+<nav class="pn"><a href="nurbs-brep.html"><span>←</span>NURBS 与 B-Rep</a><a class="n" href="uv.html"><span>→</span>UV 投影</a></nav>
 </main>
 </body>
 </html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>结构与解构 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>结构与解构 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「方法论」中的一页：结构与解构。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,13 +80,13 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="intuition.html" aria-label="上一篇">←</a><span class="dim mono">15 / 24</span><a href="perspective.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#meth">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="compression.html" aria-label="上一篇">←</a><a href="perspective.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>15</b>　方法论　·　引用 1 篇笔记</div><h1>结构与解构</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#meth" style="color:inherit;text-decoration:none">方法论</a></div><h1>结构与解构</h1></div>
 <article>
-<p>暴露结构本身就是一种美：公式、变量和代码一一对上，像看一张爆炸图。下面是原页原文，一字未改，代码原样带走（补写）。</p>
-<p>骨架、拆解、透视、暴露内核</p>
-<p>这段代码是基于 C++ 编写的，引用了 NASA 的公开课程资料，用于构造基于 Riemann 解的状态重构，目的是计算二维 无黏流体方程的基于流线方向的特征向量分解。</p>
+<p>结构的显式暴露本身构成一种美感：公式、变量与代码逐项对应，连续方程被拆解为可以逐一指认的离散部件。骨架、拆解、透视、暴露内核，是理解一个系统时的同一类动作。</p>
+<h2 id="一个例子无黏流体方程的特征分解">一个例子：无黏流体方程的特征分解</h2>
+<p>下面的 C++ 函数（基于 deal.II）计算二维无黏流体方程通量局部拉伸矩阵沿方向 k = (kx, ky) 的左右特征向量矩阵，这里 k 取流线方向，即速度方向 θ = atan2(v, u)。它用于基于间断初值问题解的高阶状态重构：先用左特征矩阵 L 把守恒量变换到特征变量，在特征空间中逐分量限幅重构，再用右特征矩阵 R 变换回守恒量。</p>
 <pre class="cpp"><code>//---------------------------------------------------------------------------
 // Left and right eigenvector matrices in the direction of (kx,ky)
 // Following function uses the streamline direction.
@@ -126,16 +126,11 @@ void compute_eigen_matrix (const dealii::Vector&lt;double&gt; &amp;W,
   L[2][0] = beta*(phi2-c*uk);      L[2][1] = beta*(kx*c-g1*u);      L[2][2] = beta*(ky*c-g1*v);      L[2][3] = beta*g1;
   L[3][0] = beta*(phi2+c*uk);      L[3][1] = -beta*(kx*c+g1*u);     L[3][2] = -beta*(ky*c+g1*v);     L[3][3] = beta*g1;
 }</code></pre>
-<p>公式、变量、代码映射关系的状态，感觉就像看一张爆炸图，连续气体公式被拆解成了 <code>rho</code>、<code>u</code>、<code>E</code>。</p>
-<p>这种美感来自于暴露结构，就像蓬皮杜中心的高技派建筑风格——它故意把水管、电梯、钢架等系统的内部逻辑全部翻在外面给人看。</p>
-<p>这是一种冷峻的、理性的、剥离了修饰的工业美学。</p>
-<p>注（补写）：原页末尾那张图放在下面，原图没有文字说明。这段代码讲的是二维气体方程的特征向量分解，和 Gas Dynamics 库是同一块内容。</p>
-<figure class="ixg box"><span class="tag">原页配图 · 结构与解构</span><div class="ims"><img src="../notion-raw/computing-language/assets/2f43d2854726800cb4bfe6440eff8dee/image.png" alt="原页配图 1" loading="lazy"></div></figure>
-
-<blockquote class="src"><p>原笔记（1 篇）：结构与解构</p>
-</blockquote>
+<p>代码把连续气体方程逐项展开为可指认的变量：从守恒量中取出密度 rho、动量与总能 E，换算出速度 u、v；由状态方程得到压强 p = (γ − 1)(E − ½ρ|u|²)，声速 c = √(γp/ρ)，比焓 h = c²/(γ − 1) + ½|u|²。R 的四列对应沿 k 方向的四个特征波：第 0、1 列是以速度 uk 输运的熵波与剪切波，第 2、3 列是以 uk ± c 传播的两族声波；L 的四行是对应的左特征向量，满足 L·R = I。公式、变量、代码三者之间的映射一目了然，呈现为一张展开的结构分解图。</p>
+<p>这种美感来自对结构的暴露，与高技派建筑（如蓬皮杜中心把管道、电梯、钢结构全部外置）属于同一种美学：冷峻、理性、剥离修饰，让系统的内部逻辑直接可见。</p>
+<figure class="ixg box"><span class="tag">图 · 结构与解构</span><div class="ims"><img src="../notion-raw/computing-language/assets/2f43d2854726800cb4bfe6440eff8dee/image.png" alt="配图 1" loading="lazy"></div></figure>
 </article>
-<nav class="pn"><a href="intuition.html"><span>← 14</span>直觉</a><a class="n" href="perspective.html"><span>16 →</span>视角主义</a></nav>
+<nav class="pn"><a href="compression.html"><span>←</span>压缩与塌缩</a><a class="n" href="perspective.html"><span>→</span>视角主义</a></nav>
 </main>
 </body>
 </html>

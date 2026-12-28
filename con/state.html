@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>粒子视角：线量与角量 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>粒子视角：线量与角量 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「粒子与约束」中的一页：粒子视角：线量与角量。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,20 +70,15 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><span class="dim mono">01 / 13</span><a href="layers.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#part">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="layers.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>01</b>　总纲　·　引用 1 篇笔记</div><h1>粒子视角：线量与角量</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#part" style="color:inherit;text-decoration:none">粒子与约束</a></div><h1>粒子视角：线量与角量</h1></div>
 <article>
-<p>粒子视角是整个库的起点。POP、Vellum、Bullet 看起来是三种求解器，其实都是一群粒子在运动：每个粒子带线量 P、v，需要转的再带角量 orient、w，一步里先按力积分，再在某个属性上加约束。区别只在约束加在哪个属性上：Vellum 加在位置 P 上（头发还加在 orient 上），速度由位移反推；Bullet 加在速度 v、w 上，位置由速度积分出来；POP 基本不加约束，只有碰撞时改一下 v。</p>
-<p>换句话说，模拟的单位都是一个带自由度的点：普通粒子 3 个自由度（位置），刚体和头发上的点 6 个（位置加朝向）。线量是所有点都有的那一半，角量只在点带朝向时才出现。刚体在 Houdini 里也是这样一个粒子：packed 刚体就是一个点，只是比普通粒子多带了朝向和惯性张量，所以冲量打在偏离质心的地方时会同时改 v 和 w，体上任意一点的速度是 v + w × r（图里的细青箭头）。平移和旋转是同一套结构：状态、变化率、一步的变化量一一对应，差别只在最后一步：位置用加法更新，朝向用四元数乘法更新。</p>
-<p>我的直觉：“旋转量 = axis + angle” 说的是两个量合成一个向量：w·dt 的方向是 axis，长度是 angle。它是一个向量，不是轴和角相加。我在 Bullet Solver 流程图上对角速度 w 的批注也是同一个意思：“角速度就是旋转自由度在时间上的直接体现。”</p>
+<p>约束动力学的统一视角是粒子：POP、Vellum、Bullet 是三种求解器，但都是一群带约束的粒子在运动。每个粒子带线量 position、velocity（v），需要旋转时再带角量 orient、angular velocity（w）；一步之内先按力积分，再在某一个属性上施加约束。三者的区别只在约束加在哪个属性上：Vellum 加在 position 上（头发还加在 orient 上），velocity 由位移反推；Bullet 加在 velocity 和 angular velocity 上，position 与 orient 由速度积分得到；POP 基本不施加约束，只在碰撞时修改 velocity。两层的完整对比见 <a href="layers.html">位置层与速度层</a>。</p>
+<p>模拟的基本单位是一个带自由度的点：普通粒子 3 个自由度（平移），刚体和头发上的点 6 个（平移加朝向）。线量是所有点都具备的部分，角量只在点带朝向时出现。packed 刚体在 Houdini 中同样是一个点，只是比普通粒子多带 orient 和惯性张量，因此作用在偏离质心处的冲量会同时改变 v 和 w，体上任一点的速度为 v + w × r（图中细青箭头）。平移与旋转结构相同：状态、变化率、单步变化量一一对应，差别只在最后的更新：位置用加法，朝向用四元数乘法。</p>
+<p>旋转量 w·dt 是单个向量，方向是转轴，长度是转角；轴角表示是两个量合成一个向量，不是轴与角相加。角速度 w 就是旋转自由度在时间上的直接表现。</p>
 <h2 id="对照表">对照表</h2>
 <div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th></th>
@@ -94,27 +89,27 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <tbody>
 <tr class="odd">
 <td>状态</td>
-<td><code>@P</code> 位置</td>
-<td><code>p@orient</code> 朝向</td>
+<td>position</td>
+<td>orient</td>
 </tr>
 <tr class="even">
 <td>变化率</td>
-<td><code>@v</code>，单位/秒</td>
-<td><code>v@w</code>，弧度/秒；方向是转轴，长度是转速</td>
+<td>velocity（v），单位/秒</td>
+<td>angular velocity（w），弧度/秒；方向是转轴，长度是转速</td>
 </tr>
 <tr class="odd">
 <td>一步的变化量</td>
-<td><code>@v * dt</code>，位移</td>
-<td><code>v@w * dt</code>，旋转向量；方向是 axis，长度是 angle</td>
+<td>v·dt，位移</td>
+<td>w·dt，旋转向量；方向是转轴，长度是转角</td>
 </tr>
 <tr class="even">
 <td>更新</td>
-<td><code>P = P + v * dt</code></td>
-<td><code>orient = exp(w * dt) * orient</code></td>
+<td>position ← position + v·dt</td>
+<td>orient ← exp(w·dt)·orient</td>
 </tr>
 <tr class="odd">
 <td>惯性</td>
-<td><code>mass</code></td>
+<td>mass</td>
 <td>惯性张量 I</td>
 </tr>
 <tr class="even">
@@ -129,7 +124,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>（原文把冲量记作 J，这里改记 P，免得和约束方向矩阵 J 混在一起。）</p>
+<p>冲量记作 P，与约束敏感度矩阵 J 区分。</p>
 <figure class="f-state box"><span class="tag">图 · 一次冲量改两个速度</span>
 <style>
 .f-state{margin:2.2em 0;padding:34px 20px 18px}
@@ -215,7 +210,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <label>质量 m <input type="range" id="f-state-m" min="1" max="4" step="0.5" value="2"><b id="f-state-mv">2.0</b></label>
 </div>
 <p class="ro" id="f-state-ro"></p>
-<figcaption>长条是一个刚体，白点是质心，体上的小青箭头是各点的速度 v + w × r：只平移时箭头全一样，一转起来离质心越远箭头越长、方向越偏。在长条上任意一点按下并拖出箭头，松开就在那一点施加冲量 P：线速度一律改 Δv = P / m，角速度改 Δw = I⁻¹ (r × P)，r 是质心到作用点的引线。打在质心上 r × P = 0，只平移；打在端点上又平移又转。播放时位置按 P = P + v·dt 走、朝向按 w·dt 转；单步会留下上一步的虚影，对照右表的"一步的变化量"一行。图里 y 向上、逆时针为正。</figcaption>
+<figcaption>长条是一个刚体，白点是质心，体上的小青箭头是各点的速度 v + w × r：只平移时箭头全一样，一转起来离质心越远箭头越长、方向越偏。在长条上任意一点按下并拖出箭头，松开就在那一点施加冲量 P：线速度一律改 Δv = P / m，角速度改 Δw = I⁻¹ (r × P)，r 是质心到作用点的引线。打在质心上 r × P = 0，只平移；打在端点上又平移又转。播放时位置按 position + v·dt 走、朝向按 w·dt 转；单步会留下上一步的虚影，对照右表的"一步的变化量"一行。图里 y 向上、逆时针为正。</figcaption>
 <script>
 {
 const R = document.querySelector('.f-state');
@@ -418,37 +413,34 @@ setPlay(!reduce);
 }
 </script>
 </figure>
+<h2 id="自由度挂在谁身上">自由度挂在谁身上</h2>
+<p>Bullet 每个刚体固定 6 个自由度，与 mesh 精度无关；Vellum 每个点 3 个自由度，带 orient 再加 3 个，总数为 3N 或 6N，随点数增长，有限但很大。约束数逼近或超过自由度数时出现锁死（locking），物体表现得比设定更硬。刚体是一团点在内部约束柔度趋于 0 时的极限：3N 个自由度塌缩为 6 个。Bullet 直接以这 6 个参数为未知量，Shape Match 则是在点的框架内逼近这一极限。</p>
+<p>普通 Vellum 点只有 position 的 3 个平移自由度，布料的“转动”是点之间相对位置的变化；带 orient 的点（头发、绳）再加 3 个转动自由度，用于表示扭转。去除自由度的方法：质量设为 0（逆质量为 0）；<code>stopped</code> 属性取 1 冻结位置、取 2 冻结转动、取 3 两者都冻结。Pin 约束只是把点拉向目标，并不去除自由度。速度不是自由度，而是状态。</p>
 <h2 id="bullet-一步里-v-和-w-的位置">Bullet 一步里 v 和 w 的位置</h2>
-<pre class="txt"><code>read(P, orient, v, w)
+<pre class="txt"><code>read(position, orient, v, w)
 v, w += 力 / 力矩 带来的变化
-v, w += 约束和碰撞的冲量（打在偏离质心的点上时，线速度和角速度一起改）
-P, orient = integrate(v, w)</code></pre>
-<p>冲量打在偏离质心的点上会同时改 v 和 w，这就是约束方向矩阵 J 里有角速度那几列的原因。所以 Bullet 的 w 是求解量，和 v 同级：先解 w，再由 w 得到 orient。最后一步的旋转写成 VEX 是这样：</p>
+v, w += 约束和碰撞的冲量（作用点偏离质心时，线速度和角速度同时改变）
+position, orient = integrate(v, w)</code></pre>
+<p>冲量作用在偏离质心的点上会同时改变 v 和 w，这正是约束敏感度矩阵 J 含有角速度列的原因。因此 Bullet 中的 w 是求解量，与 v 同级：先解出 w，再由 w 积分出 orient。最后一步的旋转用 VEX 表示如下：</p>
 <pre class="c"><code>vector4 dq = quaternion(v@w * @TimeInc);  // 旋转向量 -&gt; 四元数，弧度
 p@orient = qmultiply(dq, p@orient);       // w 在世界空间，所以 dq 左乘</code></pre>
-<p>这段只说明积分在做什么，Bullet 内部已经做了，不需要自己写。完整的一步见 <a href="bullet-step.html">Bullet 一步的流程</a>，冲量 Jᵀλ 怎么来见 <a href="matrix.html">约束的矩阵形式</a>。</p>
+<p>这段代码只说明积分在做什么，Bullet 内部已完成这一步。完整的一步见 <a href="bullet-step.html">Bullet 一步的流程</a>，冲量 Jᵀλ 的来源见 <a href="matrix.html">约束的矩阵形式</a>。</p>
 <h2 id="旋转群与旋转切空间">旋转为什么这样积分：旋转群与旋转切空间</h2>
-<p>所有旋转放在一起是一个弯曲的 3 维"曲面"（旋转群），不是线性空间：两个旋转不能直接相加，旋转矩阵的元素也不能直接线性插值，那样会跑出这个曲面。对旋转求导得到的东西落在单位元处的切平面上（旋转切空间），它是线性空间，能加减、插值、求平均，只有 3 个自由度，对应的向量就是角速度 w。一句话：旋转群是"转到了哪"，切空间是"往哪转、转多快"。</p>
-<p>推导只有一步。旋转矩阵满足 R·Rᵀ = I，两边对时间求导得 Ṙ·Rᵀ + R·Ṙᵀ = 0，所以 Ṙ·Rᵀ 一定是反对称矩阵 [w]ₓ。于是世界系里 Ṙ = [w]ₓ·R，物体系里 Ṙ = R·[w_b]ₓ。切空间里的"乘法"是交换差 AB − BA，在这里正好就是叉乘 w₁ × w₂，旋转不可交换就体现在这一点上。</p>
-<p>从切空间回到旋转靠指数映射：R = exp([w]ₓ)，把一个轴角向量（方向是轴、长度是角度）变成旋转矩阵，展开就是轴角转旋转公式；反过来，对数把旋转变回轴角。</p>
+<p>全体旋转构成一个弯曲的 3 维流形（旋转群），不是线性空间：两个旋转不能直接相加，旋转矩阵的元素也不能直接线性插值，否则结果会离开这个流形。对旋转求导得到的量落在单位元处的切空间（旋转切空间）中，它是线性空间，可以加减、插值、求平均，只有 3 个自由度，对应的向量就是角速度 w。旋转群描述“转到了哪里”，切空间描述“往哪个方向转、转多快”。</p>
+<p>推导只有一步。旋转矩阵满足 R·Rᵀ = I，两边对时间求导得 Ṙ·Rᵀ + R·Ṙᵀ = 0，因此 Ṙ·Rᵀ 必为反对称矩阵 [w]ₓ。于是世界系中 Ṙ = [w]ₓ·R，物体系中 Ṙ = R·[w_b]ₓ。切空间上的运算是交换差 AB − BA，在三维旋转中恰为叉乘 w₁ × w₂，旋转的不可交换性即体现于此。</p>
+<p>从切空间回到旋转群依靠指数映射：R = exp([w]ₓ)，把轴角向量（方向为轴、长度为角）映射为旋转矩阵，展开即轴角转旋转公式；反方向的对数映射把旋转还原为轴角。</p>
 <div class="tw"><table>
 <thead><tr class="header"><th>写法</th><th>旋转群</th><th>切空间</th><th>运动方程</th></tr></thead>
 <tbody>
 <tr><td>旋转矩阵</td><td>3×3 正交矩阵，行列式为 1</td><td>3×3 反对称矩阵</td><td>Ṙ = [w]ₓ·R</td></tr>
-<tr><td>单位四元数</td><td>四维空间里的单位球面，双覆盖旋转</td><td>纯虚四元数</td><td>q̇ = ½·w·q（w 在世界系）</td></tr>
+<tr><td>单位四元数</td><td>四维空间中的单位球面，双覆盖旋转</td><td>纯虚四元数</td><td>q̇ = ½·w·q（w 在世界系）</td></tr>
 </tbody></table></div>
-<p>Houdini 里对应得很直接：角速度属性是切空间元素，朝向属性 orient 是旋转群元素。每步积分 orient ← exp(½·w·Δt)·orient，就是先在切空间里走一步，再用指数映射回到旋转上，上一节那行 VEX（角速度乘时间步转成四元数再左乘）做的正是这件事。左乘只对世界系角速度成立，物体系角速度要右乘。</p>
-<p>你在原笔记里问"四元数就是旋转群？"：是，单位四元数本身也构成一个旋转群，只是它双覆盖普通旋转，q 和 −q 是同一个朝向。它和旋转矩阵是同一件事的两种写法，切空间都是 3 维的角速度向量，只是嵌进去的方式不同。</p>
+<p>单位四元数本身也构成群，但它双覆盖普通旋转，q 与 −q 表示同一朝向。它与旋转矩阵是同一旋转群的两种表示，切空间都是 3 维角速度向量，只是嵌入方式不同。</p>
+<p>Houdini 中的对应很直接：angular velocity 是切空间元素，orient 是旋转群元素。每步积分 orient ← exp(½·w·Δt)·orient，即先在切空间中走一步，再经指数映射回到旋转群；上一节的 VEX（角速度乘时间步转为四元数后左乘）做的正是这件事。左乘只适用于世界系角速度，物体系角速度需要右乘。</p>
 <h2 id="houdini-里的注意点">Houdini 里的注意点</h2>
-<p><code>v@w</code> 的单位是弧度/秒（RBD Packed Object 文档）；RBD Point Object 的 Angular Velocity 参数用度/秒，两者不要混。<code>orient</code> 是绕 <code>pivot</code> 的朝向，直接改 <code>orient</code> 不用同步 packed transform，Bullet 在时间步结束时更新。SOP 里的 <code>v</code>、<code>w</code> 要 <code>inheritvelocity</code> 非零才会覆盖初速度。休眠同样分线、角两个阈值：<code>bullet_linear_sleep_threshold</code>、<code>bullet_angular_sleep_threshold</code>。</p>
+<p><code>w</code> 的单位是弧度/秒（RBD Packed Object 文档）；RBD Point Object 的 Angular Velocity 参数以度/秒为单位，两者不可混用。<code>orient</code> 是绕 <code>pivot</code> 的朝向，直接修改 <code>orient</code> 无需同步 packed transform，Bullet 在时间步结束时更新。SOP 中的 <code>v</code>、<code>w</code> 需要 <code>inheritvelocity</code> 非零才会覆盖初速度。休眠判定同样分线、角两个阈值：<code>bullet_linear_sleep_threshold</code>、<code>bullet_angular_sleep_threshold</code>。</p>
 <h2 id="和-vellum-对比">和 Vellum 对比</h2>
 <div class="tw"><table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th></th>
@@ -460,31 +452,29 @@ p@orient = qmultiply(dq, p@orient);       // w 在世界空间，所以 dq 左�
 <tbody>
 <tr class="odd">
 <td>旋转状态</td>
-<td>每个刚体都有 <code>orient</code></td>
-<td>点上有 <code>orient</code></td>
+<td>每个刚体都有 orient</td>
+<td>点上有 orient</td>
 <td>不需要</td>
 </tr>
 <tr class="even">
 <td>角速度</td>
-<td><code>w</code> 是求解量</td>
-<td>有 <code>w</code>，但属于约束解完之后的结果</td>
+<td>w 是求解量</td>
+<td>有 w，但它是约束解完之后的结果</td>
 <td>不需要</td>
 </tr>
 <tr class="odd">
 <td>求解什么</td>
-<td>用冲量解 <code>v</code>、<code>w</code>，再积分</td>
-<td>把 <code>orient</code> 投影到满足约束，再反推 <code>w</code></td>
-<td>只投影 <code>P</code>，再反推 <code>v</code></td>
+<td>用冲量解 v、w，再积分</td>
+<td>把 orient 投影到满足约束，再反推 w</td>
+<td>只投影 position，再反推 v</td>
 </tr>
 </tbody>
 </table></div>
-<p>Vellum 不是完全不管角速度。头发需要点朝向和对应的角速度，还带 <code>orientprevious</code>、<code>orientlast</code>、<code>wprevious</code>、<code>wlast</code>；<code>inertia</code> 是点抵抗头发旋转约束的能力，为 0 时点不旋转（杆的部分见 <a href="rod.html">带朝向的杆</a>）。反推的关系和 v = (x_new − x_old) / dt 同构：</p>
+<p>Vellum 并非完全不处理角速度。头发需要点朝向及对应的角速度，并带 <code>orientprevious</code>、<code>orientlast</code>、<code>wprevious</code>、<code>wlast</code>；<code>inertia</code> 是点抵抗头发旋转约束的能力，为 0 时点不旋转（杆的部分见 <a href="rod.html">带朝向的杆</a>）。角速度的反推与 v = (x_new − x_old) / dt 同构：</p>
 <pre class="txt"><code>w ≈ 2 · Im(q_new · conj(q_old)) / dt     // 小角度近似</code></pre>
-<p>这是通用 XPBD 写法，没有核对 Vellum 内部实现（待查）。速度层和位置层的总体对比见 <a href="layers.html">位置层与速度层</a>。</p>
-<blockquote class="src"><p>原笔记（1 篇）：线量与角量：P / orient、v / w</p>
-</blockquote>
+<p>这是通用的 XPBD 写法，Vellum 内部实现未核实。</p>
 </article>
-<nav class="pn"><div></div><a class="n" href="layers.html"><span>02 →</span>位置层与速度层</a></nav>
+<nav class="pn"><div></div><a class="n" href="layers.html"><span>→</span>位置层与速度层</a></nav>
 </main>
 </body>
 </html>

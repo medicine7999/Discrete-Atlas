@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>自由液面与窄带 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>自由液面与窄带 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「存储结构」中的一页：自由液面与窄带。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -818,13 +818,13 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="dissipation.html" aria-label="上一篇">←</a><span class="dim mono">14 / 19</span><a href="sparse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#store">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="grid-layout.html" aria-label="上一篇">←</a><a href="../con/build-graph.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>14</b>　耗散、液面与存储　·　引用 4 篇笔记</div><h1>自由液面与窄带</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#store" style="color:inherit;text-decoration:none">存储结构</a></div><h1>自由液面与窄带</h1></div>
 <article>
-<p>自由液面不是一个单独的”Surface SDF 自适应”功能，而是一条以 surface SDF 为核心、被好几个模块消费的数据链：SDF 描述几何，surfaceweights 把它变成投影权重，压力自适应改变求解网格，窄带截断和速度清理减少存储。几种 bandwidth 各管一件事，不要默认是同一条带。Pyro 没有自由液面，这一页的东西它一概不需要。</p>
+<p>自由液面不是一个单独的「Surface SDF 自适应」功能，而是一条以 surface SDF 为核心、被多个模块使用的数据链：SDF 描述几何，surfaceweights 把它变成投影权重，压力自适应改变求解格子，窄带截断和速度清理减少存储。几种 bandwidth 各管一件事，不是同一条带。Pyro 没有自由液面，这一页的内容都不涉及它。</p>
 <h2 id="一条数据链四个消费者">一条数据链，四个消费者</h2>
-<p>按子步的顺序摊开，surface 在一步里被这样用：</p>
+<p>按子步顺序展开，surface 在一步里被这样使用：</p>
 <pre class="txt"><code>surface        = rebuild_sdf(particles) 或 外部输入 / 引导场     # 几何表示：φ = 0 是液面，符号分内外
 surfaceweights = sdf_to_fog(surface)                             # 液面切过的格子里液体占多少，给投影当权重
 pressure       = project(vel, surface, surfaceweights,
@@ -832,10 +832,10 @@ pressure       = project(vel, surface, surfaceweights,
                  [开 Solve Pressure with Adaptivity：            # 求解网格在液面附近保持细格，
                   Fine-cell Bandwidth 内细格，往里逐级变粗]      # 这是分辨率策略，不截断 SDF
 cache          = fluid_compress(surface, vel)                    # 写盘前：SDF 截到 ±bandwidth，远场速度清零</code></pre>
-<p>surface 是表示液体与空气界面的有符号距离场，φ = 0 对应界面。粒子可以重建它，也可以从外部输入或引导场得到（Ocean 的引导层就是每帧从外面喂一个 surface，见 <a href="ocean-guide.html">引导海面层</a>）。无论来源如何，SDF 都只是几何表示，它本身不等于压力解，也不等于自适应网格。</p>
-<p>surfaceweights 从 surface 派生，表示压力采样位置附近的流体体积分数，给 Variational / Adaptive 这类考虑亚体素界面的投影用。它不是 SDF，也不是速度或压力；也不能和从碰撞体 SDF 来的 collisionweights 混为一谈，前者处理液体与空气，后者处理液体与固体，见 <a href="weights.html">权重进投影矩阵</a>。</p>
-<p>压力自适应在液面附近保留细网格、向液体内部逐渐粗化，在八叉树上解完再插值回细网格并平滑，Fine-cell Bandwidth 控制细格带的宽度，见 <a href="project.html">压力投影</a> 的 Adaptive 一节。这里的”细网格带”是空间分辨率策略，不同于把 SDF 数值限制在某个距离内的 SDF 窄带，也不能据此推断压力只在 SDF 窄带内存在或求解。</p>
-<p>表面张力通过液面上的 surfacepressure 进入投影，这是边界压力条件的用途，不等同于 surfaceweights 或自适应网格，见 <a href="tension.html">表面张力</a>。</p>
+<p>surface 是表示液体与空气界面的有符号距离场，φ = 0 对应界面。它可以由粒子重建，也可以来自外部输入或引导场（Ocean 的引导层就是每帧从外部输入一个 surface，见 <a href="ocean-guide.html">引导海面层</a>）。无论来源如何，SDF 都只是几何表示，本身既不是压力解，也不是自适应格子。</p>
+<p>surfaceweights 由 surface 派生，表示压力采样位置附近的流体体积分数，供 Variational / Adaptive 这类考虑亚体素界面的投影使用。它不是 SDF，也不是速度或压力；它与由碰撞体 SDF 得到的 collisionweights 也不同，前者处理液体与空气，后者处理液体与固体，见 <a href="weights.html">权重进投影矩阵</a>。</p>
+<p>压力自适应在液面附近保留细格、向液体内部逐渐粗化，在八叉树上求解后再插值回细格并平滑，Fine-cell Bandwidth 控制细格带的宽度，见 <a href="project.html">压力投影</a> 的 Adaptive 一节。这条细格带是空间分辨率策略，不同于把 SDF 数值限制在某个距离内的 SDF 窄带，也不能据此推断压力只在 SDF 窄带内存在或求解。</p>
+<p>表面张力通过液面上的 surfacepressure 进入投影，这是边界压力条件的用途，与 surfaceweights 和自适应格子无关，见 <a href="tension.html">表面张力</a>。</p>
 <figure class="f-surface box"><span class="tag">图 · 窄带：只有液面附近是真的</span>
 <div class="f-surface-lab"></div>
 <figcaption>右边面板把液体格按“离液面几格”分开：亮的是窄带以内，淡斜线的是更深的液体。滑块只改这张图的显示，不改模拟：Houdini 里开了窄带，带外不再放粒子，带内的 velocity、pressure、surfaceweights 才是解出来的；出了带是“未解算”，不是物理上的零。</figcaption>
@@ -860,6 +860,7 @@ cache          = fluid_compress(surface, vel)                    # 写盘前：S
 }
 </script>
 </figure>
+<p>SDF 是离散存储、连续使用：任意位置的值由周围 8 个采样点三线性插值得到（VEX 的 volumesample），所以零等值面的精度不受格点限制。纯水平集的 φ 被不均匀的速度平流后，等值线会被挤密或拉稀，|∇φ| 偏离 1，需要重初始化。Houdini 22 中，Gas Reinitialize SDF 没有被任何官方解算器用作子节点；纯水平集的 Fluid Solver 有 Reinitialize SDF 开关（默认关，参数 Rate、Iterations）；FLIP Solver 有 surfacereinit（界面标签 Smooth Surface，默认开）。</p>
 <h2 id="几种带宽要分开看">几种带宽要分开看</h2>
 <div class="tw"><table>
 <colgroup>
@@ -897,22 +898,59 @@ cache          = fluid_compress(surface, vel)                    # 写盘前：S
 </tr>
 </tbody>
 </table></div>
-<p>原页的排查顺序：先确认 surface 从哪里来、描述的界面是什么；再确认投影怎么用 surface、是否需要 surfaceweights；开了压力自适应就单独检查 Fine-cell Bandwidth 和内部粗化；最后再看缓存压缩是否对 SDF 或速度做了截断。排查时先问自己一句：“当前讨论的是几何表示、压力边界权重、求解网格分辨率，还是缓存优化？”明确这一点，通常就不会把几个”带宽”混成同一个功能。</p>
+<p>分析一个自由液面问题，按数据链的顺序依次确认四件事：surface 从哪里来、描述的是哪个界面；投影怎样使用 surface，是否需要 surfaceweights；开了压力自适应时，Fine-cell Bandwidth 和内部粗化是否合适；缓存压缩是否对 SDF 或速度做了截断。每个「带宽」分属几何表示、压力边界权重、求解格子分辨率、缓存优化中的一项。</p>
 <h2 id="窄带里的字段在哪儿有效">窄带里的字段在哪儿有效</h2>
-<p>你记下的核心一句：</p>
-<blockquote>
-<p>域内只有 surface SDF 是真实的。vel、pressure、surfaceweights 都只在它的 |φ| &lt; bandwidth 内有效；出了带就是”未解算”（unresolved / inactive），不是物理上的零。</p>
-</blockquote>
-<p>也就是说，带外存储成 background 或 inactive 的值，不能直接当成速度为 0、压力为 0 来读。原页同时留了一句适用范围：具体哪些字段被激活、怎么外推，仍以对应 FLIP Solver 的配置为准，各字段的激活范围由各自模块、外推和存储方式决定，不能只凭一个 surface 带宽一概而论。带外深处的格子 surface 仍然是负值，按 Houdini 窄带文档的说法求解器仍把它当液体，而不是当空气（待查，ocean-guide 那页的”窄带外格子当空气”也要一起核对）。带外速度缺的部分靠外推补，见 <a href="extrapolate.html">外推与补粒子</a>。</p>
-<h2 id="发射源只撒窄带省掉第-0-帧的内存峰值">发射源只撒窄带：省掉第 0 帧的内存峰值</h2>
-<p>即使开了 Narrow Band，普通流程也是先把容器整块填满粒子，到第 1 帧解算开始时 FLIP Solver 再瞬间删掉几百万个深层粒子，第 0 帧会出现极端的内存峰值，只是马上又被丢弃。优化思路是在 SOP 侧、发射源生成阶段就用 SDF 当掩码，用一串 VDB 节点构造”窄带 SDF + 窄带粒子”写回 FLIP Object，只在窄带区域内撒粒子。这样第 0 帧就只有必要的粒子和体素，启动峰值内存降下来，缓存体积也和模拟域的真实工作集一致。Houdini 文档 fluid/narrowband 页（原页存了书签）有一张对比图，右侧是只在轮廓窄带里撒了粒子的恐龙。具体用了哪几个 VDB 节点原页没写，要对着文档那张图的网络查（待查）。</p>
-<h2 id="fluid-compress写盘前的两个清理">Fluid Compress：写盘前的两个清理</h2>
-<p>Fluid Compress 把从 DOP 导入的混合数据拆成三路（粒子、surface SDF、速度加压力），各自压缩后再合并输出。它的目标是减少写盘和稀疏 Volume 的数据量，不是投影的自适应离散。粒子那一路的 Pack Points 和 VDB Points 量化对比放在 <a href="sparse.html">稀疏与存储</a>。SDF 和速度两路各有一个 VOP 网络，核心目的都是在不破坏后续解算和渲染的前提下清掉无用体素。</p>
-<p>第一个是 clamp_bandwidth，把 SDF 截到 ±bandwidth：</p>
+<p>窄带域内只有 surface SDF 是真实的。vel、pressure、surfaceweights 只在 |φ| &lt; bandwidth 内有效；出了带是「未解算」（unresolved / inactive），不是物理上的零。带外存储为 background 或 inactive 的值，不能当作速度为 0、压力为 0 来读。哪些字段被激活、怎样外推，由各自模块、外推和存储方式决定，不能只凭一个 surface 带宽一概而论。带外深处的格子 surface 仍为负值，求解器把它当液体而不是空气。带外速度缺失的部分靠外推补齐，见 <a href="extrapolate.html">外推与补粒子</a>。</p>
+<p>窄带还可以前移到发射阶段。即使开了 Narrow Band，常规流程也先把容器整块填满粒子，到第 1 帧解算开始时 FLIP Solver 才删掉几百万个深层粒子，第 0 帧出现极端的内存峰值。在 SOP 侧的发射源阶段就用 SDF 作掩码，构造「窄带 SDF + 窄带粒子」写入 FLIP Object，只在窄带内撒粒子，第 0 帧就只有必要的粒子和体素，启动峰值内存下降，缓存大小也与模拟域的真实工作集一致。</p>
+<h2 id="fluid-compress写盘前的两个清理">Fluid Compress：写盘前的清理</h2>
+<p>Fluid Compress 把从 DOP 导入的数据拆成三路（粒子、surface SDF、速度加压力），分别压缩后再合并输出。它的目标是减少写盘量和稀疏 Volume 的数据量，与投影的自适应离散无关。</p>
+<p>粒子那一路有两种打包方式，由一个开关二选一：标准模式输出带 tile 包围盒的 packed geometry，兼顾兼容性和加载；高压缩模式用 VDB Points 的 16 位坐标量化，以极小的坐标精度换取最小的文件。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Pack Points</th>
+<th>Convert VDB Points</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>底层结构</td>
+<td>Houdini 原生 Packed Primitive，按 Tile Size 把粒子分进空间块，每块一个 packed prim</td>
+<td>OpenVDB Points，粒子挂进 VDB 的 leaf 体素里</td>
+</tr>
+<tr class="even">
+<td>坐标</td>
+<td>不压缩，仍是 32-bit float</td>
+<td>位级量化，例如 16-bit Fixed Point：把 32 位世界坐标换成相对体素中心的 16 位定点偏移</td>
+</tr>
+<tr class="odd">
+<td>省下的</td>
+<td>主要是视口显示和 I/O 的组织开销，文件大小压缩有限</td>
+<td>坐标和属性经量化后明显变小</td>
+</tr>
+<tr class="even">
+<td>用途</td>
+<td>视口快速预览、分块延迟加载（Delay Load）</td>
+<td>磁盘缓存长期存储</td>
+</tr>
+<tr class="odd">
+<td>下游</td>
+<td>Unpack 还原成普通点</td>
+<td>Convert VDB Points 的 Unpack 模式或 VDB 节点</td>
+</tr>
+</tbody>
+</table></div>
+<p>SDF 那一路是 clamp_bandwidth，把 SDF 截到 ±bandwidth：</p>
 <pre class="txt"><code>surface = clamp(surface, −bandwidth, +bandwidth)
 # 远处的 SDF 全变成同一个常值 → VDB 把这些平坦区域合并成 tile，冗余体素消失</code></pre>
-<p>流体内部极深或空气中极远处的 SDF 数值对生成 mesh 毫无作用，统一截成常值后 VDB 能直接吃掉。网络前半还有一段边界处理：用 voxelpad 把体素索引夹在包围盒内，算原体素位置和夹住后位置之间的距离 dist，靠近包围盒边缘的体素再加上这段距离，让 SDF 在网格边缘平滑过渡，不出现陡峭的不连续（节点链 ix / iy / iz → subtract → clamp → volumeindextopos → distance → add）。</p>
-<p>第二个是 limit_velocity_bandwidth，把与液面无关的远场速度清零。原网络 Sticky Note 写的算法：当前体素速度不为零、且在窄带之外，就沿速度场逆向走一个时间步，走回去还在窄带外，就把速度清零。它回答的问题是”上一瞬间这个速度体素是不是从液面喷出来的”：回溯后进了窄带，说明是飞溅或表面运动的推力，保留；仍在带外，就是与表面演化无关的孤立速度，置 0，VDB 随后把它当背景删掉。写成 VEX 大致是（补写，按原页的 VOP 描述改写，原网络用 advectbyvolumes 回溯）：</p>
+<p>液体内部很深或空气中很远处的 SDF 数值对生成 mesh 没有作用，统一截成常值后 VDB 直接把它们合并成 tile。网络前半段还有一段边界处理：用 voxelpad 把体素索引夹在包围盒内，计算原体素位置与夹住后位置的距离 dist，靠近包围盒边缘的体素再加上这段距离，使 SDF 在格子边缘平滑过渡，不出现陡峭的不连续（节点链 ix / iy / iz → subtract → clamp → volumeindextopos → distance → add）。</p>
+<p>速度那一路是 limit_velocity_bandwidth，把与液面无关的远场速度清零：当前体素速度不为零且在窄带之外时，沿速度场逆向走一个时间步，若仍在窄带外，就把速度清零。它判断的是「上一瞬间这个速度体素是否从液面而来」：回溯后进入窄带，说明是飞溅或表面运动带出的速度，保留；仍在带外，就是与表面演化无关的孤立速度，置 0，VDB 随后把它当作背景删除。Fluid Compress 的 VOP 网络用 advectbyvolumes 回溯，等价的 VEX 如下：</p>
 <pre class="c"><code>// Volume Wrangle，surface 与 vel 在同一个输入里
 float d = abs(@surface);
 if (chi(&quot;limitvel&quot;) &amp;&amp; d &gt; chf(&quot;velband&quot;)
@@ -923,11 +961,9 @@ if (chi(&quot;limitvel&quot;) &amp;&amp; d &gt; chf(&quot;velband&quot;)
     if (d0 &gt; chf(&quot;velband&quot;))
         v@vel = {0, 0, 0};
 }</code></pre>
-<p>触发条件对应原网络的三个判断：深度超出窄带（cur_depth &gt; velband），速度模长平方大于阈值（dot(vel, vel) &gt; minspeed²），以及开了 limitvel 开关。原页表格里”位量化后体积可缩减 50%~70%“没有出处，删掉。</p>
-<blockquote class="src"><p>原笔记（4 篇）：FLIP 自由液面：Surface SDF、窄带与自适应（总览）、Fluid Compress、FLIP 窄带字段的有效域、发射源Narrow Band优化步骤</p>
-</blockquote>
+<p>触发条件对应网络里的三个判断：深度超出窄带（cur_depth &gt; velband），速度模长平方大于阈值（dot(vel, vel) &gt; minspeed²），以及 limitvel 开关打开。</p>
 </article>
-<nav class="pn"><a href="dissipation.html"><span>← 13</span>耗散与补偿：能量被谁吃掉了</a><a class="n" href="sparse.html"><span>15 →</span>稀疏与存储</a></nav>
+<nav class="pn"><a href="grid-layout.html"><span>←</span>同位与交错：值存在格子哪里</a><a class="n" href="../con/build-graph.html"><span>→</span>约束图怎么建</a></nav>
 </main>
 </body>
 </html>

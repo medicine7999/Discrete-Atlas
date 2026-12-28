@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIMD、SIMT 与 lane 空转 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>SIMD、SIMT 与 lane 空转 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「到机器」中的一页：SIMD、SIMT 与 lane 空转。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,20 +70,20 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="cpu-core.html" aria-label="上一篇">←</a><span class="dim mono">08 / 24</span><a href="memory.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#mach">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="cpu-core.html" aria-label="上一篇">←</a><a href="memory.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>08</b>　硬件与底层 · CPU　·　引用 2 篇笔记</div><h1>SIMD、SIMT 与 lane 空转</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#mach" style="color:inherit;text-decoration:none">到机器</a></div><h1>SIMD、SIMT 与 lane 空转</h1></div>
 <article>
-<p>向量化是并行化的一种具体形式，但两者并不等同，也对应不同的硬件执行方式：CPU 上是 SIMD，一条向量指令推进一个寄存器里的几条 lane；GPU 上是 SIMT，32 个线程编成一个 warp 锁步执行。两种都怕同一件事：同组的 lane 走了不同的分支或工作量不均，先做完的只能空转等着，整组的耗时由最慢的那条决定。</p>
+<p>向量化是并行化的一种具体形式，两者并不等同，对应的硬件执行方式也不同：CPU 上是 SIMD，一条向量指令推进一个寄存器里的若干条 lane；GPU 上是 SIMT，32 个线程编成一个 warp 锁步执行。两者怕的是同一件事：同组 lane 走了不同分支或工作量不均，先完成的只能空转等待，整组耗时由最慢的一条决定。</p>
 <h2 id="并行化与向量化">并行化与向量化</h2>
 <p>并行化（Parallelization）是广义概念，指同时利用多个计算单元推进计算任务，常见形式包括多核多线程并行、分布式并行和数据级并行。</p>
-<p>向量化（Vectorization，常对应 SIMD）是数据级并行的一种方式：一条向量指令作用于多个数据元素，例如把多个浮点数或整数打包到 128 位、256 位或 512 位向量寄存器中处理。它让同一条指令覆盖多个数据 lane；实际吞吐和延迟取决于处理器与指令，不应简单理解为所有运算都在一个时钟周期内完成。</p>
+<p>向量化（Vectorization，通常对应 SIMD）是数据级并行的一种方式：一条向量指令作用于多个数据元素，例如把多个浮点数或整数打包进 128 位、256 位或 512 位向量寄存器处理。它让一条指令覆盖多个数据 lane；实际吞吐与延迟取决于处理器和具体指令，并不意味着所有运算都在一个时钟周期内完成。</p>
 <pre class="txt"><code>并行化
 ├── 任务级并行：多线程、分布式任务
 └── 数据级并行
     ├── SIMD：向量指令同时处理多个数据 lane（常见于 CPU）
     └── SIMT：大量线程以 Warp / Wavefront 为组执行（常见于 GPU）</code></pre>
-<p>放到 Houdini 里，一个 Point Wrangle 两层都占（补写）：TBB 把点按页切块分给各个核，是任务级的多线程；每个核里同一份代码扫过一块点，是数据级的 lane，见 <a href="compile.html">编译栈：VEX 表达式 → 执行</a> 的执行后端一节。</p>
+<p>在 Houdini 中，一个 Point Wrangle 同时占据两层：TBB 把点按页切块分给各个核，是任务级多线程；每个核内同一份代码扫过一块点，是数据级的 lane，见 <a href="compile.html">编译栈：VEX 表达式 → 执行</a> 的执行后端一节。</p>
 <figure class="f-cl-simd-2 box"><span class="tag">图 · 并行化的关系树</span>
 <style>
 .f-cl-simd-2{margin:2.2em 0;padding:34px 20px 18px}
@@ -114,7 +114,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button type="button" data-op="all">全部</button>
 </div>
 <p class="ro" id="f-cl-simd-2-ro"></p>
-<figcaption>笔记里那棵关系树：向量化（SIMD）只是数据级并行的一支，数据级并行又只是并行化的一种。点任一节点（或按"下一个节点"），它的上游和下游亮起来，读数行写这一层是什么、在 Houdini 里落在哪里。</figcaption>
+<figcaption>并行化的关系树：向量化（SIMD）只是数据级并行的一支，数据级并行又只是并行化的一种。点任一节点（或按"下一个节点"），它的上游和下游亮起来，读数行写这一层是什么、在 Houdini 里落在哪里。</figcaption>
 <script>
 {
 /*CORE*/
@@ -125,7 +125,7 @@ const NODES = [
   { n: 'SIMD · CPU', s: '一条指令 × 多个 lane', x: 320, y: 174, p: 2, d: '程序或编译器把多个元素打包进 128 / 256 / 512 位向量寄存器，一条向量指令推进多个 lane；分支靠掩码，两条路都跑。不应理解为所有运算都在一个时钟周期内完成。' },
   { n: 'SIMT · GPU', s: '线程按组锁步', x: 470, y: 174, p: 2, d: '程序员写"一个线程处理一个元素"的标量代码，硬件给每个线程独立状态和寻址，再按 Warp / Wavefront 成组推进；分歧时硬件自动加掩码，空着的 lane 就是空转。' },
   { n: 'SSE · AVX · NEON', s: 'AVf-cl-simd-2-512 = 16 × float', x: 320, y: 228, p: 3, d: 'AVX2 是 256 位，一次 8 个单精度；AVf-cl-simd-2-512 是 512 位，一次 16 个单精度，另有 8 个掩码寄存器让 if-else 不用跳转。' },
-  { n: 'warp 32', s: 'wavefront 64', x: 470, y: 228, p: 4, d: 'NVIDIA 的 warp 是 32 个线程；AMD 的 wavefront 在 GCN 上是 64 个，RDNA 起也能按 32 跑（补写）。' }
+  { n: 'warp 32', s: 'wavefront 64', x: 470, y: 228, p: 4, d: 'NVIDIA 的 warp 是 32 个线程；AMD 的 wavefront 在 GCN 上是 64 个，RDNA 起也能按 32 跑。' }
 ];
 function ancestors(i) { const a = []; while (i >= 0) { a.push(i); i = NODES[i].p; } return a; }
 function descendants(i) { const out = [i]; for (let k = 0; k < NODES.length; k++) if (NODES[k].p >= 0 && out.includes(NODES[k].p) && !out.includes(k)) out.push(k); return out; }
@@ -165,19 +165,18 @@ draw();
 </script>
 </figure>
 <h2 id="simd-与-simt">SIMD 与 SIMT</h2>
-<p>SIMD（Single Instruction, Multiple Data）：编译器或硬件把多个数据元素放进向量寄存器，由一条向量指令统一推进多个 lane 的计算。常见于 CPU 向量扩展，如 SSE、AVX、NEON。</p>
-<p>SIMT（Single Instruction, Multiple Threads）：硬件为大量线程提供各自的状态与寻址能力，再按 Warp 或 Wavefront 等分组执行指令，常见于 GPU。线程看起来相对独立，但同组线程通常以批次方式推进；分支分化可能影响效率。</p>
-<p>SIMD 与 SIMT 都能实现数据并行，但线程状态、指令表达与调度方式不同。差别落在谁来写”一组”（补写）：SIMD 是程序（或编译器）明着把 8 个、16 个数塞进一个寄存器，写的是向量代码；SIMT 是程序员写”一个线程处理一个元素”的标量代码，硬件自己把 32 个线程拼成一组。GPU 编程框架（如 LuisaCompute）通常还会结合线程或任务调度来组织工作。</p>
-<p>组的大小：NVIDIA 的 warp 是 32 个线程，AMD 的 wavefront 在 GCN 上是 64 个（RDNA 起也能按 32 跑）（补写）。Gas Dynamics 稀疏与存储那页有”512 个线程一个 wavefront”的说法，按这里改正。</p>
+<p>SIMD（Single Instruction, Multiple Data）：编译器或程序把多个数据元素放进向量寄存器，由一条向量指令统一推进多个 lane 的计算。常见于 CPU 向量扩展，如 SSE、AVX、NEON。</p>
+<p>SIMT（Single Instruction, Multiple Threads）：硬件为大量线程提供各自的状态与寻址能力，再按 Warp 或 Wavefront 分组执行指令，常见于 GPU。线程在编程模型上相对独立，但同组线程以批次方式推进，分支分化会降低效率。</p>
+<p>两者都实现数据并行，区别在于由谁组成“一组”：SIMD 由程序或编译器显式把 8 个、16 个数据放进一个寄存器，写的是向量代码；SIMT 由程序员写“一个线程处理一个元素”的标量代码，硬件把 32 个线程拼成一组。</p>
+<p>组的大小：NVIDIA 的 warp 为 32 个线程，AMD 的 wavefront 在 GCN 上为 64 个（RDNA 起也可按 32 运行）。</p>
 <h2 id="向量化的适用条件">向量化的适用条件</h2>
 <ul>
-<li>数据连续、访问规整：步长固定、访存模式规整时，向量加载与存储通常更容易充分利用各个 lane。</li>
-<li>控制流分支较少：大量不规则条件分支可能造成掩码 lane 空转，或在 SIMT 上引发路径分化，降低执行单元利用率。</li>
-<li>迭代间依赖较少：循环迭代之间缺乏强数据依赖时，更容易展开并向量化执行。</li>
+<li>数据连续、访问规整：步长固定、访存模式规整时，向量加载与存储更容易充分利用各 lane。</li>
+<li>控制流分支较少：大量不规则条件分支会造成掩码 lane 空转，或在 SIMT 上引发路径分化，降低执行单元利用率。</li>
+<li>迭代间依赖较少：循环迭代之间没有强数据依赖时，更容易展开并向量化执行。</li>
 </ul>
-<p>三条其实是同一个要求的三面：同一组 lane 要在同一时刻做同一件事、读挨着的数据、互不等待（补写）。第二条在 CPU 和 GPU 上的样子不同：CPU 的 SIMD 用掩码把不该算的 lane 关掉，两条路都跑一遍；GPU 的 SIMT 是硬件自动给分歧的线程加掩码，效果一样，都是有一部分 lane 空着。</p>
+<p>三条是同一个要求的三个侧面：同一组 lane 要在同一时刻做同一件事、读相邻的数据、互不等待。第二条在 CPU 和 GPU 上形式不同：CPU 的 SIMD 用掩码关闭不该计算的 lane，两条路径都执行一遍；GPU 的 SIMT 由硬件自动给分歧的线程加掩码。效果相同，都有一部分 lane 空置。</p>
 <h2 id="cpu-那一侧avx-512-有多宽">CPU 那一侧：AVX-512 有多宽</h2>
-<p>这张表原在编译栈笔记里，编译栈页只留了降频那两句，能力放在这里。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -205,15 +204,15 @@ draw();
 </tr>
 </tbody>
 </table></div>
-<p>（表中数字由寄存器宽度除以元素宽度得出。）</p>
+<p>（表中数字为寄存器宽度除以元素宽度。）</p>
 <ul>
-<li>基础算术与浮点：加、减、乘、除、平方根；融合乘加 FMA，一次完成 a × b + c，这对数值模拟和线性代数很重要；超越函数 ER，给出指数、对数、倒数、倒数平方根的高精度近似。</li>
-<li>整数与位运算：8 到 64 位的整数加减、移位、逻辑运算；三元逻辑运算，一条指令完成复杂的布尔组合；位计数，统计二进制位中 1 的个数。</li>
-<li>数据搬运与排列：Scatter / Gather，直接从不连续的地址读写向量，适合 Point Cloud、稀疏矩阵；Permute / Blend，在向量内部重排元素。</li>
-<li>掩码：8 个专门的掩码寄存器，几乎所有运算都可以条件执行，if-else 分支不需要跳转。</li>
+<li>基础算术与浮点：加、减、乘、除、平方根；融合乘加 FMA，一次完成 a × b + c，对数值模拟和线性代数尤为重要；超越函数扩展 ER，给出指数、对数、倒数、倒数平方根的高精度近似。</li>
+<li>整数与位运算：8 到 64 位整数加减、移位、逻辑运算；三元逻辑运算，一条指令完成任意三输入布尔组合；位计数，统计二进制位中 1 的个数。</li>
+<li>数据搬运与排列：Scatter / Gather，直接从不连续地址读写向量，适用于 Point Cloud、稀疏矩阵；Permute / Blend，在向量内部重排元素。</li>
+<li>掩码：8 个专用掩码寄存器，几乎所有运算都可条件执行，if-else 分支无需跳转。</li>
 </ul>
-<p>理论吞吐：设频率 f、核心数 N、每核单周期并发浮点数 F，则 T_max = N · f · F。AVX-512 单精度下 F = 16，是 AVX2（F = 8）的 2 倍。宽度翻倍不等于快一倍：上面三个适用条件不满足时多出来的 lane 只是空着；Houdini 里还有降频的问题，“低层的能力提升，以高层的频率损失为代价”，见编译栈页。数据跟不上时也一样，体素这类访问不连续的场景，取数比 512 位的计算慢得多，16 宽的 ALU 只能空转，见 <a href="data-stack.html">数据栈：模拟状态 → 字节</a> 的内存墙一节。</p>
-<p>掩码和 Gather 让”有分支、地址不连续”的代码也能塞进向量指令，但不会让空着的 lane 干活（补写）：掩码关掉的 lane 照样占着那一拍，Gather 读不连续地址也比连续加载慢。这就是下面 GPU 那一侧的同一个问题。</p>
+<p>理论吞吐：设频率 f、核心数 N、每核单周期并发浮点数 F，则 T_max = N · f · F。AVX-512 单精度下 F = 16，是 AVX2（F = 8）的 2 倍。宽度翻倍不等于速度翻倍：三个适用条件不满足时，多出的 lane 只是空置；AVX-512 负载还可能触发降频，低层的能力提升以高层的频率损失为代价，见 <a href="compile.html">编译栈</a>。数据供给跟不上时同样如此：体素这类访问不连续的场景，取数比 512 位计算慢得多，16 宽的 ALU 只能空转，见 <a href="data-stack.html">数据栈：模拟状态 → 字节</a> 的内存墙一节。</p>
+<p>掩码与 Gather 让有分支、地址不连续的代码也能写成向量指令，但不会让空置的 lane 做有效工作：被掩码关闭的 lane 照样占用那一拍，Gather 读取不连续地址也比连续加载慢。这与 GPU 一侧是同一个问题。</p>
 <figure class="f-cl-simd box"><span class="tag">图 · warp 里的空转 lane</span>
 <style>
 .f-cl-simd{margin:2.2em 0;padding:34px 20px 18px}
@@ -390,19 +389,22 @@ if (!reduce) play();
 </script>
 </figure>
 <h2 id="gpu-那一侧warp-负载不均空转-lane">GPU 那一侧：warp 负载不均，空转 lane</h2>
-<p>一个 warp 有 32 个线程，锁步执行同一条指令。如果各线程的工作量不同，或者走了不同分支，先做完的 lane 只能等着，整个 warp 的耗时由最慢的那个线程决定。</p>
-<p>在稀疏网格解算里会放大这个问题。活跃区域形状不规则，边界 tile 里只有一部分体素是活跃的，邻居查找也要判断存不存在。于是同一个 warp 里有的线程在算、有的在跳过，访存也不连续（无法 coalesce）。</p>
-<p>这条和 Gas Dynamics 稀疏与存储那组的”GPU 不怕稀疏，GPU 怕的是指针追踪”是一对：稀疏本身可以用压平的数组和按 tile 分配解决，剩下的代价就是边界 tile 里的空 lane。Constraints Dynamics 送去 Bullet 4 调研的「PhysX 5 GPU 开源架构与 Warp 负载均衡机制」「bullet GPU化」讲的也是同一种代价，内容留在那边。</p>
-<p>路径追踪是最典型的例子：每次弹射打到的材质不同，一个 warp 里几种 BSDF 就要依次跑完，再加上按最重材质分配寄存器拖低 occupancy。GPU 的对策是把走同一条路的线程凑到一起：wavefront 先求交、再按材质排序分批着色，硬件的 SER 在 SM 内部把光线重新组进 warp。上面图里”按分支排序后再分 warp”就是这个思路的玩具版。完整的论证（为什么不让 CPU 去排序、CPU 渲染器真正占的便宜是什么）见 <a href="cpu-core.html">CPU 核：猜数据还是多算</a> 的渲染一节。</p>
-<p>分歧小、两条路径都便宜时，用谓词（掩码，全部算完按掩码选）反而比分支省；一边极贵或分歧粒度大，才值得分支或重排，见入口页 <a href="moc.html">一行 VEX 一路走到晶体管</a> 的”分支 × 谓词”一行。warp 在 SM 里怎么调度、寄存器预算怎么决定能同时挂几个 warp，见 <a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>。</p>
-<blockquote class="src"><p>你纠正过我：「原作者都跟我说过了……他的思路是把原来给……SIMT 做好的一个工具……通过 LLVM 映射到了 SIMD 是吗？」对，作者本人的说法更可靠：LuisaCompute 在 CPU 端用 LLVM 做整函数向量化，N 个 GPU 线程合成一组，放进一条 SIMD 寄存器的 N 个通道，标量变量变成宽度 N 的向量，dispatch_id = base + [0..N−1]；分支靠掩码两边都执行再混合，循环跑到所有通道的掩码都为 false；相邻通道访问连续才是向量 load，否则退化成 gather / scatter。性能取决于分支发散和访存连续，和 GPU 上优化 warp 的直觉一致，只是 warp 变成了 AVX 寄存器的宽度，和 ISPC、Intel CPU OpenCL、PoCL 是同一种做法。LuisaCompute 本身是清华 LuisaGroup 的跨平台 GPU 计算框架（LuisaRender 用它），C++ 嵌入式 DSL，kernel 先记录成 AST，再翻译成 CUDA、HLSL、MSL 源码由各家原生 API 编译，编程模型完全是 SIMT。和 OpenCL 比，模型相同（SIMT / NDRange），层次不同：OpenCL 是厂商驱动实现的标准，kernel 是字符串、运行时编译、setArg 逐个传参，生态停滞；Luisa 在原生 API 之上，kernel 用宿主语言写，能用硬件光追和 bindless。Houdini 选 OpenCL 就是为了一套代码覆盖 AMD、NVIDIA、Intel 并回退 CPU；Luisa 是研究组项目，接不进 Houdini 的解算器。</p>
-<p>P2G 不能直接用 scatter 指令：P2G 要累加 grid[i] += w·f，scatter 只是覆盖写，同一个向量里两个 lane 指向同一个格点就丢值。绕法：AVX-512CD 的 vpconflictd 检测重复的 lane，先在寄存器内合并；按格子排序粒子；push 改 pull（遍历格点去 gather 邻域粒子，多一次邻域查询换来没有写冲突，GPU 上也用这招避免 atomicAdd）；分块私有缓冲、最后合并。AVX-512 加速 多点试探积分 也是同一个道理：单个系统各段串行依赖，SIMD 帮不上；做法是许多独立系统按 SoA 排，一条 512 位指令同时推进 8 个 double 或 16 个 float 粒子的同一段，和 Houdini 对每个点、每个体素并行做多段试探回溯一样。</p>
-
-<p>你问：「gather在avx512指令集也有，是一回事吗」。是同一个概念的不同层级（来自 Cray 向量机）：gather 按索引读 dst[k] = mem[idx[k]]，scatter 按索引写 mem[idx[k]] = src[k]；G2P 是 gather，P2G 是 scatter。AVX2 只有 gather（vpgatherdd），AVX-512 才有 scatter（vpscatterdd）。你又说「gather和scatter还是太通用了，这两个语义」，可以换成两根独立的坐标轴：读地址怎么来（自己 x / x + 固定偏移 / x + 数据算出来的偏移，即间接读 / 整张图 / 不读，即生成器），写地址怎么来（写自己 x / 写到数据决定的位置，即间接写）。这条分界线也是 GPU 的性能分界线：固定偏移的访存规整，数据驱动的地址不规整，间接写还会冲突。GPU 上常见的邻居搜索写法也是为了规整：每点算格子 id → 按 id 排序 → 记每格的 [start, end)，同格的点在内存里连续，比链表桶对缓存友好。改写成 GPU 算法后效果会不会变差：只改计算顺序是等价的，最多差浮点舍入（Houdini 的 Volume / VEX 默认就是 32 位，和 GPU 一样）；近似算法（跳点洪泛）有小误差，补一两趟小步长修正；原子操作不可严格复现，要复现得排序后归约；换物理模型才会改变外观。</p>
-<p>原笔记（2 篇）：向量化的解释、示意、warp 负载不均 空转 lane、编译栈：VEX 表达式 → 执行（AVX-512 一节）</p>
-</blockquote>
+<p>一个 warp 有 32 个线程，锁步执行同一条指令。各线程工作量不同或走了不同分支时，先完成的 lane 只能等待，整个 warp 的耗时由最慢的线程决定。</p>
+<p>稀疏网格解算会放大这一问题：活跃区域形状不规则，边界 tile 中只有部分体素活跃，邻居查找还要判断是否存在；于是同一 warp 内有的线程在计算、有的在跳过，访存也不连续，无法合并（coalesce）。GPU 并不怕稀疏本身，怕的是指针追踪：稀疏可以用压平的数组和按 tile 分配解决（见 <a href="../gas/sparse.html">稀疏与存储</a>），剩下的代价就是边界 tile 中的空 lane。GPU 刚体与约束解算中的 warp 负载均衡问题，代价也属于同一类。</p>
+<p>路径追踪是最典型的例子：每次弹射命中的材质不同，一个 warp 中几种 BSDF 要依次执行，加上按最重材质分配寄存器拉低 occupancy。GPU 的对策是把走同一路径的线程聚到一起：wavefront 路径追踪先求交、再按材质排序分批着色，硬件 SER 在 SM 内部把光线重新组进 warp。上图“按分支排序后再分 warp”即这一思路的简化模型。完整论证（为何不由 CPU 排序、CPU 渲染器真正的优势）见 <a href="cpu-core.html#渲染里的例子cpu-渲染器为什么还活着">CPU 核</a> 的渲染一节。</p>
+<p>分歧小、两条路径都便宜时，谓词执行（掩码，全部计算后按掩码选择）反而比分支省；一侧极贵或分歧粒度大时，才值得分支或重排，见 <a href="moc.html">一行 VEX 一路走到晶体管</a> 的“分支 × 谓词”一行。warp 在 SM 中如何调度、寄存器预算如何决定可同时驻留的 warp 数，见 <a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>。</p>
+<h2 id="simt-映射回-simd">SIMT 映射回 SIMD：整函数向量化</h2>
+<p>为 SIMT 编写的 kernel 可以在 CPU 上经 LLVM 做整函数向量化：N 个 GPU 线程合为一组，放进一条 SIMD 寄存器的 N 个通道，标量变量变为宽度 N 的向量，dispatch_id = base + [0..N−1]；分支以掩码两侧都执行再混合，循环运行到所有通道的掩码都为 false；相邻通道访问连续地址时才是向量 load，否则退化为 gather / scatter。性能取决于分支发散与访存连续性，与 GPU 上优化 warp 的判断一致，只是 warp 宽度变成了 AVX 寄存器宽度。ISPC、Intel CPU OpenCL、PoCL 都是这种做法，LuisaCompute 的 CPU 后端也是。</p>
+<p>LuisaCompute 是清华 LuisaGroup 的跨平台 GPU 计算框架（LuisaRender 基于它），采用 C++ 嵌入式 DSL：kernel 先记录为 AST，再翻译成 CUDA、HLSL、MSL 源码，由各家原生 API 编译，编程模型完全是 SIMT。与 OpenCL 相比，两者模型相同（SIMT / NDRange），层次不同：OpenCL 是由厂商驱动实现的标准，kernel 是字符串、运行时编译、以 setArg 逐个传参，生态停滞；Luisa 位于原生 API 之上，kernel 用宿主语言编写，能使用硬件光追和 bindless。Houdini 选择 OpenCL 的理由见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>；Luisa 是研究组项目，无法接入 Houdini 的解算器。</p>
+<h2 id="gather-与-scatter">gather 与 scatter：读地址与写地址</h2>
+<p>gather 按索引读：dst[k] = mem[idx[k]]；scatter 按索引写：mem[idx[k]] = src[k]。G2P 是 gather，P2G 是 scatter。AVX-512 指令集中的 gather 与此是同一个概念的不同层级（概念源自向量机）：AVX2 只有 gather（vpgatherdd），AVX-512 才有 scatter（vpscatterdd）。</p>
+<p>gather 与 scatter 作为语义仍然过于宽泛，可以换成两根独立的坐标轴。读地址如何得到：读自身 x、读 x + 固定偏移、读 x + 由数据算出的偏移（间接读）、读整张图、不读（生成器）。写地址如何得到：写自身 x、写到由数据决定的位置（间接写）。这条分界线也是 GPU 的性能分界线：固定偏移的访存规整，数据驱动的地址不规整，间接写还会冲突。GPU 上常见的邻居搜索写法也是为了规整：每点计算格子 id → 按 id 排序 → 记录每格的 [start, end)，同格的点在内存中连续，比链表桶对缓存友好。</p>
+<p>P2G 不能直接用 scatter 指令：P2G 要累加 grid[i] += w·f，而 scatter 是覆盖写，同一向量中两个 lane 指向同一格点就会丢值。绕法有四种：用 AVX-512CD 的 vpconflictd 检测重复 lane，先在寄存器内合并；按格子排序粒子；push 改 pull，遍历格点去 gather 邻域粒子，以多一次邻域查询换取无写冲突（GPU 上也用此法避免 atomicAdd）；分块私有缓冲，最后合并。粒子与格点之间的传递见 <a href="../gas/p2g.html">粒子与网格之间搬速度</a>。</p>
+<p>AVX-512 加速多点试探积分也是同一道理：单个系统各段之间串行依赖，SIMD 无从下手；做法是把许多独立系统按 SoA 排列，一条 512 位指令同时推进 8 个 double 或 16 个 float 粒子的同一段，与 Houdini 对每个点、每个体素并行执行多段试探回溯相同。</p>
+<p>把算法改写成 GPU 形式不一定改变结果：只改变计算顺序时结果等价，最多差浮点舍入（Houdini 的 Volume 与 VEX 默认就是 32 位，与 GPU 相同）；近似算法（跳点洪泛）有小误差，补一两趟小步长修正即可；原子操作不可严格复现，要复现须排序后再归约；只有更换物理模型才会改变外观。</p>
+<p>gather / scatter 指令本身并不快，基本是逐元素访问缓存，大约每周期一个元素，scatter 更慢；Gather Data Sampling（Downfall）漏洞的微码修补还使受影响的几代 CPU 上 gather 明显变慢。三线性、B 样条这类模板更快的取法是利用 x 方向的连续内存，用普通向量 load / store 一次取一段，只有索引真正随机时才值得用 gather。</p>
 </article>
-<nav class="pn"><a href="cpu-core.html"><span>← 07</span>CPU 核：猜数据还是多算</a><a class="n" href="memory.html"><span>09 →</span>内存带宽</a></nav>
+<nav class="pn"><a href="cpu-core.html"><span>←</span>CPU 核：猜数据还是多算</a><a class="n" href="memory.html"><span>→</span>内存带宽</a></nav>
 </main>
 </body>
 </html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VEX 与 OpenCL 的分工 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>VEX 与 OpenCL 的分工 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「到机器」中的一页：VEX 与 OpenCL 的分工。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,35 +80,25 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><span class="dim mono">06 / 24</span><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#mach">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>06</b>　硬件与底层 · VEX 与 OpenCL　·　引用 3 篇笔记</div><h1>VEX 与 OpenCL 的分工</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#mach" style="color:inherit;text-decoration:none">到机器</a></div><h1>VEX 与 OpenCL 的分工</h1></div>
 <article>
-<p>VEX 和 OpenCL 之争不是语言之争，是数据结构之争：“真正拦住它的不是编译速度，而是数据结构”。结果数量不定的拓扑编辑留给 VEX，规整的数值迭代交给 OpenCL，两边之间用 CSR（偏移数组 + 索引数组）接起来，而偏移数组正是一次 Prefix Sum 算出来的。</p>
-<p>起点是你的一个提问：</p>
-<blockquote>
-<p>这么一看，OpenCL 的编译速度也挺快的。有没有机会取代 VEX 成为主流的这个语言呢？去接管 vex 去做这些拓扑计算什么的，就是什么半边函数啊，什么点线面啊，把语法改成 OpenCL 呗，或者干脆 OpenCL 写呗就。</p>
-</blockquote>
-<p>回答分两半：在规整的大规模数值计算这一块，OpenCL 其实已经在接管了；拓扑那一块接管不了，原因不在编译。编译确实不是障碍，COP 地形性能实测里 OpenCL 的编译开销有磁盘缓存后只剩零点几秒；VEX 自己的编译和缓存见<a href="compile.html">编译栈</a>。</p>
+<p>VEX 与 OpenCL 的分工不是语言问题，是数据结构问题：拦住 OpenCL 的不是编译速度，而是数据结构。结果数量不定的拓扑编辑留给 VEX，规整的数值迭代交给 OpenCL，两者之间用 CSR（偏移数组 + 索引数组）衔接，而偏移数组正是一次前缀和（Prefix Sum）的结果。</p>
+<p>编译不是障碍：COP 地形性能实测中，OpenCL kernel 有磁盘缓存之后编译开销只剩零点几秒；VEX 自身的编译与缓存见 <a href="compile.html">编译栈</a>。在规整的大规模数值计算上，OpenCL 已经在接管；拓扑编辑则接管不了。</p>
 <h2 id="拦住-opencl-的是数据结构">拦住 OpenCL 的是数据结构</h2>
-<p>拓扑编辑天生不适合 GPU。加点、删面、切边、分组这类操作，每个元素产生的结果数量不确定，需要动态分配内存。GPU 要求所有线程做一样的事，内存在启动前就固定好。要在 GPU 上做这些，得自己写前缀和、流压缩这类”先算数量、再分配、再填充”的多 pass 流程，写起来复杂得多。VEX 的做法是每个元素在 CPU 上把修改排进队列（addpoint、removeprim、setpointattrib 都是排队），最后统一应用，写起来非常直接。</p>
-<p>半边、邻接这类查询能上 GPU，但要先把拓扑压平。比如把每个点的邻居存成”偏移数组加索引数组”（CSR 格式），GPU 就能高效地做只读遍历：平滑、邻域不平衡算子（邻域不平衡算子 ∇²）、约束求解都可以。Vellum、FLIP、热度场这类求解器本来就是这样做的。但这一步压平和上传本身就有成本。</p>
-<p>VEX 的功能面广得多。字符串、字典、变长数组、递归式的逻辑、pcfind / xyzdist 这类依赖 CPU 端加速结构的查询、groups、detail 级操作，OpenCL 要么没有，要么得自己从头实现。另外，OpenCL kernel 写错了可能让驱动卡死；VEX 写错了顶多报个错。</p>
-<p>小规模数据 GPU 反而更慢。几千个点的操作，kernel 启动加数据上传下载的时间就比 VEX 在 16 核 CPU 上直接算完还久。GPU 要数据量大、而且数据能一直留在显存里才划算。COP 的轻量节点能做到 1 ms 以下，靠的就是这一点（原页这句没有出处，COP 地形实测在 GPU 上证实了它：COP 的裁切、模糊、重采样、重映射在 GPU 上都在 1 ms 以下）。</p>
+<p>拓扑编辑天然不适合 GPU。加点、删面、切边、分组这类操作，每个元素产生的结果数量不确定，需要动态分配内存；GPU 要求所有线程执行相同的指令，内存在 kernel 启动前就已固定。在 GPU 上实现这类操作必须自行组织前缀和、流压缩这类「先计数、再分配、再填充」的多 pass 流程。VEX 的做法是每个元素在 CPU 上把修改排入队列（addpoint、removeprim、setpointattrib 都是排队执行），最后统一应用，写法直接得多。</p>
+<p>半边、邻接这类只读查询可以上 GPU，但要先把拓扑压平，例如把每个点的邻居存成偏移数组加索引数组（CSR 格式），GPU 即可高效地做只读遍历：平滑、邻域不平衡算子 ∇²、约束求解都属于这一类，Vellum、FLIP、热度场这类求解器内部就是这样组织的。压平与上传本身有成本。</p>
+<p>VEX 的功能面也宽得多：字符串、字典、变长数组、递归式逻辑、依赖 CPU 端加速结构的 pcfind / xyzdist 查询、group、detail 级操作，OpenCL 要么没有，要么需要从头实现。另外，OpenCL kernel 的错误可能导致驱动挂起，VEX 的错误只会报错。</p>
+<p>小规模数据在 GPU 上反而更慢。几千个点的操作，kernel 启动与数据上传、下载的时间就超过 VEX 在 16 核 CPU 上直接算完的时间。GPU 只有在数据量大、且数据能常驻显存时才划算。COP 地形实测给出了两端的数字：COP 的裁切、模糊、重采样、重映射这类轻量节点在 GPU 上都在 1 ms 以下；同样的坡度遮罩放到 CPU 上反而慢 35 倍。</p>
 <h2 id="现在的走向是分工不是取代">现在的走向是分工，不是取代</h2>
-<p>图像和体素领域，OpenCL 已经赢了：Copernicus 的可编程节点主要就是 OpenCL，求解器内部也大量用 OpenCL。mesh 拓扑和不规则逻辑仍然是 VEX 的地盘。</p>
-<p>比较现实的组合是：用 VEX 或 SOP 节点把拓扑整理成数组属性（比如每个点的邻居列表），然后用原生 OpenCL C kernel 做密集的数值迭代。Houdini 的 OpenCL 节点可以绑定数组属性，在 kernel 里会拿到一个偏移缓冲加一个数据缓冲，正好就是 CSR 格式。这样两边的长处都用上了，也符合显式参数的写法。</p>
-<p>你在这段旁边留的评论：</p>
-<blockquote>
-<p>同时掌握两种硬件编程范式会成为主流</p>
-</blockquote>
+<p>图像与体素领域 OpenCL 已经胜出：Copernicus 的可编程节点主要是 OpenCL，求解器内部也大量使用 OpenCL。mesh 拓扑与不规则逻辑仍是 VEX 的领域。</p>
+<p>Houdini 大量采用 OpenCL 的原因：跨厂商、跨平台，并且能回退到 CPU（农场上没有显卡的节点）；mesh 与粒子求解受内存带宽限制（RTX 5070 约 670 GB/s，双通道 DDR5 约 80 到 100 GB/s，7 到 8 倍即加速上限）；轻量节点也提供 OpenCL 开关，是为了让数据常驻显存，GPU → GPU → CPU → GPU 的链路会强制一次 PCIe 往返；kernel 以 .cl 源码随 Houdini 发布、运行时编译（<code>$HFS/houdini/ocl/</code>），可读可改，Gas OpenCL 可以自写微解算器；HDK 早有 CE_Context / CE_Grid 这套基础设施。代价是 NVIDIA 对 OpenCL 的优化较弱，显存是硬上限，Apple 已弃用 OpenCL。</p>
+<p>现实的组合是：用 VEX 或 SOP 节点把拓扑整理成数组属性（例如每个点的邻居列表），再用原生 OpenCL C kernel 做密集的数值迭代。Houdini 的 OpenCL 节点可以绑定数组属性，kernel 中拿到的是一个偏移缓冲加一个数据缓冲，正好是 CSR 格式；参数全部显式写在 kernel 签名里。因此同时掌握 CPU 与 GPU 两种硬件编程范式会成为主流能力。</p>
 <h2 id="gpu-那边的对象模型context-和-kernel">GPU 那边的对象模型：context 和 kernel</h2>
-<p>你自己写的四句：</p>
-<blockquote>
-<p>GPU 的 context 是一个容器，里面装着设备、显存分配、编译好的 kernel 和命令队列。 buffer 属于某个 context，换一个 context 就不认识它。 所以要先建 context，再在里面创建其他东西。 也就是 context 这个概念包含了 kernel，kernel 专门负责写函数</p>
-</blockquote>
-<p>原页配了一张生成的示意图，画的是 context 里装着设备绑定、buffer、kernel 和命令队列，命令队列调度执行，kernel 绑定 buffer 读写；下面紧接着的那张图按同样的意思重画了。context 的两件事：地址空间隔离（context A 里分配的显存指针在 context B 里无效，除非显式用跨上下文共享），生命周期绑定（context 销毁时，它名下的显存、队列、事件、已加载的程序一起被回收）。</p>
-<p>“kernel 专门负责写函数”要分三个阶段看：</p>
+<p>GPU 的 context 是一个容器，装着设备绑定、显存分配、编译好的 kernel 与命令队列。buffer 属于某个 context，换一个 context 就无法识别，所以必须先建 context，再在其中创建其他对象；kernel 是 context 中负责具体计算的函数。context 承担两件事：地址空间隔离（context A 中分配的显存指针在 context B 中无效，除非显式使用跨上下文共享），生命周期绑定（context 销毁时，其名下的显存、队列、事件、已加载的程序一并回收）。</p>
+<figure class="ixg box"><span class="tag">图 · context 的包含关系</span><div class="ims"><img src="../notion-raw/computing-language/assets/40c3d285472680fdbd8ddc563965a01d/Gemini_Generated_Image_t25nv9t25nv9t25n.jpg" alt="配图 1" loading="lazy"></div></figure>
+<p>kernel 在三个阶段是三种不同的东西：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 50%" />
@@ -123,7 +113,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <tbody>
 <tr class="odd">
 <td>代码</td>
-<td>运行在 GPU 上的并行函数（OpenCL 的 __kernel，CUDA 的 <strong>global</strong>）</td>
+<td>运行在 GPU 上的并行函数（OpenCL 的 <code>__kernel</code>，CUDA 的 <code>__global__</code>）</td>
 </tr>
 <tr class="even">
 <td>编译</td>
@@ -135,7 +125,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>标准顺序就是你说的”先建 context，再创建其他东西”：</p>
+<p>标准的创建顺序：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -170,7 +160,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>OpenCL 每一步都显式传 context 句柄（clCreateContext、clCreateBuffer、clCreateKernel）；CUDA Runtime API 把 context 藏起来了，第一次 cudaMalloc 或启动 kernel 时自动建一个主上下文，底层逻辑一样。在 Houdini 的 OpenCL 节点里，context、队列和 buffer 上传都由 Houdini 做，你写的只有 kernel 和它的绑定（补写）。</p>
+<p>OpenCL 每一步都显式传入 context 句柄（clCreateContext、clCreateBuffer、clCreateKernel）；CUDA Runtime API 把 context 隐藏起来，第一次 cudaMalloc 或启动 kernel 时自动创建主上下文，底层逻辑相同。在 Houdini 的 OpenCL 节点里，context、队列与 buffer 上传都由 Houdini 完成，用户只写 kernel 及其绑定。</p>
 <figure class="f-cl-vex-opencl2 box"><span class="tag">图 · context 装着什么</span>
 <style>
 .f-cl-vex-opencl2{margin:2.2em 0;padding:34px 20px 18px}
@@ -275,7 +265,7 @@ function draw(){
   else if(dead){a='销毁 context A：它名下的显存、命令队列、kernel 一起被驱动回收。';b='生命周期绑定：东西都建在 context 里，所以也跟着 context 一起走。';}
   else if(other){a=k>=4?'buffer 属于 context A，换到 context B 就不认识它：A 里的显存指针在 B 的地址空间里无效。':'还没分配 buffer，先单步到第 4 步。';b='除非显式用跨上下文共享（OpenGL 共享上下文、CUDA IPC 之类）。';}
   else if(k===0){a='第 0 步 / 6：什么都还没建。';b='按"单步"，看东西为什么必须先建 context 再往里放。';}
-  else {a='第 '+k+' 步 / 6　'+STEPS[k-1][1];b=k<6?'在 Houdini 的 OpenCL 节点里，这些由 Houdini 做，你写的只有 kernel 和绑定。':'在 Houdini 的 OpenCL 节点里，1 到 6 都由 Houdini 做，你写的只有 kernel 和它的绑定。';}
+  else {a='第 '+k+' 步 / 6　'+STEPS[k-1][1];b=k<6?'在 Houdini 的 OpenCL 节点里，这些由 Houdini 完成，需要编写的只有 kernel 和绑定。':'在 Houdini 的 OpenCL 节点里，1 到 6 都由 Houdini 完成，需要编写的只有 kernel 和它的绑定。';}
   ro.innerHTML=a+`<span>${b}</span>`;
 }
 svg.addEventListener('pointerdown',e=>{const t=e.target;if(!t||!t.getAttribute)return;const c=t.getAttribute('data-c');if(!c)return;pick=c;draw();});
@@ -294,11 +284,11 @@ draw();
 </script>
 </figure>
 <h2 id="csr把拓扑压平成两个数组">CSR：把拓扑压平成两个数组</h2>
-<p>CSR 只有两个数组。indices 把所有点的邻居按点号顺序拼成一条；offsets 记每个点的邻居从 indices 的哪里开始，长度是点数 + 1，第 i 个点的邻居就是 indices[offsets[i]] 到 indices[offsets[i+1] − 1]。offsets 怎么来：先数出每个点有几个邻居，再对这串个数做一次排他前缀和（第 i 项 = 前 i 个数之和），最后一项就是 indices 的总长（补写）。这正是下一节”先算数量、再分配、再填充”的最小例子。</p>
-<p>VEX 这一侧只要一行，把邻居存成数组属性：</p>
+<p>CSR 只有两个数组。indices 把所有点的邻居按点号顺序拼接成一条；offsets 记录每个点的邻居在 indices 中的起点，长度为点数 + 1，第 i 个点的邻居是 indices[offsets[i]] 到 indices[offsets[i+1] − 1]。offsets 的构造：先统计每个点的邻居个数，再对这串个数做一次排他前缀和（第 i 项 = 前 i 个数之和），最后一项即 indices 的总长。这是下一节「先计数、再分配、再填充」的最小实例。</p>
+<p>VEX 一侧只需一行，把邻居存成数组属性：</p>
 <pre class="c"><code>// Point Wrangle：每个点的邻居存成数组属性 nb
 i[]@nb = neighbours(0, @ptnum);</code></pre>
-<p>OpenCL 这一侧用原生 OpenCL C kernel 和显式参数（补写）。绑定 f、nb、fo 三个点属性，数组属性 nb 进来时就是一个偏移缓冲加一个数据缓冲：</p>
+<p>OpenCL 一侧用原生 OpenCL C kernel 与显式参数。绑定 f、nb、fo 三个点属性，数组属性 nb 进入 kernel 时是一个偏移缓冲加一个数据缓冲：</p>
 <pre class="c"><code>// 邻居平均扩散一步：fo = f + k·(邻居平均 − f)
 kernel void diffuse(
     int f_length,  global const float *f,         // 点属性 f（只读）
@@ -315,7 +305,7 @@ kernel void diffuse(
     float avg = (e &gt; s) ? sum / (float)(e - s) : f[i];
     fo[i] = f[i] + k * (avg - f[i]);
 }</code></pre>
-<p>参数的名字和顺序要和 OpenCL 节点 Bindings 页签里的绑定一一对应（待查：数组属性绑定时参数的确切顺序、偏移缓冲是否多一项，以 OpenCL SOP 的文档为准）。读 f、写 fo 两份分开，就是 Constraints Dynamics 库里说的冻结旧态式迭代：每个线程只读旧值，互不等待。</p>
+<p>参数的名字与顺序要和 OpenCL 节点 Bindings 页签中的绑定一一对应；数组属性的偏移缓冲是否比元素数多一项，以 OpenCL SOP 的文档为准（未核实）。读 f、写 fo 分成两份，就是<a href="../con/iterate.html">冻结旧态、归并修正式迭代</a>：每个线程只读旧值，线程之间互不等待。</p>
 <figure class="f-cl-vex-opencl box"><span class="tag">图 · 邻接压平成 CSR</span>
 <style>
 .f-cl-vex-opencl{margin:2.2em 0;padding:34px 20px 18px}
@@ -488,28 +478,18 @@ staticLayer();draw();
 }
 </script>
 </figure>
+<p>「排序分桶 + 前缀和」与「分层直接寻址」是空间索引的两种基本做法。前者以一维为例：6 个点分别落在格 0、2、0、1、2、2，按格排序后 indices = [0, 2, 3, 1, 4, 5]，每格的结束位置 end = [2, 3, 6]，查格 2 就取 indices[3..6)，即点 1、4、5，不需要比较和搜索。它对应 GPU 粒子网格、光线追踪的 Compact Grid、CSR 稀疏矩阵（row_ptr 是前缀和，col_idx 是排好序的列号，压力与黏性求解用的就是它）、Clustered / Tiled Shading 的灯光列表。后者只为有数据的区域分配存储，即 CPU 的多级页表，对应 SPGrid、Sparse Virtual Texture、GVDB / NanoVDB、稀疏体素八叉树。两者常组合使用：叶子内部用排序分桶加前缀和，叶子之上用多级页表。格子排序在空间查询中的用法见 <a href="../geo/spatial-hash.html">空间哈希</a>。</p>
 <h2 id="拓扑编辑怎么上-gpu先算数量再分配再填充">拓扑编辑怎么上 GPU：先算数量、再分配、再填充</h2>
-<p>Prefix Sum 页上你的两句：</p>
-<blockquote>
-<p>算法能否并行映射，取决于内部数据依赖。</p>
-</blockquote>
-<blockquote>
-<p>打破这种”本性串行”的错觉，就是对这个 DAG 进行拓扑重排。</p>
-</blockquote>
-<p>串行逻辑里的强依赖写成 x_i = g(x_{i−1})：每一项都要等前一项，在图上是一条严格的线性有向无环图（DAG），看上去只能一个接一个算。前缀和 s_i = a_0 + a_1 + … + a_i 也长这样（s_i = s_{i−1} + a_i），但它能并行，关键在加法满足结合律：(a + b) + c = a + (b + c)，所以可以任意分组先算，一条依赖链就能重排成一棵树。上扫一遍，两两相加求出各段的部分和（树从叶到根）；下扫一遍，把左边各段的和分发给右边（从根到叶）。树高是 log₂ N，所以 N 个数只要 2·log₂ N 轮，每轮里各个加法互不依赖（补写）。不满足结合律的 g（比如一般的非线性递推）就重排不了，这才是”取决于内部数据依赖”的具体意思（补写）。（原页这里用了”在流形上找到无数个局部坐标系”的比喻，和结合律这个真正的关键对不上，这里删掉换成上面的说法。）</p>
-<p>有了前缀和，拓扑编辑在 GPU 上就是三遍（补写）：</p>
+<p>算法能否并行映射，取决于其内部的数据依赖；所谓「本性串行」，往往可以通过对依赖 DAG 做拓扑重排来打破。</p>
+<p>串行逻辑中的强依赖写成 x_i = g(x_{i−1})：每一项都要等待前一项，依赖图是一条严格的链。前缀和 s_i = a_0 + a_1 + … + a_i 形式上相同（s_i = s_{i−1} + a_i），但可以并行，关键在于加法满足结合律：(a + b) + c = a + (b + c)，因此可以任意分组先算，一条依赖链可以重排成一棵树。上扫一遍，两两相加求出各段的部分和（从叶到根）；下扫一遍，把左侧各段之和分发给右侧（从根到叶）。树高为 log₂ N，所以 N 个数只需 2·log₂ N 轮，每轮内的加法互不依赖。不满足结合律的 g（例如一般的非线性递推）无法这样重排，这就是「取决于内部数据依赖」的具体含义。</p>
+<p>有了前缀和，拓扑编辑在 GPU 上分三遍完成：</p>
 <pre class="txt"><code>pass 1  count:    每个线程算自己要产生几个元素 → c[i]        （各算各的，并行）
 pass 2  scan:     offsets = 排他前缀和(c)，total = 最后一项   （树状两遍）
         allocate: 按 total 一次分配输出 buffer
 pass 3  fill:     每个线程从 offsets[i] 开始写自己的 c[i] 个元素（各写各的，不冲突）</code></pre>
-<p>流压缩（删掉一部分元素）是同一件事的特例：c[i] 只取 0 或 1。VEX 不需要这三遍，因为它每个元素把修改排进队列、最后统一应用，队列本身就替你做了”数数和分配”；代价是这一步在 CPU 上。</p>
-<figure class="ixg box"><span class="tag">原页配图 · context和kernel</span><div class="ims"><img src="../notion-raw/computing-language/assets/40c3d285472680fdbd8ddc563965a01d/Gemini_Generated_Image_t25nv9t25nv9t25n.jpg" alt="原页配图 1" loading="lazy"></div></figure>
-<blockquote class="src"><p>Houdini 大量用 OpenCL 的原因：跨厂商、跨平台，还能回退 CPU（农场上没有显卡的节点）；网格和粒子求解受内存带宽限制（RTX 5070 约 670 GB/s，双通道 DDR5 约 80 到 100 GB/s，7 到 8 倍就是上限）；小节点也给 OpenCL 开关，是为了让数据一直留在显存里（GPU → GPU → CPU → GPU 会强制走一次 PCIe 往返）；kernel 以 .cl 源码随 Houdini 发布、运行时编译（$HFS/houdini/ocl/），可读可改，Gas OpenCL 可以自写微解算器；HDK 早有 CE_Context / CE_Grid 这套基础设施。代价是 NVIDIA 对 OpenCL 优化弱，显存是硬上限，Apple 已经弃用。</p>
-
-<p>原笔记（3 篇）：opencl和vex、context和kernel、Prefix Sum</p>
-</blockquote>
+<p>流压缩（删除一部分元素）是同一流程的特例：c[i] 只取 0 或 1。VEX 不需要这三遍，因为每个元素把修改排入队列、最后统一应用，队列本身完成了计数与分配；代价是这一步只能在 CPU 上执行。</p>
 </article>
-<nav class="pn"><a href="mathlib.html"><span>← 05</span>Houdini 数学库架构</a><a class="n" href="cpu-core.html"><span>07 →</span>CPU 核：猜数据还是多算</a></nav>
+<nav class="pn"><a href="mathlib.html"><span>←</span>Houdini 数学库架构</a><a class="n" href="cpu-core.html"><span>→</span>CPU 核：猜数据还是多算</a></nav>
 </main>
 </body>
 </html>

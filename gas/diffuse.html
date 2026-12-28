@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>扩散：Diffuse、Viscosity、Blur · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>扩散：Diffuse、Viscosity、Blur · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「邻域算子与离散」中的一页：扩散：Diffuse、Viscosity、Blur。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -818,25 +818,25 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="extrapolate.html" aria-label="上一篇">←</a><span class="dim mono">08 / 19</span><a href="boundary.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#op">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="field-ops.html" aria-label="上一篇">←</a><a href="../num/laplacian.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>08</b>　扩散　·　引用 3 篇笔记</div><h1>扩散：Diffuse、Viscosity、Blur</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#op" style="color:inherit;text-decoration:none">邻域算子与离散</a></div><h1>扩散：Diffuse、Viscosity、Blur</h1></div>
 <article>
-<p>Gas Diffuse 和 Gas Viscosity 解的是同一个扩散方程 ∂q/∂t = ν∇²q：Gas Diffuse 用显式（切子步、每步只问邻居），Gas Viscosity 用隐式（一步解全局线性方程组），这是”显式 vs 隐式时间积分”最直观的一对锚点。Gas Blur 是卷积滤波，只在”钟形核、无边界、常系数”时和扩散会合；对标量可以当扩散用，对速度不能代替黏性。</p>
+<p>Gas Diffuse 和 Gas Viscosity 求解同一个扩散方程 ∂q/∂t = ν∇²q：Gas Diffuse 用显式方法（切子步，每步只读邻居），Gas Viscosity 用隐式方法（一步求解全局线性方程组），二者是显式与隐式时间积分最直接的一对实例。Gas Blur 是卷积滤波，只在钟形核、无界域、常系数的条件下与扩散一致；对标量可以当作扩散使用，对速度不能代替黏性。</p>
 <h2 id="两种走法写成流水线">两种走法写成流水线</h2>
 <pre class="txt"><code># 显式（Gas Diffuse）：把 Δt 切成 n 个子步，每个子步每个格子只和六个邻居交换一次
 n = 按 CFL Condition 和体素大小算出的子步数，夹在 Min / Max Iterations 之间
 repeat n:
-    lap = (六个邻居之和 − 6·q) / h²       # ∇²q：我和邻居平均值的差
+    lap = (六个邻居之和 − 6·q) / h²       # ∇²q：邻居平均值与中心之差
     q   = q + (Δt/n) · ν · lap
 
 # 隐式（Gas Viscosity）：用&quot;未来&quot;的值算邻域不平衡算子，变成一个方程组
 solve  (I − Δt·ν·∇²) · q_new = q_old      # 对称正定稀疏矩阵，PCG 求解</code></pre>
-<p>第一段里 lap 的七点模板写法是补的（补写），子步数的确切算法文档没写。扩散在一个子步里的位置是 advect 之后、enforce_boundary 和 project 之前；黏性液体典型是”投影 → 黏性 → 投影”，见下面的工程补丁。</p>
+<p>子步数 n 的确切计算方式文档没有给出。扩散在一个子步中位于 advect 之后、enforce_boundary 和 project 之前；黏性液体的典型顺序是投影 → 黏性 → 投影，原因见下文。</p>
 <h2 id="方程和几何含义">方程和几何含义</h2>
-<p>扩散方程（热方程）是 ∂q/∂t = ν∇²q。作用在标量上（密度、温度），它抹平浓度或热量的差异，这是 Gas Diffuse 的主要用法；作用在速度上，就是动量扩散，也就是流体运动方程里的黏性项 ν∇²u，对应 Gas Viscosity。流体运动方程的三项各有锚点：搬运是 <a href="advect.html">回溯取值</a>，扩散是本页，投影是 <a href="project.html">压力投影</a>。</p>
-<p>∇² 的几何含义：“我”和周围邻居平均值的差，差越大，被同化得越快。离散后就是七点模板，也就是网格图的邻域不平衡算子 L = D − A：非对角元素是连接相邻体素的”弹簧”，数值是传导系数（扩散率）；对角元素是所有邻居系数之和。邻域不平衡算子的理论部分放在 Memories 的”扩散与邻域不平衡算子”，本页只留节点、参数和 Pyro / FLIP 里的用法。</p>
-<p>黏度的单位链条：读取 viscosity 场 × Scale 得到动力黏度 μ；读取 massdensity（Density Field）得到 ρ；运动黏度 ν = μ/ρ 进入方程。所以同样的黏度值，在低密度流体里效果更明显。</p>
+<p>扩散方程（热方程）为 ∂q/∂t = ν∇²q。作用于标量（密度、温度）时，它抹平浓度或热量的差异，这是 Gas Diffuse 的主要用途；作用于速度时，它是动量扩散，即流体动量方程中的黏性项 ν∇²u，对应 Gas Viscosity。黏性流体动量方程的三项各有对应：平流见 <a href="advect.html">回溯取值</a>，扩散见本页，投影见 <a href="project.html">压力投影</a>。</p>
+<p>∇² 的几何含义是一点的值与其邻居平均值之差，差越大，被邻居同化得越快。离散后即七点模板，也就是格点图的邻域不平衡算子 L = D − A：非对角元连接相邻体素，数值为传导系数（扩散率）；对角元为所有邻居系数之和。算子本身的连续形式、矩阵形式与符号约定见 <a href="../num/laplacian.html">邻域不平衡算子</a>，它在 mesh、Point Cloud、曲线上的写法见 <a href="../geo/diffusion.html">扩散与邻域不平衡算子</a>。</p>
+<p>黏度的单位链：读取 viscosity 场乘以 Scale 得到动力黏度 μ；读取 massdensity（Density Field）得到 ρ；运动黏度 ν = μ/ρ 进入方程。因此同样的黏度值，在低密度流体中效果更明显。</p>
 <figure class="f-diffuse box"><span class="tag">图 · 显式会炸，隐式不会</span>
 <div class="f-diffuse-lab"></div>
 <figcaption>扩散这一环把每个值往邻居的平均值拉。滑块 a = ν·Δt/Δx² 是一步里被同化的强度。“一步直走”（显式）只问邻居、算得便宜，但 a 超过 0.25 就会来回过冲、数值炸掉，只能切更小的子步；“隐式”一步解一个全局方程组，a 再大也稳，只是更糊。炸了按“重置”。</figcaption>
@@ -853,9 +853,9 @@ solve  (I − Δt·ν·∇²) · q_new = q_old      # 对称正定稀疏矩阵�
 }
 </script>
 </figure>
-<h2 id="显式-vs-隐式这页的核心">显式 vs 隐式（这页的核心）</h2>
-<p>显式（Gas Diffuse）是 q(n+1) = q(n) + Δt·ν·∇²q(n)，直接用当前值算新值，每个格子只和六个邻居交换一次信息。稳定性有限制：步长太大时，格子会从邻居那里”借”得比自己差值还多，来回震荡直至爆炸。3D 七点模板下需要 Δt ≤ h²/(6ν)。几何直觉是每个子步信息只能走一格。注意右边是 h²：分辨率翻倍，子步数要变成 4 倍，这就是高分辨率下显式扩散会变得很贵的原因。</p>
-<p>隐式（Gas Viscosity）是 (I − Δt·ν·∇²)·q(n+1) = q(n)，用未来的值算邻域不平衡算子，于是变成一个对称正定的稀疏线性方程组，和压力投影是同一类问题，用 PCG 求解。它无条件稳定，步长再大也不会爆炸，高黏度（蜂蜜、熔岩）只能这么做；代价是一次全局求解，信息在一步之内传遍整个域，和压力一样是”全局的”。</p>
+<h2 id="显式-vs-隐式这页的核心">显式与隐式</h2>
+<p>显式（Gas Diffuse）为 q(n+1) = q(n) + Δt·ν·∇²q(n)，直接用当前值计算新值，每个格子每步只与六个邻居交换一次信息。其稳定性有条件：步长过大时，格子从邻居处获得的修正超过自身与邻居的差值，产生来回振荡直至发散。三维七点模板下要求 Δt ≤ h²/(6ν)，即每个子步信息只能传播一格。右端是 h²：分辨率加倍时子步数变为 4 倍，这是高分辨率下显式扩散代价急剧上升的原因。</p>
+<p>隐式（Gas Viscosity）为 (I − Δt·ν·∇²)·q(n+1) = q(n)，用未来的值计算邻域不平衡算子，由此得到一个对称正定的稀疏线性方程组，与压力投影属同一类问题，用 PCG 求解。它无条件稳定，步长再大也不会发散，高黏度（蜂蜜、熔岩）只能这样求解；代价是一次全局求解，信息在一步之内传遍整个域，与压力一样是全局的。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -892,7 +892,7 @@ solve  (I − Δt·ν·∇²) · q_new = q_old      # 对称正定稀疏矩阵�
 </tr>
 </tbody>
 </table></div>
-<p>更正：旧笔记里写”Gas Diffuse 底层交给 PCG 等隐式求解器”，与官方文档不符。Gas Diffuse 是按每步最多走几格条件切子步的显式扩散，可选的 Relaxation Method 是松弛法。需要隐式求解的是 Gas Viscosity。</p>
+<p>Gas Diffuse 不调用 PCG 等隐式求解器：它按单步跨格数条件切子步做显式扩散，可选的 Relaxation Method 是松弛法。需要隐式求解的是 Gas Viscosity。</p>
 <h2 id="gas-diffuse-的参数">Gas Diffuse 的参数</h2>
 <div class="tw"><table>
 <colgroup>
@@ -955,7 +955,7 @@ solve  (I − Δt·ν·∇²) · q_new = q_old      # 对称正定稀疏矩阵�
 </tr>
 <tr class="even">
 <td>Surface Field</td>
-<td>只在液体内部（φ &lt; 0）施加黏性，避免被外面的空气”拖住”（frame dragging）</td>
+<td>只在液体内部（φ &lt; 0）施加黏性，避免液面被外部空气拖曳（frame dragging）</td>
 </tr>
 <tr class="odd">
 <td>Surface Weights Field</td>
@@ -991,7 +991,7 @@ solve  (I − Δt·ν·∇²) · q_new = q_old      # 对称正定稀疏矩阵�
 </tr>
 <tr class="odd">
 <td>Use Preconditioner</td>
-<td>MIC 预条件（修正的不完全分解，单线程）；关掉改用冻结旧态迭代（多线程友好，但迭代约 6 倍，待查）</td>
+<td>近似对称三角预条件（单线程）；关闭后改用冻结旧态、归并修正式迭代（适合多线程，迭代次数约为 6 倍，未核实）</td>
 </tr>
 <tr class="even">
 <td>Samples Per Axis</td>
@@ -1015,36 +1015,32 @@ solve  (I − Δt·ν·∇²) · q_new = q_old      # 对称正定稀疏矩阵�
 </tr>
 </tbody>
 </table></div>
-<h2 id="工程补丁教科书没讲但离不开的部分">工程补丁：教科书没讲、但离不开的部分</h2>
-<p>病态矩阵：黏度差异悬殊（比如蜂蜜和空气紧挨着）时，矩阵条件数很大，迭代法收敛极慢甚至失败。Min Viscosity 把太小的黏度直接置 0、Float 64 位提高精度，都是在对付这个问题。</p>
-<p>投影前后各做一次：官方建议输入的速度最好已经无散，而黏性求解后速度又可能带散度，所以典型的黏性液体流程是投影 → 黏性 → 投影。</p>
-<p>显式扩散不稳定的样子：Max Iterations 被卡住时 单步跨格数条件被违反，密度场会出现”井字格”状的花纹（hash pattern）。</p>
-<p>点属性扩散的 NaN 陷阱：扩散粒子属性依赖 SPH 密度，如果新发射的粒子还没算密度，会把 NaN 带进系统。</p>
-<p>Point Cloud 上也有同样的迭代模糊。你问过「Attribute Blur SOP不是针对mesh网格的吗」：默认 Connectivity 模式按边找邻居，改成 Proximity 就是按距离（Proximity Radius 加 Max Neighbors，和 nearpoints 的逻辑一样）。它和自己写 VEX 的区别是：它是迭代模糊，每次只和直接邻居平均，类似扩散方程，核不能自定义。</p>
+<h2 id="工程补丁教科书没讲但离不开的部分">数值上的实际问题</h2>
+<p>病态矩阵：黏度差异悬殊（例如蜂蜜与空气相邻）时，矩阵条件数很大，迭代法收敛极慢甚至失败。Min Viscosity 把过小的黏度直接置零、Float 64 位提高精度，都是针对这一问题。</p>
+<p>投影前后各一次：输入黏性求解的速度最好已经无散，而黏性求解之后速度又可能带有散度，因此黏性液体的典型流程是投影 → 黏性 → 投影。</p>
+<p>显式扩散失稳的表现：Max Iterations 限制了子步数、单步跨格数条件被违反时，密度场出现井字形花纹（hash pattern）。</p>
+<p>点属性扩散的 NaN：扩散粒子属性依赖 SPH 密度，新发射的粒子若尚未计算密度，会把 NaN 带入系统。</p>
 <h2 id="gas-blur-和-volume-blur三种语义">Gas Blur 和 Volume Blur：三种语义</h2>
-<p>Gas Blur 用钟形核模糊的方式，对密度场和速度场做卷积，计算每个体素与邻近体素的加权平均来平滑数据，是对物理扩散和黏性的一种简化模拟。说到底是一种 trick，以更低算力让烟雾、火焰呈现更自然、平滑的视觉效果；特效艺术家可以直接控制模糊半径（Blur Radius）、作用强度，甚至配合遮罩，精确决定烟雾边缘消散的区域。速度场里注入了大量高频扰动或湍流时，Gas Blur 也可以当低通滤波器，抹平尖锐的数值突变。（原文这里还写了”防止整个模拟发生爆炸”，没有依据，删掉。）FLIP 和 Pyro 中的 Gas Blur 没有任何差别。</p>
-<p>三种场上的用法：对速度场应用适当的 Gas Blur，会抹平流体内部的速度差异，使运动显得更加整体、粘稠和缓慢（但见下一节，它不是真黏性）；对温度场或燃烧场做模糊，可以避免火焰边缘出现明显的体素网格感，让边缘更柔和；在密度场消散之前先轻微模糊，可以让烟雾的消失像云雾一样散开，而不是凭空生硬地变淡（Gas Dissipate 本身就是 Wrangle 衰减加 Gas Blur，见 <a href="field-ops.html">逐体素运算、归约与衰减</a>）。</p>
-<p>你自己的话：“laplacian 是一个数学语义；gas blur、gas diffuse 以及 volume blur 这些属于扩散方程的一个近似求解或者精确解，这些属于物理语义。”这句可以再细分一层，其实涉及三种语义。</p>
-<p>数学语义是邻域不平衡算子 ∇²。它只是一个算子，衡量一点的值和邻域平均值的差，本身不带时间，也不带物理含义，可以出现在很多方程里：扩散方程 ∂φ/∂t = D∇²φ；由散度求压力的方程 ∇²p = ∇·u（Gas Project Non Divergent 求解的就是它）；波动方程 ∂²φ/∂t² = c²∇²φ；锐化 φ − k∇²φ，相当于反向扩散。所以邻域不平衡算子比”扩散”更底层，也更通用。</p>
-<p>物理语义是扩散（Gas Diffuse）。它的参数是扩散率，并且和 timestep 挂钩，描述的是”单位时间内物质怎么扩散”，这才是严格意义上的物理语义。</p>
-<p>信号处理语义是滤波（Gas Blur、Volume Blur）。参数是半径和迭代次数，描述的是几何尺度上的平滑，本质上是卷积核，不关心时间和物理量纲，只是在某些条件下恰好等价于扩散。</p>
-<p>三者这样连起来：钟形核是无界、常系数扩散方程的精确解（点源解），对应关系是 σ² = 2Dt，所以钟形核模糊等于在无界域里精确地扩散了时间 t；一步直走地走一步扩散 φ ← φ + D·Δt·∇²φ，展开后就是一个 3×3×3 小卷积核的模糊，也就是一步不平衡平滑；多次盒式模糊按中心极限定理逼近钟形核，所以迭代的 Volume Blur 是在近似扩散。</p>
-<p>等价关系会在四种情况下被打破，这也是区分两种语义的实际意义：边界上，真实扩散在定法向导数边界下总量守恒，模糊如果边界补零，边缘的密度会”漏掉”；变系数时，物理上是 ∇·(D∇φ)，D 随空间变化时不等于 D∇²φ，普通模糊做不到；各向异性或非钟形核的模糊不再对应各向同性的扩散；时间一致性上，扩散率绑定 dt，改变子步结果基本不变，而模糊半径是按帧（或按步）给的，改变子步后强度会跟着变。</p>
-<p>一句话：邻域不平衡算子是算子，扩散是用这个算子构成的演化方程，Blur 是卷积滤波，三者在”钟形核、无边界、常系数”的条件下会合到一起。</p>
-<p>Gas Blur 内部到底怎么算，原笔记前后矛盾（待查）。前半写的是：Gas Blur 本质是同一个离散邻域不平衡算子，3D 里是七点差分模板，方程 dq/dt = α·∇²q，“隐式时间积分，构建稀疏矩阵后通过 PCG 求解，支持物理边界条件遮罩”。后半写的是：Gas Blur 和 Volume Blur 的参数都是半径和迭代次数，本质是卷积核。两种说法都列在这里，要在 Houdini 里打开 Gas Blur 的内部网络看过再定。Volume Blur（SOP）这边原笔记写得比较确定：卷积核算子，N³ 三维权重矩阵（3×3×3、5×5×5 等），q_new = q_old 与 W 做加权求和，显式遍历、纯乘加，依赖 OpenVDB 的 filter 和 CPU 多线程 / SIMD，没有时间概念。</p>
+<p>Gas Blur 用钟形核对密度场和速度场做卷积，求每个体素与邻近体素的加权平均以平滑数据，是物理扩散和黏性的一种简化。它以较低的算力使烟雾、火焰的形态更平滑，并且可以直接控制模糊半径（Blur Radius）、作用强度，配合遮罩精确限定烟雾边缘消散的区域。速度场中注入了大量高频扰动或湍流时，Gas Blur 也可以作为低通滤波器抹平尖锐的数值突变。FLIP 和 Pyro 中的 Gas Blur 完全相同。</p>
+<p>在三种场上的作用：对速度场施加适度的 Gas Blur 会抹平流体内部的速度差异，使运动显得更整体、更黏稠、更缓慢（但它不是真正的黏性，见下一节）；对温度场或燃烧场做模糊可以避免火焰边缘出现明显的体素感；在密度场消散之前先轻微模糊，可以使烟雾的消失呈弥散状，而不是生硬地均匀变淡（Gas Dissipate 本身就是 Wrangle 衰减加 Gas Blur，见 <a href="field-ops.html#gas-dissipatewrangle-衰减加-gas-blur">逐体素运算、归约与衰减</a>）。</p>
+<p>邻域不平衡算子、扩散、模糊分属三种语义：邻域不平衡算子是数学语义，Gas Diffuse 属于物理语义，Gas Blur、Volume Blur 属于信号处理语义；后两者都是扩散方程的近似解或精确解。</p>
+<p>数学语义是邻域不平衡算子 ∇²。它只是一个算子，衡量一点的值与邻域平均值之差，本身不含时间，也不含物理意义，可以出现在扩散方程、有源平衡方程、波动方程、锐化等多种方程中，见 <a href="../num/laplacian.html#损有余而补不足">邻域不平衡算子</a>。因此它比扩散更底层、更通用。</p>
+<p>物理语义是扩散（Gas Diffuse）。其参数是扩散率，并与 timestep 挂钩，描述单位时间内物质如何扩散，这是严格意义上的物理语义。</p>
+<p>信号处理语义是滤波（Gas Blur、Volume Blur）。参数是半径和迭代次数，描述几何尺度上的平滑，本质是卷积核，不涉及时间和物理量纲，只在特定条件下恰好等价于扩散。</p>
+<p>三者的联系：钟形核是无界、常系数扩散方程的精确解（点源响应），对应关系为 σ² = 2Dt，因此钟形核模糊等于在无界域中精确地扩散了时间 t；显式扩散一步 φ ← φ + D·Δt·∇²φ 展开后就是一个 3×3×3 小卷积核的模糊；多次盒式模糊按中心极限定理逼近钟形核，因此迭代的 Volume Blur 是对扩散的近似。</p>
+<p>等价关系在四种情况下被打破，这也是区分两种语义的实际意义。边界：真实扩散在定斜率边界下总量守恒，模糊若在边界外补零，边缘的密度会流失。变系数：物理上是 ∇·(D∇φ)，D 随空间变化时不等于 D∇²φ，普通模糊无法表达。各向异性或非钟形核：模糊不再对应各向同性扩散。时间一致性：扩散率与 dt 绑定，改变子步数结果基本不变，而模糊半径按帧或按步给定，改变子步数后强度随之改变。</p>
+<p>概括而言，邻域不平衡算子是算子，扩散是由该算子构成的演化方程，模糊是卷积滤波，三者在钟形核、无界域、常系数的条件下重合。</p>
+<p>Gas Blur 的参数是模糊半径，按卷积滤波理解；其内部是用钟形核直接卷积，还是以多次盒式模糊逼近钟形核，未核实。Volume Blur（SOP）是卷积核算子：N³ 的三维权重（3×3×3、5×5×5 等），q_new 是 q_old 与权重 W 的加权求和，显式遍历、纯乘加，依赖 OpenVDB 的 filter 和 CPU 多线程 / SIMD，不含时间概念。</p>
 <h2 id="gas-blur-能不能代替黏性">Gas Blur 能不能代替黏性</h2>
-<p>Gas Viscosity 页上你留过一条评论：“gas blur等价”。正文里写的是不能代替。两者其实说的是两种场：</p>
-<p>对密度、温度这些标量，在钟形核、无边界、常系数时，Blur 和扩散数值上等价，这就是上一节的结论，所以评论说的”等价”在标量上成立。</p>
-<p>用在速度上就不一样了。官方说 Blur 在黏度小时可以凑合，但不能扩展到大黏度，而且会错误地阻尼旋转运动。原因是真正的黏性只惩罚形变，也就是速度梯度的对称部分；纯刚体旋转不该被削弱，而逐分量模糊没有这个区分，会把纯旋转也抹平（速度梯度的对称 / 反对称拆分见 <a href="p2g.html">P2G 页的 APIC 一节</a>）。所以 Blur 不能代替黏性，小黏度可以凑合。</p>
-<p>这里要补一个条件，免得说过头：在液体内部、黏度处处相同、速度无散度时，按形变写的黏性项和逐分量邻域不平衡算子 ν∇²u 数值上是同一个东西，而纯刚体旋转是线性速度场，邻域不平衡算子为 0，两者都不会削弱它。分歧出在两处：一是液面，真正的黏性在自由液面上是“不受剪切”的边界，旋转的水团可以一直转，逐分量模糊却会把空气一侧的 0 也平均进来，把液面附近的旋转刹住；二是黏度随位置变化（变黏度、混合材料）时，按形变写的项多出一项，邻域不平衡算子没有。所以更准确的说法是：Blur 在液面和变黏度处会错误地阻尼旋转，内部常黏度时差别不大。（补写）黏性求解要处理三个速度分量之间的耦合，这也可能是它比投影复杂约三倍的原因（我的推断，“约三倍”待查）。</p>
+<p>对密度、温度这类标量，在钟形核、无界域、常系数的条件下，模糊与扩散数值上等价，这是上一节的结论，因此 Gas Blur 与扩散的等价在标量上成立。</p>
+<p>用于速度时情况不同。Gas Blur 在黏度较小时可以近似黏性，但不能扩展到大黏度，并且会错误地阻尼旋转运动。原因是真正的黏性只惩罚形变，即速度梯度的对称部分，纯刚体旋转不应被削弱；逐分量模糊不区分这一点。速度梯度的对称与反对称拆分见 <a href="p2g.html">粒子与网格之间搬速度</a> 中的 APIC 一节。</p>
+<p>这一结论需要限定条件：在液体内部、黏度处处相同、速度无散度时，按形变写出的黏性项与逐分量邻域不平衡算子 ν∇²u 数值上相同，而纯刚体旋转是线性速度场，其邻域不平衡算子为 0，二者都不会削弱它。分歧出现在两处。一是液面：真正的黏性在自由液面上满足无剪切边界条件，旋转的液团可以持续旋转，逐分量模糊却会把空气一侧的 0 平均进来，使液面附近的旋转被制动。二是黏度随位置变化（变黏度、混合材料）时，按形变写出的黏性项多出一项，邻域不平衡算子没有这一项。因此准确的表述是：Blur 在液面和变黏度处会错误地阻尼旋转，在内部常黏度区域差别不大。黏性求解需要处理三个速度分量之间的耦合，其计算量约为压力投影的三倍（未核实）。</p>
 <h2 id="unsharp-filter锐化就是反向扩散">Unsharp Filter：锐化就是反向扩散</h2>
-<p>Unsharp Filter 在数据还没移动时，故意把颜色场边缘的数值拉高，强行拉大对比度；此时在微观数据上，颜色场的边缘会出现过度锐化的假边缘。（原文的中文名写作”反锐化”，这个译名会误导，它本身就是锐化，这里改正。）用上面的语义说：锐化就是反向扩散 φ − k∇²φ，把”我和邻居平均值的差”再放大一点，而不是缩小。</p>
+<p>Unsharp Filter 在数据移动之前有意抬高颜色场边缘的数值，增大对比度；此时颜色场的边缘会出现过度锐化的伪边缘。按上述语义，锐化就是反向扩散 φ − k∇²φ：把一点与邻居平均值之差进一步放大，而不是缩小。</p>
 <h2 id="在-pyro-和-flip-里">在 Pyro 和 FLIP 里</h2>
-<p>Pyro 用 Gas Diffuse 扩散 density、temperature 等标量，扩散率通常不大，显式子步就够。FLIP 的黏性液体靠 Gas Viscosity（大场景用 Gas Adaptive Viscosity，自适应网格版本），因为高黏度只能隐式求解。搬运时插值本身也是一种”数值扩散”，它和这里的物理扩散的区别见 <a href="dissipation.html">耗散与补偿</a>。</p>
-<blockquote class="src"><p>原笔记（3 篇）：Gas Viscosity &amp; Gas Diffuse（扩散方程：隐式 vs 显式）、Gas Blur/Volume Blur、Unsharp Filter</p>
-</blockquote>
+<p>Pyro 用 Gas Diffuse 扩散 density、temperature 等标量，扩散率通常不大，显式子步即可。FLIP 的黏性液体依赖 Gas Viscosity（大场景用自适应网格版本 Gas Adaptive Viscosity），因为高黏度只能隐式求解。平流中的插值本身也是一种数值扩散，它与这里的物理扩散的区别见 <a href="dissipation.html">耗散与补偿</a>。</p>
 </article>
-<nav class="pn"><a href="extrapolate.html"><span>← 07</span>外推与补粒子：Extrapolate、reseed、droplet</a><a class="n" href="boundary.html"><span>09 →</span>碰撞与边界：直接改格点值</a></nav>
+<nav class="pn"><a href="field-ops.html"><span>←</span>逐体素运算、归约与衰减</a><a class="n" href="../num/laplacian.html"><span>→</span>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵</a></nav>
 </main>
 </body>
 </html>

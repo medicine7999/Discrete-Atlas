@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Task Graph 调度模型 · 场景与管线</title>
-<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
+<title>Task Graph 调度模型 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「场景与管线」中的一页：Task Graph 调度模型。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,28 +80,22 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="flipbook.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#scene">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="comp-color.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>12</b>　调度　·　引用 1 篇笔记</div><h1>Task Graph 调度模型</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#scene" style="color:inherit;text-decoration:none">场景与管线</a></div><h1>Task Graph 调度模型</h1></div>
 <article>
-<p>Schedule 和 Graph 解耦。任务图描述了任务的先后顺序，也就是dependency，调度器是接近资源管理层面的概念了，调度器决定在哪里运行、同时跑几个，所以换调度器或改 slot 数，图都不用变。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　Task Graph 调度模型留在本库当”调度”一层，还是迁去 Clay Render 设计资料；这里先按留在本库写，Clay Render 的规格文档链接过来（schedule 与 graph 解耦、子步调度），你要改就说。</p>
-</blockquote>
-<p>只有开 All Frames in One Batch 或 Cook Frames as Single Work Item 时，才是一个 work item 描述 240 帧。ROP Fetch 默认是 240 个独立的 item，而且 batch 下面还带 240 个子项。</p>
-<p>Task Graph 把一件大工作拆成带依赖的小任务，能并行的就并行，并记住每个任务的结果。</p>
-<p>它的骨架很像 MapReduce：Processor 扇出相当于 map，Partition 扇入相当于 reduce 前的分组。但有三点不同：图可以是任意 DAG，不限于一轮 map 加一轮 reduce；图可以边运行边生长；任务和结果会保留下来，所以能跳过已完成的部分。</p>
+<p>调度与任务图解耦。任务图描述任务之间的先后顺序，即依赖（dependency）；调度器属于资源管理层面，决定任务在哪里运行、同时运行几个。因此更换调度器或修改 slot 数，任务图无须改变。</p>
+<p>Task Graph 把一件大工作拆成带依赖的小任务，能并行的并行执行，并记录每个任务的结果。其骨架与 MapReduce 相近：Processor 扇出相当于 map，Partition 扇入相当于 reduce 前的分组。不同之处有三：图可以是任意 DAG，不限于一轮 map 加一轮 reduce；图可以在运行中生长；任务与结果被保留，因此能跳过已完成的部分。</p>
 <pre class="txt"><code>generate(节点, 上游 items)   → 新 items + 依赖边
 partition(一组 items)        → 一个分区 item，依赖全组
 ready(item)                  = 所有依赖都已完成
 schedule(ready items, slots) → 派给调度器
 cook(item)                   → 输出文件 + 属性</code></pre>
-<p>这页放在场景与管线这一块里，但它不在”场景描述 → 渲染”那条链上：调度器把整条链当成一个个任务去展开、排队和恢复，组织的是计算，不是计算本身（补写）。</p>
+<p>调度器不在“场景描述 → 渲染”这条链上：它把整条链当作一个个任务来展开、排队与恢复，组织的是计算，而不是计算本身。</p>
 <h2 id="总览调度图">总览：调度图</h2>
 <figure class="ixf box"><span class="tag">交互图 · PDG 调度图</span><div class="ixw" style="--h:640px"><iframe src="../ix/pdg-scheduler.html" title="PDG 调度图" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>左边是 TOP 节点规则，右边是展开后的 work item 依赖图：2 个 wedge 扇出到 8 个渲染任务，再按帧汇聚。改 slot 数，点运行或单步。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/pdg-scheduler.html">单独打开</a></figcaption></figure>
-<p>下面那张是照原页文字重做的同一个结构，每个任务的耗时是演示值。</p>
-
-<p>图的左边是 TOP 节点，也就是生成任务的规则；右边是展开后的 work item，才是真正被调度的东西。这个”2 个 wedge、4 帧”的结构，和 Houdini 里实测的扇出扇入形状一致。节点名取自官方的渲染拼图示例，每个任务的耗时是演示值。</p>
-<p>运行时可以盯着三件事看。第一，圆点变成 ready 只取决于依赖，和节点顺序无关，所以 w0 和 w1 的同帧任务可以同时跑。第二，把 slot 数从 2 改成 4，图本身一条线都不变，只是完成得更快：这组演示耗时下，1、2、4 个 slot 分别用 32、17、10 步。这就是 schedule 和 graph 解耦。第三，方块是 Partition，它不占 slot，只负责等待和汇合，所以 f2 的分区不用等 f1 的分区。</p>
+<p>图的左边是 TOP 节点，即生成任务的规则；右边是展开后的 work item，才是真正被调度的对象。“2 个 wedge、4 帧”的扇出扇入形状与 Houdini 中实测的结构一致，节点名取自官方的渲染拼图示例，各任务耗时为演示值。</p>
+<p>运行时有三点值得观察。第一，圆点变为 ready 只取决于依赖，与节点顺序无关，因此 w0 与 w1 的同帧任务可以同时运行。第二，slot 数从 2 改为 4 时，图本身一条边都不变，只是完成得更快：这组演示耗时下，1、2、4 个 slot 分别需要 32、17、10 步，这就是调度与任务图解耦。第三，方块是 Partition，它不占 slot，只负责等待与汇合，因此 f2 的分区无须等待 f1 的分区。</p>
 <figure class="f-sg-taskgraph box"><span class="tag">图 · 2 wedge × 4 帧调度</span>
 <style>
 .f-sg-taskgraph{margin:2.2em 0;padding:34px 20px 18px}
@@ -280,7 +274,7 @@ function draw() {
   const pd = parts.filter(i => states[i] === 'done').map(i => N[i].label);
   ro.innerHTML = `第 ${t} 步 · ${slots} 个 slot · 运行 ${cnt('run')} · ready ${cnt('ready')} · 完成 ${cnt('done')} / 15` + (t >= S.total ? ' · 全部完成' : '') +
     `<span>已完成的分区：${pd.length ? pd.join('、') : '无'}（分区不占 slot，只等组内到齐）</span>` +
-    `<span>这组耗时下 1 / 2 / 4 个 slot 分别用 32 / 17 / 10 步，和原页演示一致；当前 ${S.total} 步</span>`;
+    `<span>这组耗时下 1 / 2 / 4 个 slot 分别用 32 / 17 / 10 步，；当前 ${S.total} 步</span>`;
   root.querySelectorAll('[data-slots]').forEach(b => b.classList.toggle('on', +b.dataset.slots === slots));
   root.querySelector('[data-op=play]').textContent = timer ? '暂停' : (t >= S.total ? '重新播放' : '播放');
 }
@@ -310,25 +304,29 @@ if (!reduce && 'IntersectionObserver' in window) {
 }
 </script>
 </figure>
+<p>只有打开 All Frames in One Batch 或 Cook Frames as Single Work Item 时，才是一个 work item 描述 240 帧。ROP Fetch 默认生成 240 个独立 item；batch 模式下一个 batch 带 240 个子项。</p>
+<h2 id="两层">两层：生成规则与任务 DAG</h2>
+<p>PDG 是两层结构。TOP 节点不是任务，而是生成任务的规则；work item 与依赖边这一层才是具体的任务 DAG（Task Graph）；“静态节点程序 + 运行时动态放大”的整体才接近 Work Graph。动态程度取决于每个节点的 Generate When：能预先全部生成的是纯静态 DAG；须等上游 cook 完成才知道数量的，则边执行边生长。实例层是持久的依赖记录（item 与边都保留，带属性与文件），因此能做 partitioner 聚合、缓存复用、上游变化时只让受影响的 item 失效重 cook。它更接近带动态生成能力的构建系统（Make），而不是 D3D12 的 Work Graphs（record 消费完即消失，扇入能力弱）。</p>
+<p>实现上，核心是 C++（HDK 中的 PDG_Node、PDG_WorkItem、PDG_Scheduler，TOP_Node 是接入节点系统的一层，底层并行大概率是 TBB），外层是较厚的 Python（pdg 模块，onGenerate / onPartition / onSchedule 回调，部分内置节点与农场调度器位于 <code>$HFS/houdini/pdg/types</code>）；work item 常在独立进程中运行（ROP Fetch 启动 hython），经 pdgcmd.py 回报状态。Python 回调生成几十万个 item 时，这一层成为瓶颈。</p>
+<p>PDG 的机制本身并非新创：规则展开成 DAG、按依赖调度、按文件缓存跳过，构建系统早已具备；其价值在集成，即 work item 直接驱动 HDA、ROP、wedge，属性在图中流动。同类系统有 Snakemake（checkpoint 之后重新评估 DAG，近似动态生成）、Nextflow、Make / Bazel、Airflow 的动态 task mapping、Dagster、Spark RDD（分区加血缘，对应 partitioner 与依赖追踪）、Ray / Dask。Work Graphs 属于 D3D12；Unreal 的 PCG 更接近 SOP，不在同一层次。</p>
 <h2 id="生成规则展开成任务">1. 生成：规则展开成任务</h2>
-<p>PDG 分两层。TOP 节点是生成任务的规则，work item 和依赖边是规则展开出来的任务图。Work item 带属性、状态和输出文件；属性沿父子关系向下传，用 <code>@attr</code> 驱动参数。</p>
-<p>Generate When 决定图何时展开：</p>
+<p>Work item 带属性、状态与输出文件；属性沿父子关系向下传递，用 <code>@attr</code> 驱动参数。Generate When 决定图何时展开：</p>
 <ul>
-<li>All Upstream Items are Generated：cook 前图就完整，能预估工作量。</li>
-<li>All Upstream Items are Cooked / Each Upstream Item is Cooked：要等上游结果才知道生成多少，图边跑边长。</li>
-<li>Automatic：由节点自动判断，一般用它。</li>
+<li>All Upstream Items are Generated：cook 前图已完整，能预估工作量。</li>
+<li>All Upstream Items are Cooked / Each Upstream Item is Cooked：须等上游结果才知道生成多少，图边运行边生长。</li>
+<li>Automatic：由节点自动判断，一般使用此项。</li>
 </ul>
 <h2 id="依赖谁必须等谁">2. 依赖：谁必须等谁</h2>
 <p>依赖只来自图的结构：子 item 依赖父 item，分区依赖成员，Feedback 的后一轮依赖前一轮。同一节点的 item 之间默认没有依赖，所以并行是默认行为。PDG 不解析 DOP，也不会根据读写路径推断依赖。</p>
 <h2 id="汇聚partition">3. 汇聚：Partition</h2>
-<p>分区是一种特殊的 work item，自己不做计算，只做两件事：等组内全部完成，把组内结果合到一起交给下游。</p>
+<p>分区是一种特殊的 work item，自身不做计算，只做两件事：等待组内全部完成，把组内结果合并后交给下游。</p>
 <p>实测：2 个 wedge × 4 帧 = 8 个 item，接 Partition by Frame 得到 4 个分区，每个分区依赖同一帧的两个 wedge。下游每个 item 只依赖一个分区，最后的 Wait for All 只有 1 个分区，依赖前面全部 4 个。</p>
-<p>第 2 帧的分区不依赖第 1 帧的分区。分区只保证组内完成，不建立组与组之间的顺序，所以它表达不了模拟的帧间依赖。</p>
+<p>第 2 帧的分区不依赖第 1 帧的分区。分区只保证组内完成，不建立组与组之间的顺序，因此它无法表达模拟的帧间依赖。</p>
 <ul>
-<li>按什么分组：Wait for All 把全部分进一组，其余按属性、帧、索引、范围、表达式、节点、空间等分组。</li>
+<li>按什么分组：Wait for All 把全部归为一组，其余按属性、帧、索引、范围、表达式、节点、空间等分组。</li>
 <li>何时分组：Partition When 选 Input Items are Generated 时提前分好；分组依据要看 cook 结果时选 Input Items are Cooked。</li>
-<li>防止混组：Split by Attribute 先按属性切开再分区，值不同的 item 绝不进同一组，比如用 <code>wedgeindex</code> 隔开多个 wedge。</li>
-<li>属性合并：属性值默认取排序后第一个 item 的，要收集全部值用 Merge Operations，比如 Append to Array。输出文件默认全部并入。</li>
+<li>防止混组：Split by Attribute 先按属性切开再分区，值不同的 item 绝不进入同一组，例如用 <code>wedgeindex</code> 隔开多个 wedge。</li>
+<li>属性合并：属性值默认取排序后第一个 item 的值，要收集全部值用 Merge Operations，例如 Append to Array。输出文件默认全部并入。</li>
 <li>展开：Work Item Expand 可以把分区展开回原来的 item。</li>
 </ul>
 <h2 id="调度ready-的-item-派给谁">4. 调度：ready 的 item 派给谁</h2>
@@ -336,16 +334,16 @@ if (!reduce && 'IntersectionObserver' in window) {
     挑出依赖已满足的 item
     有空闲 slot 就派发
     item 完成后更新状态，下游变成 ready</code></pre>
-<p>调度器不关心 item 怎么生成。Local、HQueue、Deadline、Tractor 可以互换，任务图不用改，这就是 schedule 和 graph 解耦。</p>
-<p>并行分两层：slots 决定同时跑几个 item，一个 item 内部还可以再用多线程。内部多线程的任务要加大 Slots Per Work Item，否则会超额占用 CPU。</p>
+<p>调度器不关心 item 如何生成。Local、HQueue、Deadline、Tractor 可以互换，任务图不用改。</p>
+<p>并行分两层：slots 决定同时运行几个 item，一个 item 内部还可以再用多线程。内部多线程的任务要加大 Slots Per Work Item，否则会超额占用 CPU。</p>
 <h2 id="cookitem-在哪里运行">5. Cook：item 在哪里运行</h2>
 <ul>
-<li>In-Process：在当前 Houdini 会话里运行，能读会话数据，不能改场景。</li>
-<li>Out-of-Process：调度器起新进程，有启动开销，只拿到保存下来的属性数据。ROP Fetch 走这条路，用 <code>rop.py</code> 启动 hython 加载 hip 再运行。</li>
-<li>Service：复用常驻进程，省掉启动开销。</li>
+<li>In-Process：在当前 Houdini 会话中运行，能读取会话数据，不能修改场景。</li>
+<li>Out-of-Process：调度器启动新进程，有启动开销，只拿到保存下来的属性数据。ROP Fetch 走这条路，用 <code>rop.py</code> 启动 hython 加载 hip 再运行。</li>
+<li>Service：复用常驻进程，省去启动开销。</li>
 </ul>
-<h2 id="帧连续模拟怎么放进这个模型">6. 帧：连续模拟怎么放进这个模型</h2>
-<p>Work item 不存帧列表，只存范围。Frame 只是一个属性，由节点生成 item 时写入，不是调度器赋值。真正决定 item 算哪一段的是 <code>real_start</code> 和 <code>real_end</code>。<code>range</code> 记的是节点的整段范围，分批后仍是 1, 240, 1，不能用它判断这一批算哪几帧。</p>
+<h2 id="帧连续模拟怎么放进这个模型">6. 帧：连续模拟如何放进这个模型</h2>
+<p>Work item 不存帧列表，只存范围。Frame 只是一个属性，由节点生成 item 时写入，不由调度器赋值。真正决定 item 计算哪一段的是 <code>real_start</code> 与 <code>real_end</code>。<code>range</code> 记录的是节点的整段范围，分批后仍为 1, 240, 1，不能用它判断这一批计算哪几帧。</p>
 <p>以 1 到 240 帧为例：</p>
 <div class="tw"><table>
 <colgroup>
@@ -389,19 +387,18 @@ if (!reduce && 'IntersectionObserver' in window) {
 </tr>
 </tbody>
 </table></div>
-<p>Batch 和 Single Work Item 都是一个进程跑完，区别在于 batch 保留了逐帧子项，是”一个进程运行，逐帧记账”，所以能部分恢复。</p>
-<p>PDG 不知道第 2 帧依赖第 1 帧，逐帧模式下 item 的依赖是空的。结果不会错：实测每个新进程都从头解算，6 帧计数模拟在逐帧、2 帧一批、全部一批三种方式下数值都正确。代价是第 n 帧要把 1 到 n 全算一遍，240 帧总共要算 28920 帧。分批同理，第二批的新进程同样要从第 1 帧算起。所以模拟用 All Frames in One Batch。</p>
-<p>28920 就是 1 + 2 + … + 240 = 240 × 241 / 2（补写）。</p>
-<p>Evaluate Using 选 Frame Range 时用 TOP 上的范围，选 ROP Node Configuration 时用 ROP 自己的范围。模拟要跨多个节点串行时用 Feedback 块。</p>
-<h2 id="恢复靠文件">7. 恢复：靠文件</h2>
+<p>Batch 与 Single Work Item 都是一个进程跑完，区别在于 batch 保留了逐帧子项，是“一个进程运行、逐帧记账”，因此能部分恢复。</p>
+<p>PDG 不知道第 2 帧依赖第 1 帧，逐帧模式下 item 的依赖为空。结果不会出错：实测每个新进程都从头解算，6 帧计数模拟在逐帧、2 帧一批、全部一批三种方式下数值都正确。代价是第 n 帧要把 1 到 n 全部重算，240 帧总共要算 1 + 2 + … + 240 = 240 × 241 / 2 = 28920 帧。分批同理，第二批的新进程同样从第 1 帧算起。所以模拟使用 All Frames in One Batch。</p>
+<p>Evaluate Using 选 Frame Range 时用 TOP 上的范围，选 ROP Node Configuration 时用 ROP 自身的范围。模拟需要跨多个节点串行时用 Feedback 块。</p>
+<h2 id="恢复靠文件">7. 恢复：依靠文件</h2>
 <pre class="txt"><code>cook 前: 检查 item 的期望输出文件
     存在 → 标记已完成，不调度
     缺失 → 调度运行</code></pre>
-<p>PDG 只看路径是否存在，不校验文件内容。路径要用 <code>@attribute</code> 这种引用，PDG 才能提前算出文件名，中断后才能恢复。</p>
+<p>PDG 只检查路径是否存在，不校验文件内容。路径要用 <code>@attribute</code> 这类引用，PDG 才能提前算出文件名，中断后才能恢复。</p>
 <ul>
 <li>Automatic：有文件就跳过，没有就 cook，上游写了新文件则缓存失效。</li>
-<li>Automatic (Ignore Upstream)：只看自己的文件。</li>
-<li>Read Files：有文件就跳过，缺失就算失败。</li>
+<li>Automatic (Ignore Upstream)：只看自身的文件。</li>
+<li>Read Files：有文件就跳过，缺失则视为失败。</li>
 <li>Write Files：总是 cook。</li>
 </ul>
 <p>Batch 还有 Resume Partially Cached Batches：</p>
@@ -446,28 +443,20 @@ if (!reduce && 'IntersectionObserver' in window) {
 </tr>
 </tbody>
 </table></div>
-<p>Resume 找的是第一个缺口，缺口之后的帧即使存在也会重写。没有 sim cache 时，它只省写文件，不省解算：实测新进程从第 4 帧开始写，结果仍然正确，说明前 3 帧在内存里又算了一遍。所以文档要求只有 DOP 网络已写 sim cache 时才对模拟开启。</p>
-<p>这个参数只对 batch 有意义。没开 All Frames in One Batch 且 Frames per Batch = 1 时它是灰的，开了 Single Work Item，或 Evaluate Using 选 ROP Node Configuration、Custom Range 时也是灰的。分布式解算时可用。</p>
+<p>Resume 查找的是第一个缺口，缺口之后的帧即使存在也会重写。没有 sim cache 时，它只省写文件，不省解算：实测新进程从第 4 帧开始写，结果仍然正确，说明前 3 帧在内存中又算了一遍。所以只有 DOP 网络已写 sim cache 时，才对模拟开启这一选项。</p>
+<p>这个参数只对 batch 有意义。未开 All Frames in One Batch 且 Frames per Batch = 1 时它不可用；开启 Single Work Item，或 Evaluate Using 选 ROP Node Configuration、Custom Range 时也不可用。分布式解算时可用。</p>
 <h2 id="使用原则">8. 使用原则</h2>
 <ul>
-<li>先定粒度：一个 work item 应该是一个能独立失败、独立重跑的单位。</li>
+<li>先定粒度：一个 work item 应是能独立失败、独立重跑的单位。</li>
 <li>无状态的工作展开成多个 item 并行，有连续状态的模拟放进一个 batch。</li>
-<li>要汇总用 Partition，要跨节点串行用 Feedback。</li>
-<li>输出路径用 <code>@attr</code> 表达，让 PDG 能预测文件。</li>
-<li>能提前展开就提前展开，进度和工作量都看得见。</li>
-<li>短任务不要每项都起新进程，用 batch 或 Service。</li>
+<li>汇总用 Partition，跨节点串行用 Feedback。</li>
+<li>输出路径用 <code>@attr</code> 表达，使 PDG 能预测文件。</li>
+<li>能提前展开就提前展开，进度与工作量都可见。</li>
+<li>短任务不要每项都启动新进程，用 batch 或 Service。</li>
 <li>任务内部多线程时加大 Slots Per Work Item。</li>
 </ul>
-<h2 id="实例拍屏流程">实例：拍屏流程</h2>
-<p><a href="flipbook.html">拍屏流程</a></p>
-<blockquote class="src"><h2 id="两层">两层：生成规则和任务 DAG</h2>
-<p>你的原判断：「PDG 在架构机制上同时融合了 Task Graph 和 Work Graph 的核心特征，是一个典型的两层混合图架构：静态定义层是 Task Graph（算子网络），动态执行层是 Work Graph（工作项依赖图）。」两层结构对，标签贴反了：TOP 节点不是任务，而是「生成任务的规则」；work item 这一层才是具体的任务 DAG（Task Graph）；整套「静态节点程序 + 运行时动态放大」才接近 Work Graph。动态的程度取决于每个节点的 Generate When：能预先全部生成的，是纯静态 DAG；要等上游 cook 完才知道数量的，就边执行边生长。实例层是持久的依赖记录（item 和边都保留，带属性和文件），所以能做 partitioner 聚合、缓存复用、上游变了只让受影响的 item 失效重 cook，更像带动态生成能力的构建系统（Make），不像 D3D12 的 Work Graphs（record 消费完即消失，扇入弱）。静态层是任务生成规则图，实例层是可预生成也可动态增长的任务 DAG。</p>
-<p>实现上，核心是 C++（HDK 里的 PDG_Node、PDG_WorkItem、PDG_Scheduler，TOP_Node 是接入节点系统的一层，底层并行大概率是 TBB），外面是一层厚的 Python（pdg 模块，onGenerate / onPartition / onSchedule 回调，部分内置节点和农场调度器在 $HFS/houdini/pdg/types），work item 常在独立进程里跑（ROP Fetch 起 hython），靠 pdgcmd.py 回报；Python 回调生成几十万个 item 时这一层是瓶颈。你说过：「我觉得胡迪尼它没有创造什么新东西」。基本同意：规则展开成 DAG、按依赖调度、按文件缓存跳过，构建系统早就有；价值在集成（work item 直接驱动 HDA、ROP、wedge，属性在图里流动）。同类有 Snakemake（checkpoint 之后重新评估 DAG，约等于动态生成）、Nextflow、Make / Bazel、Airflow 的动态 task mapping、Dagster、Spark RDD（分区加血缘，约等于 partitioner 和依赖追踪）、Ray / Dask。Work Graphs 是 D3D12 的，不是 Unity 的；Unreal 的 PCG 更像 SOP，不在同一层。</p>
-
-<p>原笔记（1 篇）：Task Graph 调度模型</p>
-</blockquote>
 </article>
-<nav class="pn"><a href="flipbook.html"><span>← 11</span>拍屏流程</a><div></div></nav>
+<nav class="pn"><a href="comp-color.html"><span>←</span>合成与色彩：Nuke 的原子操作与 ACES</a></nav>
 </main>
 </body>
 </html>

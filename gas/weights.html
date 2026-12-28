@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>权重进投影矩阵：surfaceweights 与 collisionweights · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>权重进投影矩阵：surfaceweights 与 collisionweights · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：权重进投影矩阵：surfaceweights 与 collisionweights。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -818,11 +818,11 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="boundary.html" aria-label="上一篇">←</a><span class="dim mono">10 / 19</span><a href="project.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="project.html" aria-label="上一篇">←</a><a href="tension.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>10</b>　边界与投影　·　引用 2 篇笔记</div><h1>权重进投影矩阵：surfaceweights 与 collisionweights</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>权重进投影矩阵：surfaceweights 与 collisionweights</h1></div>
 <article>
-<p>压力投影里有两张 0 到 1 的权重场：surfaceweights 管液面一侧（流体和空气之间，体积分数，体素中心采样），collisionweights 管固体一侧（流体和固体之间，面积分数，体素面采样）。两张都通常由 Gas SDF To Fog 从一张 SDF 算出来，进投影矩阵后让被斜切的格子按比例参与，而不是非 0 即 1 的阶梯。</p>
+<p>压力投影里有两张 0 到 1 的权重场：surfaceweights 管液面一侧（流体和空气之间，体积分数，体素中心采样），collisionweights 管固体一侧（流体和固体之间，面积分数，体素面采样）。两张通常都由 Gas SDF To Fog 从 SDF 算出，进入投影矩阵后使被斜切的格子按比例参与，而不是非 0 即 1 的阶梯。</p>
 <h2 id="先看这两张场在子步里从哪来">先看这两张场在子步里从哪来</h2>
 <pre class="txt"><code>surface          = particles_to_sdf(particles)           # Particle Fluid Surface / VDB from Particles
 surfaceweights   = sdf_to_fog(surface)                   # 体积分数，中心采样：0 空气，1 液体
@@ -870,7 +870,7 @@ vel = project(vel, surfaceweights, collisionweights, collisionvel)</code></pre>
 <label>液面倾斜 <input type="range" id="f-weights-tilt" min="-0.5" max="0.5" step="0.02" value="0.2"><b id="f-weights-tilt-v"></b></label>
 </div>
 <p class="ro" id="f-weights-ro"></p>
-<figcaption>8×6 的网格，拖动斜线圆是碰撞体，拖动蓝色液面线（或右端圆点）改液面高度。格子里的蓝色深浅和数字是 surfaceweights：格心采样的体积分数，只看液面 SDF，0 是空气、1 是液体，固体不参与。被固体切到的面上，紫色粗线是这个面对流体开放的那一段，它的长度占整条面的比例就是投影里乘在面通量上的 w；点一个格子看它四个面的数。笔记里 collisionweights 的叫法是"面被固体遮挡的比例"，而 ∇·(w u) = 0 里要的是开放比例，两者互补，Houdini 内部用哪个方向待查，按"面上数字"可以在两种读法之间切换。Volume Fraction Method 的三种算法只体现在近似精度上：Voxel Face Area 用面两端的 SDF 值线性插值求零点；Supersampling 在二维里每个面取 Samples Per Axis 个采样点数落在固体外的比例，结果只能是 1/N 的整数倍；None 没有权重，面只有开和关，固体边界退回台阶。</figcaption>
+<figcaption>8×6 的网格，拖动斜线圆是碰撞体，拖动蓝色液面线（或右端圆点）改液面高度。格子里的蓝色深浅和数字是 surfaceweights：格心采样的体积分数，只看液面 SDF，0 是空气、1 是液体，固体不参与。被固体切到的面上，紫色粗线是这个面对流体开放的那一段，它的长度占整条面的比例就是投影里乘在面通量上的 w；点一个格子看它四个面的数。文档对 collisionweights 的定义是"面在碰撞体内部的比例"，而 ∇·(w u) = 0 里要的是开放比例，两者互补，Houdini 内部采用哪个方向未核实，可按"面上数字"在两种读法之间切换。Volume Fraction Method 的三种算法只体现在近似精度上：Voxel Face Area 用面两端的 SDF 值线性插值求零点；Supersampling 在二维里每个面取 Samples Per Axis 个采样点数落在固体外的比例，结果只能是 1/N 的整数倍；None 没有权重，面只有开和关，固体边界退回台阶。</figcaption>
 <script>
 {
   const F = document.querySelector('.f-weights');
@@ -1033,7 +1033,7 @@ vel = project(vel, surfaceweights, collisionweights, collisionvel)</code></pre>
       ' · 部分遮挡的面 ' + k.nPart + ' 个 · 和精确线段长度比：平均误差 ' + k.mean.toFixed(3) + '，最大 ' + k.emax.toFixed(2) +
       '<span>选中格 (' + i + ',' + j + ') 的离散不可压：' + f2(fr.r) + '·u右 − ' + f2(fr.l) + '·u左 + ' + f2(fr.t) + '·v上 − ' + f2(fr.b) + '·v下 = 0（w 用开放比例）</span>' +
       '<span>部分液体格 ' + k.nLiq + ' 个；surfaceweights 只由液面 SDF 算，固体不参与</span>' +
-      '<span>collisionweights 在笔记里是"面被固体遮挡的比例"，式子里的 w 是开放比例 = 1 − 它，Houdini 内部取哪个方向待查</span>';
+      '<span>collisionweights 记为面被固体遮挡的比例，式子里的 w 是开放比例 = 1 − 它；Houdini 内部存储取哪个方向（未核实）</span>';
   }
   function ui() {
     ['vfa', 'ss', 'none'].forEach(m => $('m-' + m).classList.toggle('on', st.method === m));
@@ -1137,14 +1137,14 @@ vel = project(vel, surfaceweights, collisionweights, collisionvel)</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>这张表的起点是你在 Surface Weights 页上的两条评论，一条写”Collision Weight”，一条写”surfaceweights”，就是要把这两个名字分清楚。文档原句：Surface Weights Field “stores the percentage of fluid between pressure samples”，通常用 Gas SDF To Fog 计算；Collision Weights Field “stores the percentage that a face of a voxel is inside a collision object”，通常也用 Gas SDF To Fog 计算（出自 Gas Project Non Divergent Adaptive 的文档）。</p>
-<p>常见误区：surfaceweights 来自液面 SDF，不是碰撞体 SDF；对它来说 0 是空气，1 是液体，固体不参与。流体附着、滑动主要靠 collisionweights 加 <code>collisionvel</code>，surfaceweights 负责液面被斜切的那些格子算得准。字段名默认是复数 <code>surfaceweights</code>。</p>
-<p>surfaceweights 管的是自由面一侧的 p = 0（定值边界），collisionweights 管的是固体一侧的不穿透条件。前者和 <a href="surface.html">自由液面与窄带</a> 是一回事的两个面，后者是 <a href="boundary.html">碰撞与边界</a> 里”写进方程”的那一半。</p>
+<p>Gas Project Non Divergent Adaptive 的文档对两者的定义：Surface Weights Field “stores the percentage of fluid between pressure samples”；Collision Weights Field “stores the percentage that a face of a voxel is inside a collision object”。两者通常都用 Gas SDF To Fog 计算。</p>
+<p>surfaceweights 来自液面 SDF，而不是碰撞体 SDF；对它而言 0 是空气、1 是液体，固体不参与。流体的附着与滑动主要由 collisionweights 加 <code>collisionvel</code> 决定，surfaceweights 负责被液面斜切的格子算得准确。字段名默认是复数 <code>surfaceweights</code>。</p>
+<p>surfaceweights 管的是自由面一侧的 p = 0（定值边界），collisionweights 管的是固体一侧的不穿透条件。前者与<a href="surface.html">自由液面与窄带</a>描述的是同一边界，后者是<a href="boundary.html">碰撞与边界</a>中写进方程的那一部分。</p>
 <h2 id="生成-surfaceweights-的三步">生成 surfaceweights 的三步</h2>
-<p>第一步，得到 Surface SDF：粒子经 Particle Fluid Surface，或 VDB from Particles 得到有符号距离。第二步，Gas SDF To Fog，SDF Field 填 <code>surface</code>，Destination Field 填 <code>surfaceweights</code>，采样方法选体积分数一类，得到 0 到 1 的值。第三步，接到求解器：FLIP Solver 的 Volume Motion 面板 Surface Weight 字段填 <code>surfaceweights</code>，同时仍然要传入 <code>surface</code> SDF。这样压力求解在被液面斜切的格子里会按体积分数缩放系数，避免阶梯伪影和体积抖动。</p>
+<p>第一步，得到 Surface SDF：粒子经 Particle Fluid Surface，或 VDB from Particles 得到有符号距离。第二步，Gas SDF To Fog，SDF Field 填 <code>surface</code>，Destination Field 填 <code>surfaceweights</code>，采样方法选体积分数一类，得到 0 到 1 的值。第三步，接到求解器：FLIP Solver 的 Volume Motion 面板 Surface Weight 字段填 <code>surfaceweights</code>，同时仍然要传入 <code>surface</code> SDF。压力求解在被液面斜切的格子里按体积分数缩放系数，避免阶梯伪影和体积抖动。</p>
 <p>固体几何体参与流体时（船体、杯壁等），把碰撞体 SDF 转成 <code>collisionweights</code>（向量雾体）连到 Collision Weights 端口。留空的话，FLIP Solver 会按 Volume Fraction Method 参数现场生成。</p>
 <h2 id="volume-fraction-methodcollisionweights-的三种算法">Volume Fraction Method：collisionweights 的三种算法</h2>
-<p>FLIP Solver 的 Collisions 页签上的 Volume Fraction Method 决定怎样从碰撞体 SDF 生成 <code>collisionweights</code>。这张权重告诉压力投影两件事：某个体素有多少被固体占据，以及六个面各被遮挡多少，从而修正压力方程里的面积和体积系数，改善”楼梯状”锯齿边界，减少假摩擦和体积流失。它直接影响反渗透、摩擦感、飞溅高度这些流体与固体耦合的效果。</p>
+<p>FLIP Solver 的 Collisions 页签上的 Volume Fraction Method 决定怎样从碰撞体 SDF 生成 <code>collisionweights</code>。这张权重给出两项信息：某个体素有多大比例被固体占据，以及六个面各被遮挡多少，用来修正压力方程中的面积和体积系数，消除阶梯状边界，减少假摩擦和体积流失。它直接影响反渗透、摩擦感、飞溅高度这些流体与固体耦合的效果。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -1165,13 +1165,13 @@ vel = project(vel, surfaceweights, collisionweights, collisionvel)</code></pre>
 <td>Voxel Face Area</td>
 <td>对每个体素的六个面，计算被 SDF 正负号切出的面积比例</td>
 <td>斜面、圆柱、曲面，最光滑</td>
-<td>和网格对齐的方块边缘会被”软化”，直角显得过圆</td>
+<td>与格子对齐的方块边缘被软化，直角显得过圆</td>
 </tr>
 <tr class="even">
 <td>Collision Supersampling</td>
 <td>在体素内按 N³（Samples Per Axis）规则采样 SDF，统计落在固体内的比例</td>
 <td>方块、锯齿、颗粒状细节，最准确</td>
-<td>斜面会因采样量化产生假摩擦（流体被”卡”住）；成本随 N 立方增长</td>
+<td>斜面会因采样量化产生假摩擦（流体被阻滞）；成本随 N³ 增长</td>
 </tr>
 <tr class="odd">
 <td>None</td>
@@ -1181,16 +1181,14 @@ vel = project(vel, surfaceweights, collisionweights, collisionvel)</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>取舍一句话：细分曲面角色、雕刻岩壁用 Voxel Face Area；乐高积木、砖墙、低分辨率 Box Collider 用 Collision Supersampling（Samples Per Axis 3 到 5）；要按贴图或属性调制粘附、局部透明，就选 None，自己在 DOP 里放 Gas SDF To Fog。</p>
+<p>取舍：细分曲面角色、雕刻岩壁用 Voxel Face Area；乐高积木、砖墙、低分辨率 Box Collider 用 Collision Supersampling（Samples Per Axis 3 到 5）；要按贴图或属性调制粘附、局部透明，就选 None，自己在 DOP 里放 Gas SDF To Fog。</p>
 <p>权重进投影的方式，写成不可压条件就是：</p>
 <pre class="txt"><code>∇·(w u) = 0</code></pre>
-<p>w 在差分离散时乘在每个面的通量上，部分被固体占据的面，速度通量按剩余的流体面积缩放，这样斜墙不会被离散成一级一级的台阶，也就没有台阶带来的假摩擦（原文这一行是渲染文字和转义源码叠在一起的乱码，这里重写）。注意按这个式子，w 应该是面上”对流体开放”的比例；而文档原句说 collisionweights 存的是”面在碰撞体内部”的比例，两者正好是互补关系，Houdini 内部用的是哪一个方向、是否在投影里取了 1 − w，待查（补写）。原页说边界元（固体占比为 1）的速度固定为 <code>collisionvel</code>，和 <a href="boundary.html">碰撞与边界</a> 里 Enforce Boundary 的赋值一致。</p>
-<p>原页还有两句没出处的说法，先标出来：Transparency”只是把权重整体乘以一个小于 1 的因子，让流体部分穿透固体”（待查）；Stick On Collision、Slip On Collision 在 Max Cells 范围内读同一张 <code>collisionweights</code> 来衰减切向和法向速度，所以权重太尖锐时 Stick 区域会一格突变、易渗透或抖动，权重平滑时边界层更自然（待查）。原页的”算法代码与 Gas SDF To Fog 完全一致，只是内嵌在 FLIP Solver 中”“可视为 Houdini 版的 VOF 子格模型”“None 时忘记自建权重会严重漏穿”、Surface Weights 页的”自建体积分数通常更精确”都没有出处，已删。</p>
-<p>权重在投影里具体落在矩阵的哪一项，看 <a href="project.html">压力投影</a>；液面那一侧除了 p = 0 还能写非零压力，就是 <a href="tension.html">表面张力</a>。</p>
-<blockquote class="src"><p>原笔记（2 篇）：Surface Weights、Gas SDF to Fog</p>
-</blockquote>
+<p>w 在差分离散时乘在每个面的通量上：部分被固体占据的面，速度通量按剩余的流体面积缩放，斜墙不会被离散成台阶，也就没有台阶带来的假摩擦。按这个式子，w 应是面上对流体开放的比例；而文档定义 collisionweights 存的是面在碰撞体内部的比例，两者互补，Houdini 内部采用哪个方向、是否在投影中取 1 − w，未核实。完全被固体占据的边界面，速度固定为 <code>collisionvel</code>，与<a href="boundary.html">碰撞与边界</a>中 Enforce Boundary 的赋值一致。</p>
+<p>碰撞的 Transparency 把权重整体乘以一个小于 1 的因子，使流体部分穿透固体（未核实）；Stick On Collision、Slip On Collision 在 Max Cells 范围内读取同一张 <code>collisionweights</code> 来衰减切向和法向速度，所以权重过于尖锐时 Stick 区域会逐格突变、易渗透或抖动，权重平滑时边界层更自然（未核实）。</p>
+<p>权重在投影中落在矩阵的哪一项，见<a href="project.html">压力投影</a>；液面一侧除 p = 0 外还能给定非零压力，即<a href="tension.html">表面张力</a>。</p>
 </article>
-<nav class="pn"><a href="boundary.html"><span>← 09</span>碰撞与边界：直接改格点值</a><a class="n" href="project.html"><span>11 →</span>压力投影：去掉速度里的散度</a></nav>
+<nav class="pn"><a href="project.html"><span>←</span>压力投影：去掉速度里的散度</a><a class="n" href="tension.html"><span>→</span>表面张力：把曲率写进投影的右端</a></nav>
 </main>
 </body>
 </html>

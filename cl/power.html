@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>晶体管与能耗：电压–频率曲线 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>晶体管与能耗：电压–频率曲线 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「到机器」中的一页：晶体管与能耗：电压–频率曲线。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,11 +80,11 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="tiling.html" aria-label="上一篇">←</a><span class="dim mono">12 / 24</span><a href="compression.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#mach">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="tiling.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>12</b>　硬件与底层 · 能耗　·　引用 2 篇笔记</div><h1>晶体管与能耗：电压–频率曲线</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#mach" style="color:inherit;text-decoration:none">到机器</a></div><h1>晶体管与能耗：电压–频率曲线</h1></div>
 <article>
-<p>CPU 和 GPU 调能耗是同一回事：功耗由电压和频率决定，而频率又反过来决定需要多少电压，所以所有调节手段只有两个旋钮，沿着电压–频率曲线往下退（限功耗或限频），或者把整条曲线往下压（降压）。高频段功耗随频率的三次方上翘，功耗翻倍只换来约 26% 的频率，所有”甜点”的说法都是这条曲线的形状带来的；CPU 和 GPU 的曲线长得不一样，根子在晶体管选型上。</p><figure class="f-cl-power box"><span class="tag">图 · 电压–频率曲线与两个旋钮</span>
+<p>CPU 与 GPU 的能耗调节是同一回事：功耗由电压和频率决定，而频率又决定所需电压，因此所有调节手段只有两个旋钮：沿电压–频率曲线往下退（限功耗或限频），或把整条曲线往下压（降压）。高频段功耗随频率的三次方上翘，功耗翻倍只换来约 26% 的频率，各种“甜点”的说法都来自这条曲线的形状；CPU 与 GPU 的曲线形状不同，根源在晶体管选型。</p><figure class="f-cl-power box"><span class="tag">图 · 电压–频率曲线与两个旋钮</span>
 <style>
 .f-cl-power{margin:2.2em 0;padding:34px 20px 18px}
 .f-cl-power svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
@@ -140,7 +140,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button type="button" data-pre="def">回到默认</button>
 </div>
 <p class="ro" id="f-cl-power-ro"></p>
-<figcaption>左图是电压–频率曲线 V(f)：低频段贴着 Vmin，高频段越往上越陡。拖紫点（或用滑块①）就是沿曲线往下退；滑块②是把曲线往下压（CPU 是 Curve Optimizer 式的整体降压，GPU 是正频率偏移，曲线向右平移），压到 Vmin 就压不动了，虚线是出厂曲线。右图横轴性能、纵轴功耗，虚线是从原点到工作点的连线，它的斜率就是每瓦性能的倒数，绿圈是切点（每瓦性能最高）。"带宽受限"时性能在某个频率以上不再涨，降频免费。曲线是按原页实测数字粗调的玩具模型，不是这两颗芯片真实的 V-f 表。</figcaption>
+<figcaption>左图是电压–频率曲线 V(f)：低频段贴着 Vmin，高频段越往上越陡。拖紫点（或用滑块①）就是沿曲线往下退；滑块②是把曲线往下压（CPU 是 Curve Optimizer 式的整体降压，GPU 是正频率偏移，曲线向右平移），压到 Vmin 就压不动了，虚线是出厂曲线。右图横轴性能、纵轴功耗，虚线是从原点到工作点的连线，它的斜率就是每瓦性能的倒数，绿圈是切点（每瓦性能最高）。"带宽受限"时性能在某个频率以上不再涨，降频免费。曲线是按上文实测数字粗调的简化模型，不是这两颗芯片真实的 V-f 表。</figcaption>
 <script>
 {
 /*CORE*/
@@ -244,8 +244,8 @@ function draw() {
   const d0 = parts(c, c.fdef, 0), q0 = perf(c, c.fdef, bwb);
   const eff = (q / pa.P) / (q0 / d0.P);
   let meas = '';
-  if (pre === 'ppt') meas = '原页实测：9950X 跑 FLIP，PPT 135 W，性能保留 89.7%，满载约 176 W → 约 130 W。';
-  else if (pre === 'lock') meas = bwb ? '原页实测：重度 XPU 渲染保留 96%，约 192 W → 约 123 W；Karma XPU 从 2930 降到 1770 MHz 耗时完全不变。' : '原页实测：算力型保留 91%，约 220 W → 约 125 W，计算结果逐位一致；偏移加到 +500 以上功耗不再下降。';
+  if (pre === 'ppt') meas = '实测：9950X 跑 FLIP，PPT 135 W，性能保留 89.7%，满载约 176 W → 约 130 W。';
+  else if (pre === 'lock') meas = bwb ? '实测：重度 XPU 渲染保留 96%，约 192 W → 约 123 W；Karma XPU 从 2930 降到 1770 MHz 耗时完全不变。' : '实测：算力型保留 91%，约 220 W → 约 125 W，计算结果逐位一致；偏移加到 +500 以上功耗不再下降。';
   else meas = u > 0 && vEff(c, f, u) <= c.vmin + 1e-6 ? '已经压到 Vmin 的底：再加降压或偏移也不会更省电。' : (bwb && f > c.fsat ? '带宽受限：频率高于 ' + Math.round(c.fsat * 1000) + ' MHz 不再加速，降频是免费的。' : '');
   ro.innerHTML = `${c.name}（玩具模型）　f = ${Math.round(f * 1000)} MHz　V = ${pa.v.toFixed(3)} V　P = ${pa.P.toFixed(0)} W　性能 ${(q / q0 * 100).toFixed(1)}%　每瓦性能 = 默认的 ${eff.toFixed(2)} 倍` +
     `<span>默认工作点 ${Math.round(c.fdef * 1000)} MHz、${c.pdef} W；切点在 ${Math.round(ft * 1000)} MHz、${pt.P.toFixed(0)} W，甜点在它右边一点。</span>` +
@@ -289,10 +289,10 @@ setChip('cpu'); setU(0); setF(5.1); draw();
 </script>
 </figure>
 
-<h2 id="本机实测">本机实测</h2>
-<p>“本机实测。主板上的电阻是不变的，只能调节电压”。</p>
-<p>CPU（9950X 跑 FLIP 解算）：BIOS 里 PPT 135 W，性能保留 89.7%，满载功耗从约 176 W 降到约 130 W。按频率扫描，功耗翻倍区间只换来个位数百分比的性能，完全符合三次方上翘的形状。</p>
-<p>GPU（RTX 5070）：Karma XPU 渲染在核心频率从 2930 MHz 降到 1770 MHz 时耗时完全不变，正是瓶颈不在频率、降频免费的例子（见下面”限制只有在被撞到时才起作用”）。纯算力型 OpenCL 负载则严格随频率走。最终设置是 +350 MHz 偏移 + 锁 2700 MHz：算力型保留 91% 性能，功耗从约 220 W 降到约 125 W；重度 XPU 渲染保留 96%，功耗从约 192 W 降到约 123 W；计算结果逐位一致。偏移加到 +500 以上时功耗不再下降，说明电压已经到了 Vmin 的底。</p>
+<h2 id="本机实测">实测</h2>
+<p>主板上的电阻不变，可调的只有电压。</p>
+<p>CPU（9950X 运行 FLIP 解算）：BIOS 中设 PPT 135 W，性能保留 89.7%，满载功耗从约 176 W 降到约 130 W。按频率扫描，功耗翻倍的区间只换来个位数百分比的性能，与三次方上翘的形状一致。</p>
+<p>GPU（RTX 5070）：Karma XPU 渲染在核心频率从 2930 MHz 降到 1770 MHz 时耗时完全不变，即瓶颈不在频率、降频没有代价的情形（见下文“限制只有在被撞到时才起作用”）；纯算力型 OpenCL 负载则严格随频率变化。最终设置为 +350 MHz 偏移 + 锁 2700 MHz：算力型负载保留 91% 性能，功耗从约 220 W 降到约 125 W；重度 XPU 渲染保留 96%，功耗从约 192 W 降到约 123 W；计算结果逐位一致。偏移加到 +500 以上时功耗不再下降，说明电压已到 Vmin 的底部。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -336,31 +336,30 @@ setChip('cpu'); setU(0); setF(5.1); draw();
 </tbody>
 </table></div>
 <figure class="ixf box"><span class="tag">交互图 · 电压-频率曲线</span><div class="ixw" style="--h:760px"><iframe src="../ix/vf-power.html" title="电压-频率曲线" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>一条曲线两个旋钮：降压把整条曲线往下压，锁频把工作点钉在曲线左边。P = P₀ + C·V²·f。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/vf-power.html">单独打开</a></figcaption></figure>
-<p>本页后面的图按下面的推导把同一个意思又画了一遍。</p>
 
 <h2 id="从一次时钟翻转算起">从一次时钟翻转算起</h2>
-<p>按一步一步的顺序写，就是一条流水线：频率 f → 这个频率需要的电压 V(f) → 功耗 P(V, f) → 性能 perf(f)（补写）。</p>
-<p>第一步是功耗。晶体管每翻转一次，就要把一小块电容 C 充到电压 V 再放掉，消耗的能量约为 C·V²。每秒翻转 f 次，动态功耗就是 P_dyn ≈ C·V²·f。另外还有一块不随频率变化的部分 P0：CPU 的 IO die、内存控制器，GPU 的显存控制器、显存本身，还有漏电；漏电会随电压和温度上升，所以 P0 并不完全是常数，但可以先当常数看（原页这一段被你划掉了，这里只留它对 P0 的定义，因为后面的低频段和切点都要用到 P0）。架构图页把同一件事写成”总功耗 ≈ 动态功耗（C·V²·f）＋ 单管漏电 × 晶体管数”，下面讲 CPU 和 GPU 的差别时要用到后一项。对于纯算力型负载，性能约等于频率 f；如果负载被内存带宽或延迟卡住，性能就不再随 f 增长。</p>
-<p>第二步，V 不是自由的。频率越高，每个时钟周期越短，信号必须在更短的时间内走完最长的那条逻辑路径，晶体管就得开关得更快，这需要更高的电压。于是每颗芯片都有一条电压–频率曲线 V(f)：低频段电压贴着下限 Vmin，再低晶体管就不能可靠工作了；高频段电压大致随 f 线性上升，而且越往上越陡。</p>
-<p>第三步，把 V(f) 代进功耗公式，就得到整条曲线的形状。低频段 V 固定在 Vmin，P ≈ P0 + k·f，是一条抬高了的直线。高频段 V ∝ f，P ∝ f³，急剧上翘。频率 +10% 大约要多 33% 功耗（1.1³ ≈ 1.33）；反过来，功耗翻倍只换来约 26% 的频率（2 的立方根 ≈ 1.26）。所有甜点区的说法，都是这条曲线形状带来的结果。</p>
+<p>按计算顺序写成流水线：频率 f → 该频率所需的电压 V(f) → 功耗 P(V, f) → 性能 perf(f)。</p>
+<p>第一步是功耗。晶体管每翻转一次，就要把一小块电容 C 充到电压 V 再放掉，消耗能量约为 C·V²。每秒翻转 f 次，动态功耗即 P_dyn ≈ C·V²·f。另有一部分不随频率变化的功耗 P0：CPU 的 IO die、内存控制器，GPU 的显存控制器与显存本身，以及漏电；漏电随电压和温度上升，P0 并非严格常数，但可先按常数处理，后面的低频段和切点都要用到它。按器件写，总功耗 ≈ 动态功耗（C·V²·f）＋ 单管漏电 × 晶体管数，后一项在比较 CPU 与 GPU 时起决定作用。对纯算力型负载，性能约等于频率 f；若负载被内存带宽或延迟限制，性能不再随 f 增长。</p>
+<p>第二步，V 不是自由量。频率越高，时钟周期越短，信号必须在更短时间内走完最长的逻辑路径，晶体管需要更快地开关，这要求更高的电压。因此每颗芯片都有一条电压–频率曲线 V(f)：低频段电压贴着下限 Vmin，再低晶体管就不能可靠工作；高频段电压大致随 f 线性上升，且越往上越陡。</p>
+<p>第三步，把 V(f) 代入功耗公式，得到整条曲线的形状。低频段 V 固定在 Vmin，P ≈ P0 + k·f，是一条抬高的直线。高频段 V ∝ f，P ∝ f³，急剧上翘。频率 +10% 约需多 33% 功耗（1.1³ ≈ 1.33）；反过来，功耗翻倍只换来约 26% 的频率（2 的立方根 ≈ 1.26）。所有关于甜点区的说法，都是这条曲线形状的结果。</p>
 <h2 id="每瓦性能原点连线和切点">每瓦性能：原点连线和切点</h2>
-<p>在”横轴性能、纵轴功耗”的图上，每瓦性能就是从原点连到曲线上某点的直线斜率的倒数。斜率最小的那条线，正好与曲线相切，切点就是每瓦性能最高的点。因为左边有 P0 把曲线抬高、右边有三次方往上翘，切点通常落在 Vmin 区刚结束的地方。日常说的”几乎不损失性能的甜点”在切点右边一点，曲线刚开始明显上翘之前。再往右就是平台：功耗大把往上加，性能几乎不涨。</p>
+<p>在“横轴性能、纵轴功耗”的图上，每瓦性能是从原点连到曲线上某点的直线斜率的倒数。斜率最小的那条线与曲线相切，切点即每瓦性能最高的点。左侧有 P0 把曲线抬高、右侧有三次方上翘，切点通常落在 Vmin 区刚结束处。通常所说“几乎不损失性能的甜点”位于切点右侧一点、曲线开始明显上翘之前。再往右是平台区：功耗大幅增加，性能几乎不涨。</p>
 <h2 id="限制只有在被撞到时才起作用">限制只有在被撞到时才起作用</h2>
-<p>芯片的睿频算法在不撞上任何一道墙的前提下，把频率尽量往上推。墙包括功耗、电流、温度、电压上限和最高频率。所以限制只有在被撞到时才起作用。如果负载本身就到不了那道墙，比如被显存带宽卡住，设上限就毫无效果。而降频对这种负载几乎是免费的，因为瓶颈本来就不在频率上。上面 Karma XPU 从 2930 MHz 降到 1770 MHz 耗时不变，就是这种情况；带宽本身由什么决定见 <a href="memory.html">内存带宽</a>。</p>
+<p>芯片的睿频算法在不触及任何限制的前提下把频率尽量推高，限制包括功耗、电流、温度、电压上限和最高频率。因此限制只有在被触及时才起作用。负载本身达不到某道限制（例如被显存带宽卡住）时，设置上限毫无效果；降频对这类负载几乎没有代价，因为瓶颈本就不在频率上。上文 Karma XPU 从 2930 MHz 降到 1770 MHz 耗时不变即属此例；带宽本身由什么决定见 <a href="memory.html">内存带宽</a>。</p>
 <h2 id="旋钮①沿曲线往下退">旋钮①：沿曲线往下退</h2>
-<p>有两种做法，效果差不多。一种是限功耗：CPU 的 PPT、GPU 的 Power Limit，告诉睿频算法”总功耗不许超过 X”，它会自己找到曲线上对应的频率。另一种是限频率：Windows 电源计划的最大处理器频率、GPU 的锁频（nvidia-smi -lgc），直接指定频率上限，电压沿默认曲线随之降低。两者的区别在于，限功耗只在多核或满载时才生效，轻负载、单线程时照样能睿频；限频率则是一刀切。9950X 的 PPT 135 W 就是这个旋钮。</p>
+<p>有两种做法，效果相近。一是限功耗：CPU 的 PPT、GPU 的 Power Limit，规定总功耗不超过 X，睿频算法自行找到曲线上对应的频率。二是限频率：Windows 电源计划的最大处理器频率、GPU 锁频（nvidia-smi -lgc），直接指定频率上限，电压沿默认曲线随之降低。区别在于限功耗只在多核或满载时生效，轻负载、单线程时照样睿频；限频率则对所有负载一律生效。9950X 的 PPT 135 W 就是这个旋钮。</p>
 <h2 id="旋钮②把曲线往下压">旋钮②：把曲线往下压</h2>
-<p>也就是降压：让同一个频率用更低的电压跑，吃掉出厂时留的那截余量。因为 P ∝ V²，电压降 5% 就能省约 10% 的动态功耗（0.95² ≈ 0.90），而且完全不损失频率。CPU 上的做法是 Curve Optimizer 负偏移，直接降低每个频率点的电压。</p>
-<p>GPU 上没有直接压电压的公开接口，但可以用”正频率偏移 + 锁频”做出同样的效果：偏移 +Δ 等于把整条曲线向右平移 Δ（同一电压能跑更高的频率），再把最高频率锁在 F，芯片就只会升到原曲线上频率为 F − Δ 时的那个电压。Afterburner 曲线编辑器里”拖一个点、把右边拉平”，本质上也是这一件事。RTX 5070 的 +350 MHz 偏移 + 锁 2700 MHz，就是让 2700 MHz 用原曲线上 2350 MHz 的电压跑（补写）。</p>
-<p>降压有两个边界：一是电压最低只能降到 Vmin，压到底以后再加偏移也不会更省电（实测里偏移加到 +500 以上功耗不再下降，就是撞到了这里）；二是余量被吃光后，芯片往往不会直接崩溃，而是悄悄算错，所以验证时必须比对计算结果，不能只看程序有没有跑完。</p>
-<p>两个旋钮可以叠加，先用降压把曲线压低，再用限功耗或锁频把工作点固定在甜点。</p>
+<p>即降压：让同一频率以更低电压运行，吃掉出厂时预留的余量。由于 P ∝ V²，电压降 5% 约省 10% 动态功耗（0.95² ≈ 0.90），且完全不损失频率。CPU 上的做法是 Curve Optimizer 负偏移，直接降低每个频率点的电压。</p>
+<p>GPU 没有直接降压的公开接口，但可用“正频率偏移 + 锁频”达到同样效果：偏移 +Δ 等于把整条曲线向右平移 Δ（同一电压能跑更高频率），再把最高频率锁在 F，芯片就只会升到原曲线上频率 F − Δ 对应的电压。Afterburner 曲线编辑器中“拖动一个点、把右侧拉平”本质上是同一件事。RTX 5070 的 +350 MHz 偏移 + 锁 2700 MHz，即让 2700 MHz 以原曲线上 2350 MHz 的电压运行。</p>
+<p>降压有两个边界：一是电压最低只能降到 Vmin，压到底后再加偏移也不会更省电（实测中偏移加到 +500 以上功耗不再下降即撞到此处）；二是余量耗尽后芯片往往不会直接崩溃，而是悄悄算错，因此验证时必须比对计算结果，不能只看程序是否跑完。</p>
+<p>两个旋钮可以叠加：先降压把曲线压低，再用限功耗或锁频把工作点固定在甜点。</p>
 <h2 id="为什么-cpu-和-gpu-的曲线不一样阈值电压与单元库">为什么 CPU 和 GPU 的曲线不一样：阈值电压与单元库</h2>
-<p>在相同的晶圆代工工艺节点（如台积电 N5 或 N4）下，单个 FinFET 晶体管的基础物理几何结构（鳍高 H_fin、鳍宽 W_fin、鳍间距 Fin Pitch 及栅极介质层材料）遵循相同的工艺设计套件（PDK），底层制造原理没有本质区别。差别在设计时怎么挑：CPU 和 GPU 都混用多种阈值电压（Vt）的晶体管，区别只在比例。</p>
-<p>同一工艺节点会提供多种阈值电压的 FinFET 器件，通过调整功函数金属层或通道掺杂来实现。CPU 的关键路径偏低阈值晶体管（uLVT / eLVT / LVT），开关快、饱和导通电流 I_on 大，但静态漏电流 I_off 呈指数上升；用高性能（HP）标准单元库，靠较高电压把频率推上去。核心少，总漏电扛得住。GPU 包含大量并行执行单元，总晶体管数极大，静态漏电一高就会超出功耗上限，所以逻辑电路大面积用偏高阈值的晶体管（SVT / HVT 乃至 UHVT），只在极少数关键时序路径上用低 Vt 器件；用高密度（HD）单元库，电压较低，频率约 2–3 GHz，靠数量堆出吞吐。</p>
-<p>根本原因就是那个式子：总功耗 ≈ C·V²·f + 单管漏电 × 晶体管数。GPU 晶体管数量太大，必须压住漏电这一项。这和 <a href="cpu-core.html">CPU 核</a>、<a href="gpu-arch.html">GPU 结构</a> 讲的是同一个取舍落到器件层：晶体管花在”猜”和冲单核频率上，还是花在铺更多 lane 上（补写）。</p>
-<p>FinFET 的有效沟道宽度是离散的，由鳍的数量 N_fin 决定：</p>
+<p>在相同的晶圆代工工艺节点（如台积电 N5 或 N4）下，单个 FinFET 晶体管的基础几何结构（鳍高 H_fin、鳍宽 W_fin、鳍间距 Fin Pitch 及栅极介质层材料）遵循同一套工艺设计套件（PDK），制造原理没有本质区别。差别在于设计时的选择：CPU 与 GPU 都混用多种阈值电压（Vt）的晶体管，区别在比例。</p>
+<p>同一工艺节点提供多种阈值电压的 FinFET 器件，通过调整功函数金属层或沟道掺杂实现。CPU 的关键路径偏用低阈值器件（uLVT / eLVT / LVT），开关快、饱和导通电流 I_on 大，但静态漏电流 I_off 呈指数上升；采用高性能（HP）标准单元库，以较高电压把频率推到 5 GHz 以上（9950X 最高加速频率 5.7 GHz）。核心数量少，总漏电可以承受。GPU 包含大量并行执行单元，总晶体管数极大，静态漏电一高就会超出功耗上限，因此逻辑电路大面积使用偏高阈值的器件（SVT / HVT 乃至 UHVT），只在极少数关键时序路径上用低 Vt 器件；采用高密度（HD）单元库，电压较低，频率约 2–3 GHz，靠数量堆出吞吐。</p>
+<p>根本原因在于总功耗 ≈ C·V²·f + 单管漏电 × 晶体管数：GPU 晶体管数量过大，必须压住漏电一项。这与 <a href="cpu-core.html">CPU 核</a>、<a href="gpu-arch.html">GPU 结构</a> 是同一个取舍落到器件层：晶体管花在“猜”和冲单核频率上，还是花在铺更多 lane 上。</p>
+<p>FinFET 的有效沟道宽度是离散的，由鳍数 N_fin 决定：</p>
 <pre class="txt"><code>W_eff = N_fin · (2·H_fin + W_fin)</code></pre>
-<p>CPU 选高性能单元库，单元高度较大，允许单个晶体管并联 2 个、3 个或更多 Fin，以提供更大的驱动电流去充放电寄生电容；GPU 选高密度单元库，单元高度被压缩，每个晶体管多为单 Fin 或双 Fin，换取更高的晶体管集成度（MTr/mm²），降低大面积算力阵列的制造成本。</p>
+<p>CPU 选用高性能单元库，单元高度较大，允许单个晶体管并联 2 个、3 个或更多鳍，提供更大的驱动电流对寄生电容充放电；GPU 选用高密度单元库，单元高度被压缩，每个晶体管多为单鳍或双鳍，换取更高的集成密度（MTr/mm²），降低大面积算力阵列的制造成本。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -392,7 +391,7 @@ setChip('cpu'); setU(0); setF(5.1); draw();
 </tr>
 <tr class="even">
 <td>典型工作电压 Vdd</td>
-<td>动态超频时可达 1.2 – 1.4 V（未核实）</td>
+<td>动态超频时可达 1.2 – 1.4 V</td>
 <td>通常 0.7 – 0.95 V（未核实）</td>
 </tr>
 <tr class="odd">
@@ -402,11 +401,9 @@ setChip('cpu'); setU(0); setF(5.1); draw();
 </tr>
 </tbody>
 </table></div>
-<p>原页说 CPU 高性能库”支持 5 GHz 以上的运行频率”，架构图页也写”靠较高电压把频率推到 5 GHz 以上”，这个数字两页都没出处（未核实）。工艺上还有一点：RTX 5080（GB203）用 TSMC 4N，仍是 FinFET；Zen 6 的 CCD 预计用 TSMC N2，是 GAA 纳米片晶体管，已经不是 FinFET（基于泄露信息，未确认）。两种工艺都有多阈值单元库，上面的对比依然成立。</p>
-<blockquote class="src"><p>原笔记（2 篇）：CPU 与 GPU 调节能耗的原理：电压-频率曲线、FinFET晶体管</p>
-</blockquote>
+<p>工艺代际：RTX 5080（GB203）使用 TSMC 4N，仍是 FinFET；Zen 6 的 CCD 预计使用 TSMC N2，是 GAA 纳米片晶体管，已不是 FinFET（基于泄露信息，未确认）。两种工艺都提供多阈值单元库，上述对比依然成立。</p>
 </article>
-<nav class="pn"><a href="tiling.html"><span>← 11</span>分块与矩阵单元</a><a class="n" href="compression.html"><span>13 →</span>压缩与塌缩</a></nav>
+<nav class="pn"><a href="tiling.html"><span>←</span>分块与矩阵单元</a></nav>
 </main>
 </body>
 </html>

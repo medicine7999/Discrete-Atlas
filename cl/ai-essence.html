@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI 的本质：预测器加验证器 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>AI 的本质：预测器加验证器 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「方法论」中的一页：AI 的本质：预测器加验证器。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,20 +70,22 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="transformer.html" aria-label="上一篇">←</a><span class="dim mono">22 / 24</span><a href="mental.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#meth">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="lean4.html" aria-label="上一篇">←</a><a href="node-vs-vex.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>22</b>　方法论　·　引用 1 篇笔记</div><h1>AI 的本质：预测器加验证器</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#meth" style="color:inherit;text-decoration:none">方法论</a></div><h1>AI 的本质：预测器加验证器</h1></div>
 <article>
-<p>现代深度学习的核心操作是不同数据域之间的高维表征映射，也就是广义的”翻译”；它只猜、不执行，“统计映射不等于内部真实执行”。所以凡是做成了的数学证明、算法构造和”让 AI 驱动 Houdini 建模”，结构都一样：预测器（不保证正确）负责出候选，验证器（证明器、编译器、确定性评估器）负责判对错，错误信息拼回上下文再猜一轮。</p>
+<p>现代深度学习的核心操作是不同数据域之间的高维表征映射，即广义的翻译；模型只做预测、不做执行，统计映射不等于内部真实执行。因此凡是取得成功的数学证明、算法构造以及由 AI 驱动 Houdini 建模，结构都相同：预测器（不保证正确）负责生成候选，验证器（证明器、编译器、确定性评估器）负责判定对错，错误信息拼回上下文后再预测一轮。</p>
 <h2 id="核心高维表征空间之间的翻译">核心：高维表征空间之间的翻译</h2>
-<p>不管输入是自然语言、代码、氨基酸序列还是几何控制指令，模型（尤其是 Transformer 架构）都先把它切成离散的 token，映射到高维连续向量空间，用注意力机制算元素之间的统计依赖，再按目标领域的语法或结构规则解码输出。</p>
-<p>领域的区别只在源和目标是什么。分子结构预测（如 AlphaFold）把一维的氨基酸符号序列（加上共进化信息）映射成三维空间里的原子相对距离、角度和坐标，源和目标都是生物 / 几何表征，不输出自然语言。代码分析与生成（LLM）在有严格语法和控制流语义的形式语言（C / Rust 内核代码、<code>bpy</code>、<code>hou</code> Python 或 VEX）和自然语言之间做序列到序列的映射。</p>
-<p>能力边界就在这里：“统计映射不等于内部真实执行。”模型输出结构时并没有在内部跑分子力场积分，输出代码时也没有在内部编译或求值几何拓扑；表现高度依赖训练数据分布覆盖得多全，碰到分布外（OOD）的问题，或者没有静态统计规律可循的深层动态状态，准确率就会下降。</p>
+<p>无论输入是自然语言、代码、氨基酸序列还是几何控制指令，模型（尤其是 Transformer 架构）都先把它切分为离散 token，映射到高维连续向量空间，用注意力机制计算元素之间的统计依赖，再按目标领域的语法或结构规则解码输出。</p>
+<p>领域之间的区别只在于源与目标是什么。分子结构预测（如 AlphaFold）把一维氨基酸符号序列（加上共进化信息）映射为三维空间中原子的相对距离、角度与坐标，源和目标都是生物 / 几何表征，不输出自然语言。代码分析与生成（LLM）在具有严格语法与控制流语义的形式语言（C / Rust 内核代码、<code>bpy</code>、<code>hou</code> Python 或 VEX）和自然语言之间做序列到序列的映射。</p>
+<p>能力边界由此确定：统计映射不等于内部真实执行。模型输出分子结构时并没有在内部运行分子力场积分，输出代码时也没有在内部编译或求值几何拓扑；其表现高度依赖训练数据分布的覆盖程度，遇到分布外（OOD）问题，或没有静态统计规律可循的深层动态状态时，准确率就会下降。</p>
+<h2 id="transformer-的来源工程试出的结构">Transformer 的来源：工程试出的结构</h2>
+<p>数学是消除歧义、支持形式化分析的表达语言，但 Transformer 的结构不是由数学推导出来的。最初的神经网络模型来自生物学的解剖模型，是对生物神经元电信号传递的简化模拟；数学只提供了形式化语言，用线性代数与反向传播为这一设想建立了可计算的框架。Transformer 的核心自注意力机制，本质上是一种对信息权重分配的启发式设计。矩阵乘法与 Softmax 在数学上都是成熟已久的工具，把它们组织成这种拓扑结构、以解决梯度消失与并行化问题，是工程上依靠算力规模经过大量调参试错得到的。注意力在图的语言下是完全图上的消息传递，见 <a href="physics.html#同一套语言读神经网络">同一套语言读神经网络</a>。</p>
 <h2 id="为什么有些数学任务能被证明和构造">为什么有些数学任务能被证明和构造</h2>
-<p>神经网络本身没有独立的公理化推演能力。定理证明、算法构造、组合优化这类任务能有进展，是因为任务结构恰好匹配”序列预测 + 外部严格验证”。</p>
-<p>这类问题通常有两个特征。一是组合搜索空间庞大，纯穷举或无引导的符号搜索会组合爆炸，例如几何证明里加哪条辅助线、张量分解里选哪组基底。二是瓶颈在”方向 / 候选预测”：缺的不是基础推导规则，而是在当前状态下猜下一步最可能走通的动作、策略或构造代码。模型承担的是”前瞻性候选生成”，本质仍是条件概率预测：根据当前状态的表征，预测下一步操作的分布。</p>
-<p>于是工作流由两部分耦合成闭环。预测器（神经网络 / LLM）根据当前状态生成高概率的候选步骤、构造代码或证明策略，不保证逻辑正确。验证器（形式化证明器 / 编译器 / 确定性评估器）用严格的公理规则、编译器或数值 / 逻辑检查器判断候选是否合法、是否达标；合法的保留并进入下一轮搜索，非法的丢掉，或者作为反馈重新喂给预测器。<a href="lean4.html">Lean 4</a> 的类型检查器就是这种验证器的现成例子。</p>
-<p>适用边界也由这两部分决定。容易发挥作用的是：搜索空间大，存在低成本且严格的自动验证器，难点在启发式剪枝或候选构造。受限的是：要提出全新基本概念、重构公理体系的创造性数学工作，或者单步验证代价极高、形成不了快速反馈闭环的问题。</p>
+<p>神经网络本身没有独立的公理化推演能力。定理证明、算法构造、组合优化这类任务之所以能取得进展，是因为任务结构恰好匹配“序列预测 + 外部严格验证”。</p>
+<p>这类问题通常有两个特征。一是组合搜索空间庞大，纯穷举或无引导的符号搜索会发生组合爆炸，例如几何证明中添加哪条辅助线、张量分解中选取哪组基底。二是瓶颈在方向与候选的预测：缺少的不是基础推导规则，而是在当前状态下预测最可能走通的下一步动作、策略或构造代码。模型承担的是前瞻性候选生成，本质仍是条件概率预测：根据当前状态的表征，预测下一步操作的分布。</p>
+<p>于是工作流由两部分耦合成闭环。预测器（神经网络 / LLM）根据当前状态生成高概率的候选步骤、构造代码或证明策略，不保证逻辑正确。验证器（形式化证明器 / 编译器 / 确定性评估器）用严格的公理规则、编译器或数值 / 逻辑检查器判定候选是否合法、是否达标；合法的保留并进入下一轮搜索，非法的丢弃，或作为反馈重新输入预测器。<a href="lean4.html">Lean 4</a> 的类型检查器就是这种验证器的实例。</p>
+<p>适用边界同样由这两部分决定。容易发挥作用的情形是：搜索空间大，存在低成本且严格的自动验证器，难点在启发式剪枝或候选构造。受限的情形是：需要提出全新基本概念、重构公理体系的创造性数学工作，或单步验证代价极高、无法形成快速反馈闭环的问题。</p>
 <figure class="f-cl-ai-essence box"><span class="tag">图 · 预测器加验证器</span>
 <style>
 .f-cl-ai-essence{margin:2.2em 0;padding:34px 20px 18px}
@@ -129,7 +131,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button type="button" data-op="ver">去掉验证器</button>
 </div>
 <p class="ro" id="f-cl-ai-essence-ro"></p>
-<figcaption>一个玩具例子：让大模型在 Houdini 里"在原点做一个盒子"。紫色节点是当前这一步，概率的一侧（预测器）不保证正确，确定性的一侧（宿主执行、验证器）负责算和判；不通过的结果变成错误日志拼回上下文，再猜一轮。按"去掉验证器"再走一遍，看第一轮的报错原样交出去。</figcaption>
+<figcaption>示例：由大模型在 Houdini 中"在原点创建一个盒子"。紫色节点是当前步骤；概率一侧（预测器）不保证正确，确定性一侧（宿主执行、验证器）负责计算与判定；未通过的结果作为错误日志拼回上下文，进入下一轮预测。按"去掉验证器"重走一遍，可见第一轮的错误结果被原样输出。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-cl-ai-essence');
@@ -277,13 +279,13 @@ staticLayer(); draw();
 </script>
 </figure>
 <h2 id="驱动-houdini-blender-建模的五步闭环">驱动 Houdini / Blender 建模的五步闭环</h2>
-<p>让大模型控制 Blender 或 Houdini 生成顶点和面（primitive）时，分工很清楚：大模型只负责脚本层面的序列预测，宿主引擎负责确定性的几何计算和拓扑构建。Clay Render 里让 AI 驱动节点的就是这个闭环（分拣时的判断，原页没写 Clay Render）。</p>
+<p>由大模型控制 Blender 或 Houdini 生成顶点与图元时，分工明确：大模型只负责脚本层面的序列预测，宿主引擎负责确定性的几何计算与拓扑构建。</p>
 <ol type="1">
-<li>意图编码与语义对齐：把自然语言需求切成 token、提取高维特征，在向量空间里和几何操作概念（基元创建、布尔、倒角、阵列、节点连接、属性读写）对上。</li>
-<li>自回归预测控制脚本：模型通常不逐点预测海量浮点坐标，而是预测程序化控制代码（Blender 的 <code>bpy</code> / <code>bmesh</code>，Houdini 的 <code>hou</code> 脚本和 VEX）。这一步是纯粹的序列概率预测。</li>
-<li>宿主引擎确定性执行：Blender 或 Houdini 的解释器和几何核心执行这段代码，分配内存，算出精确坐标，构建 mesh 数据结构，生成真实的顶点和面。</li>
-<li>解释器与几何状态验证：宿主返回执行结果和验证信号，包括语法 / API 报错，以及 mesh 统计（点数、面数、包围盒、拓扑连通性检查）或视口渲染反馈。</li>
-<li>状态更新与迭代重预测：把错误日志或几何偏差摘要拼进上下文，触发下一轮脚本预测和执行，直到通过验证、满足要求。</li>
+<li>意图编码与语义对齐：把自然语言需求切分为 token、提取高维特征，在向量空间中与几何操作概念（基元创建、布尔、倒角、阵列、节点连接、属性读写）对齐。</li>
+<li>自回归预测控制脚本：模型通常不逐点预测海量浮点坐标，而是预测程序化控制代码（Blender 的 <code>bpy</code> / <code>bmesh</code>，Houdini 的 <code>hou</code> 脚本与 VEX）。这一步是纯粹的序列概率预测。</li>
+<li>宿主引擎确定性执行：Blender 或 Houdini 的解释器与几何核心执行代码，分配内存，计算精确坐标，构建 mesh 数据结构，生成真实的顶点与面。</li>
+<li>解释器与几何状态验证：宿主返回执行结果与验证信号，包括语法 / API 报错，以及 mesh 统计（点数、面数、包围盒、拓扑连通性检查）或视口渲染反馈。</li>
+<li>状态更新与迭代重预测：把错误日志或几何偏差摘要拼入上下文，触发下一轮脚本预测与执行，直到通过验证、满足要求。</li>
 </ol>
 <div class="tw"><table>
 <colgroup>
@@ -339,12 +341,9 @@ staticLayer(); draw();
 <td>启发式搜索与闭环迭代</td>
 </tr>
 </tbody>
-</table></div>
-<p>第 2 步和第 3 步的分界，就是第一节那句”统计映射不等于内部真实执行”落在工程上的样子：坐标由宿主算，模型只猜脚本；第 4 步就是第二节的验证器，点数、面数、包围盒这些检查越便宜越严格，闭环转得越快（补写）。</p>
-<blockquote class="src"><p>原笔记（1 篇）：AI 的本质：表征映射、启发式预测与”预测器-验证器”架构</p>
-</blockquote>
+</table></div><p>第 2 步与第 3 步的分界，就是“统计映射不等于内部真实执行”在工程上的体现：坐标由宿主计算，模型只预测脚本。第 4 步就是验证器，点数、面数、包围盒这类检查越廉价、越严格，闭环迭代越快。</p>
 </article>
-<nav class="pn"><a href="transformer.html"><span>← 21</span>Transformer与还原论</a><a class="n" href="mental.html"><span>23 →</span>心理模型</a></nav>
+<nav class="pn"><a href="lean4.html"><span>←</span>Lean 4：形式化证明与极限唯一性</a><a class="n" href="node-vs-vex.html"><span>→</span>节点 vs VEX：什么时候该收进 wrangle</a></nav>
 </main>
 </body>
 </html>

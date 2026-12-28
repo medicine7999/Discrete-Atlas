@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>引导海面层：Ocean Guiding Volume · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>引导海面层：Ocean Guiding Volume · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「参数与频谱」中的一页：引导海面层：Ocean Guiding Volume。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,12 +828,12 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a><span class="dim mono">17 / 19</span><a href="grid-layout.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#param">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>17</b>　Ocean　·　引用 3 篇笔记</div><h1>引导海面层：Ocean Guiding Volume</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#param" style="color:inherit;text-decoration:none">参数与频谱</a></div><h1>引导海面层：Ocean Guiding Volume</h1></div>
 <article>
-<p>引导海面层就是 FLIP 再加一层每帧从 SOP 喂进 DOP 的外部场：频谱海面求值出的 surface、sink、vel 进 DOP 后改名成 guiding 字段，顶替 FLIP 求解器原来的碰撞、碰撞速度和碰撞权重。这样只要模拟一层薄薄的粒子，深处的水由场”撑住”，波形由频谱速度”带着走”。口诀：“surface 给海面形状，collision 拿去做碰撞墙，sink 删深层粒子，weights 调混合比例，vel 贴频谱速度。”</p>
-<h2 id="一步一步怎么喂进去">一步一步怎么喂进去</h2>
+<p>引导海面层是在 FLIP 之上再加一组每帧从 SOP 送入 DOP 的外部场：频谱海面求值得到的 surface、sink、vel 进入 DOP 后改名为 guiding 字段，替换 FLIP 求解器原有的碰撞、碰撞速度与碰撞权重。这样只需模拟一层薄的粒子，深处的水由场维持，波形由频谱速度带动。五个字段各有分工：surface 给出海面形状，collision 作为碰撞边界，sink 删除深层粒子，weights 控制混合比例，vel 提供频谱速度。</p>
+<h2 id="一步一步怎么喂进去">逐步接入</h2>
 <pre class="txt"><code># SOP 侧，每帧
 surface, sink, vel = ocean_source(频谱, t)              # Ocean Source / Guided Ocean Layer 的 Maintain 输出
 
@@ -846,14 +846,12 @@ for 每个子步:
     vel = project(vel, guidingcollision, guidingweights)
     particles = kill(particles, guidingsink &lt; 0)       # 删掉海面以下过深的粒子
     particles = reseed(particles, guidingsurface)      # 缺水的地方按 SDF 补粒子</code></pre>
-<p>（这段流水线是按下面五步整理的。）（补写）</p>
-<p>具体五步：</p>
 <ol type="1">
-<li>从 SOP 导入。guidingsurface、guidingsink、guidingvel 这些 Volume 由 Ocean Source / Guided Ocean Layer 在 SOP 层预先生成；Gas Match Field 加 SOP Solver 每帧把它们同步到 DOP，并保证同名字段在 DOP 里存在。</li>
-<li>交并集与权重。Gas Linear Combination 做并集或差集，得到最终的 guidingcollision；Gas SDF to Fog 接 Gas Limit 把 guidingsurface 转成 guidingweights（0 到 1 的 fog），作为后面速度混合的权重。</li>
-<li>速度与粘附。guidingvel 经 Gas Match Field 进入 DOP，Gas Stick On Collision 用 guidingweights 把速度粘向 guidingvel，在液面附近实现”贴合海面”。</li>
+<li>从 SOP 导入。guidingsurface、guidingsink、guidingvel 这些 Volume 由 Ocean Source / Guided Ocean Layer 在 SOP 层预先生成；Gas Match Field 加 SOP Solver 每帧把它们同步到 DOP，并保证同名字段在 DOP 中存在。</li>
+<li>并集与权重。Gas Linear Combination 做并集或差集，得到最终的 guidingcollision；Gas SDF to Fog 接 Gas Limit 把 guidingsurface 转成 guidingweights（0 到 1 的 fog），作为后续速度混合的权重。</li>
+<li>速度与粘附。guidingvel 经 Gas Match Field 进入 DOP，Gas Stick On Collision 按 guidingweights 把速度拉向 guidingvel，使液面附近的速度贴合海面。</li>
 <li>粒子清理。guidingsink 通过 Enable Solver 接 POP Kill，或直接用 FLIP Solver 的 Sink Surface 参数，删除海面以下过深的粒子，保持薄层的性能。</li>
-<li>接到 FLIP Solver 的端口。在 Collisions 的 Fields for Solver 里，把默认的 collision、collisionvel、collisionweights 换成 guidingcollision、guidingvel、guidingweights，再把 Source Surface、Sink Surface 关联到 guidingsurface、guidingsink，求解器才真的用上这些引导字段。</li>
+<li>接入 FLIP Solver。在 Collisions 的 Fields for Solver 中，把默认的 collision、collisionvel、collisionweights 换成 guidingcollision、guidingvel、guidingweights，再把 Source Surface、Sink Surface 关联到 guidingsurface、guidingsink，求解器才真正使用这些引导字段。</li>
 </ol>
 <figure class="f-ocean-guide box"><span class="tag">图 · 薄层粒子 + 外部引导场</span>
 <div class="f-ocean-guide-lab"></div>
@@ -923,7 +921,7 @@ for 每个子步:
 <tr class="header">
 <th>字段名</th>
 <th>类型</th>
-<th>典型生成节点</th>
+<th>来源</th>
 <th>作用</th>
 </tr>
 </thead>
@@ -931,51 +929,43 @@ for 每个子步:
 <tr class="odd">
 <td>guidingsurface</td>
 <td>surface 场（SDF）</td>
-<td>oceansource 的 Surface Volume</td>
-<td>0 值处是期望的海面。并进 guidingcollision 后相当于在 FLIP 内部生成一个隐形碰撞体，让粒子始终贴着频谱海面起伏</td>
+<td>Ocean Source 的 Surface Volume</td>
+<td>0 值处为期望的海面。并入 guidingcollision 后相当于在 FLIP 内部生成一个不可见的碰撞体，使粒子始终贴着频谱海面起伏</td>
 </tr>
 <tr class="even">
 <td>guidingcollision</td>
 <td>collision 场（SDF）</td>
-<td>union_guiding_collision</td>
-<td>原场景碰撞 SDF 与 guidingsurface 合并的结果，是最终写回 FLIP Solver 的碰撞表面</td>
+<td>场景碰撞 SDF 与 guidingsurface 的并集（Gas Linear Combination）</td>
+<td>最终交给 FLIP Solver 的碰撞表面</td>
 </tr>
 <tr class="odd">
 <td>guidingsink</td>
 <td>sink 场（SDF）</td>
-<td>oceansource 的 Sink Volume</td>
-<td>比 guidingsurface 更深的一个裁剪面，进入它负侧的粒子被杀掉，防止域里出现厚实水体</td>
+<td>Ocean Source 的 Sink Volume</td>
+<td>比 guidingsurface 更深的裁剪面，进入其负侧的粒子被删除，防止域内积累厚实水体</td>
 </tr>
 <tr class="even">
 <td>guidingweights</td>
 <td>权重场（fog，0 到 1）</td>
-<td>compute_guiding_surface_weights → threshold_guiding_surface_weights</td>
-<td>由 guidingsurface 的距离转换来，液面附近接近 1，远离趋向 0；控制 guidingvel 和实际速度的混合比例，也被 stick_on_guiding_surface 用来决定粘附强度</td>
+<td>guidingsurface 经 Gas SDF to Fog、Gas Limit 转换</td>
+<td>液面附近接近 1，远离液面趋于 0；控制 guidingvel 与实际速度的混合比例，也决定 Gas Stick On Collision 的粘附强度</td>
 </tr>
 <tr class="odd">
 <td>guidingvel</td>
 <td>速度场（向量）</td>
-<td>oceansource 的 Velocity Volume</td>
-<td>频谱给出的理论海面速度，按 guidingweights 插值后写进速度，让大尺度波形和细节白水同步</td>
+<td>Ocean Source 的 Velocity Volume</td>
+<td>频谱给出的理论海面速度，按 guidingweights 插值后写入速度，使大尺度波形与细节白水同步</td>
 </tr>
 </tbody>
 </table></div>
-<p>表里 union_guiding_collision、compute_guiding_surface_weights、threshold_guiding_surface_weights、stick_on_guiding_surface 是 Gas Guiding Volume 内部的节点名，还没在 Houdini 里逐个核对（待查）。</p>
-<p>FLIP Solver 面板的速查对照：Collision Surface 填 guidingcollision，Collision Velocity 填 guidingvel，Collision Weights 填 guidingweights，Source Surface 填 guidingsurface，Sink Surface 填 guidingsink。这样设置后，压力投影和黏性这几步会把海面 SDF 和速度当成动态碰撞，其余步骤仍用原来的字段。碰撞权重怎么进投影矩阵见 <a href="weights.html">权重进投影矩阵</a>，碰撞速度怎么写进格点见 <a href="boundary.html">碰撞与边界</a>。</p>
+<p>FLIP Solver 面板中的对应关系：Collision Surface 填 guidingcollision，Collision Velocity 填 guidingvel，Collision Weights 填 guidingweights，Source Surface 填 guidingsurface，Sink Surface 填 guidingsink。如此设置后，压力投影与黏性两步把海面 SDF 与速度当作动态碰撞，其余步骤仍使用原有字段。碰撞权重如何进入投影矩阵见 <a href="weights.html">权重进投影矩阵</a>，碰撞速度如何写入格点见 <a href="boundary.html">碰撞与边界</a>。</p>
 <h2 id="surface-是外部目标场不是-p2g-重建的那个">surface 是外部目标场，不是 P2G 重建的那个</h2>
-<blockquote>
-<p>Ocean Source SOP 输出的 surface field（SDF）并不是拿来替代 FLIP Solver 每子步从粒子 P2G 重建的”瞬时 surface”。它扮演的是外部目标场、边界场的角色，用来持续喂给 DOP（通过 Volume Source / Gas Guiding Volume）。</p>
-</blockquote>
-<p>Ocean Source 的 Maintain 输出就是持续的边界条件，每帧重新评估频谱，生成两类场：surface（SDF）进 Volume Source DOP（Mode 为 Copy），当边界层的粒子 sink / source 用，把跑出边界的小粒子删掉、把缺水区重新补上粒子，也给薄层一个看不见的碰撞底；vel 的 x、y、z 进 Gas Guiding Volume DOP 或 POP Advect by Volumes，把频谱波速和剪切流注入 FLIP 网格，避免波能衰减。</p>
-<p>你在”输出 Surface Field”页的原话：</p>
-<blockquote>
-<p>在 Houdini 的 FLIP 流程里，surface 是水体的 SDF，维持表面的那一层场。每帧把由 Ocean Spectrum / Ocean Evaluate 生成的 surface 场引入 DOP，相当于告诉求解器这里本来就有一层 0 等位面的水。如果不引入 surface 场，流体粒子就会在重力的作用下坠落。即使手动删除粒子，下个时间步仍会根据 SDF reseeding，表面形状因此被持续撑住。</p>
-</blockquote>
-<p>以及你的评论：“Gas Advect Field 就是在对 surface 场进行更新。”（回溯取值怎么搬 surface 见 <a href="advect.html">搬运：回溯取值</a>。）</p>
-<p>频谱本身怎么求值出 surface 和 vel，见 <a href="ocean-eval.html">海面求值</a>。</p>
-<p>你问过：「呃，所以说官方的说明也就是提供一个给 ocean工具输入的一个接口，对吧？其他也没有什么应用价值，谁会没事儿搓一个 Velocity 厂、Surface 厂一块儿堆进去？」SOP FLIP 的第 4 输入实际只有两类用途：海洋（Ocean Evaluate 直接给出 surface、velocity、pressure），以及升精度、局部重算（用低精度模拟缓存转出来的 surface 和 velocity），没有人手搓。FLIP Boundary SOP 名字里带 Boundary，但和第 4 输入无关，它做的是 source / sink，接第 1 输入。第 4 输入和外力的区别见 <a href="boundary.html">碰撞与边界</a>。</p>
-<h2 id="薄层窄带和-sink">薄层、窄带和 sink</h2>
-<p>Ocean Source 产生的薄层不等于 FLIP Solver 的 Particle Narrow Band，两者层级不同、侧重点不同：</p>
+<p>Ocean Source SOP 输出的 surface（SDF）并不替代 FLIP Solver 每个子步由粒子 P2G 重建的瞬时 surface，它是外部目标场与边界场，通过 Volume Source / Gas Guiding Volume 持续送入 DOP。在 FLIP 流程中，surface 是水体的 SDF，即维持表面的那一层场；每帧把 Ocean Spectrum / Ocean Evaluate 生成的 surface 引入 DOP，等于告诉求解器此处本来就有一层以 0 等值面为界的水。不引入 surface，流体粒子会在重力作用下整体下坠；即使删除粒子，下一时间步仍会按 SDF 重新补粒子，表面形状因此被持续维持。</p>
+<p>Ocean Source 的 Maintain 输出就是这种持续的边界条件，每帧重新评估频谱，生成两类场：surface（SDF）进入 Volume Source DOP（Mode 为 Copy），作为边界层粒子的 sink / source，删除跑出边界的小粒子、在缺水区重新补粒子，也给薄层提供一个不可见的碰撞底；vel 的 x、y、z 分量进入 Gas Guiding Volume DOP 或 POP Advect by Volumes，把频谱波速与剪切流注入 FLIP 格点，避免波能衰减。Gas Advect Field 负责对 surface 场做平流更新（回溯取值见 <a href="advect.html">搬运：回溯取值</a>）。频谱如何求值出 surface 与 vel，见 <a href="ocean-eval.html">海面求值</a>。</p>
+<p>SOP FLIP 的第 4 输入实际只有两类用途：海洋（Ocean Evaluate 直接给出 surface、velocity、pressure），以及提升精度、局部重算（用低精度模拟缓存转出的 surface 与 velocity）；不存在手工构造这些场的用法。FLIP Boundary SOP 名称中带 Boundary，但与第 4 输入无关，它做的是 source / sink，接第 1 输入。第 4 输入与外力的区别见 <a href="boundary.html">碰撞与边界</a>。</p>
+<figure class="ixg box"><span class="tag">图 · Ocean Guiding Volume：Maintain 输出接入 DOP</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/21a3d285472680fbbd36d41e7744fc5d/image.png" alt="配图 1" loading="lazy"></div></figure>
+<h2 id="薄层窄带和-sink">薄层、窄带与 sink</h2>
+<p>Ocean Source 产生的薄层不等于 FLIP Solver 的 Particle Narrow Band，两者层级与侧重点不同：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -1002,14 +992,10 @@ for 每个子步:
 </tr>
 </tbody>
 </table></div>
-<p>SideFX 文档说 Ocean 系列 Tank 多数默认开启 Narrow Band，Narrow Band 的核心目标是”在每步求解时移除深层粒子，显著节省内存”。初始状态已经很轻，窄带对粒子数的二次削减有限；但一旦有飞溅、翻滚浪或碰撞体激起的深柱流，粒子会被带进深处，窄带会自动清理，防止粒子在水下无限积累。sink 只在预设深度以下剪掉粒子，浪花被抛高再落回时，它并不会每次都贴合浪面。</p>
-<p>（原文写”开启 Narrow Band 时 Solver 只把窄带内的 cell 标成液体，其余 cell 当空气来简化有源平衡方程，网格线性系统显著变小”，这一句可疑：按 Houdini 文档的说法，窄带以下的深处虽然没有粒子，求解时仍按液体处理，否则液面会塌下去。这里先改成”深处仍当液体”，需要再核对（待查）。原文的”网格规模减半以上”“几乎没有副作用”没有出处，删掉。）所以常规的海面镜头里，即便只导入 Ocean Source 的 vel 和粒子，开着 Narrow Band 仍然有意义；只有深层粒子必须保留，或者做守恒实验时才考虑关掉。窄带在一般 FLIP 里的有效域见 <a href="surface.html">自由液面与窄带</a>。</p>
-<p>你对这一页的评论：“关键和 sink 场的功能重合了。”分拣时的看法是：两者都在删深层粒子，所以结果重合，但时机和依据不同。sink 是 SOP 侧按固定深度每帧删；窄带是求解器每个子步按离当前液面的距离删。浪花抛高再落回时，只有窄带跟得上。（补写）</p>
-<figure class="ixg box"><span class="tag">原页配图 · Ocean Guiding Volume（maintain输入到dop）</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/21a3d285472680fbbd36d41e7744fc5d/image.png" alt="原页配图 1" loading="lazy"></div></figure>
-<blockquote class="src"><p>原笔记（3 篇）：Ocean Guiding Volume（maintain输入到dop）、narrowband与sink场、输出Surface Field（SDF）</p>
-</blockquote>
+<p>Ocean 系列 Tank 预设大多默认开启 Narrow Band，其目标是在每步求解时移除深层粒子以节省内存。初始状态已经很轻，窄带对粒子数的二次削减有限；但飞溅、翻卷浪或碰撞体激起的深柱流会把粒子带入深处，窄带会自动清理，防止粒子在水下无限积累。窄带以下的深处虽然没有粒子，求解时仍按液体处理，否则液面会塌陷。因此常规海面镜头中，即便只导入 Ocean Source 的 vel 与粒子，开启 Narrow Band 仍有意义；只有必须保留深层粒子或做守恒实验时才考虑关闭。窄带在一般 FLIP 中的有效域见 <a href="surface.html">自由液面与窄带</a>。</p>
+<p>窄带与 sink 的功能部分重合：两者都删除深层粒子，结果相同，但时机与依据不同。sink 在 SOP 侧按固定深度每帧删除；窄带由求解器在每个子步按离当前液面的距离删除。浪花被抛高再落回时，sink 不会每次贴合浪面，只有窄带能跟上。</p>
 </article>
-<nav class="pn"><a href="ocean-eval.html"><span>← 16</span>海面求值：频谱 → 逆快速频率分解 → 位移</a><a class="n" href="grid-layout.html"><span>18 →</span>同位与交错：值存在格子哪里</a></nav>
+<nav class="pn"><a href="ocean-eval.html"><span>←</span>海面求值：频谱 → 逆快速频率分解 → 位移</a></nav>
 </main>
 </body>
 </html>

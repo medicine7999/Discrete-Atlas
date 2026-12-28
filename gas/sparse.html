@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>稀疏与存储 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>稀疏与存储 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「存储结构」中的一页：稀疏与存储。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -818,10 +818,11 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="surface.html" aria-label="上一篇">←</a><span class="dim mono">15 / 19</span><a href="ocean-eval.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#store">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../geo/attr-cast.html" aria-label="上一篇">←</a><a href="grid-layout.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>15</b>　耗散、液面与存储　·　引用 3 篇笔记</div><h1>稀疏与存储</h1></div>
-<article><style>
+<div class="top"><div class="lbl"><a href="../index.html#store" style="color:inherit;text-decoration:none">存储结构</a></div><h1>稀疏与存储</h1></div>
+<article>
+<style>
 .vf{margin:2.2em 0;padding:34px 16px 14px}
 .vf svg{width:100%;height:auto;display:block}
 .vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
@@ -842,58 +843,38 @@ GasLab.pipeStrip = function (box, hl) {
 .vf text.m{font-size:14px;fill:var(--ink);text-anchor:middle}
 .vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
 </style>
-<p>稀疏的最小单位是块，不是体素：只给有东西的块分配内存、只在活跃块上计算。Dense 在今天的 Pyro 里只是”每个 leaf 都参与计算”的一种 sparse 模式；到了 GPU 上的 COP Pyro，秘诀在粒度与布局（块内密集、块间用索引跳过），再把改拓扑做成按子步节流的显式节点。</p>
+<p>稀疏的最小单位是块，不是体素：只给有内容的块分配内存，只在活跃块上计算。在今天的 Pyro 里，Dense 只是「每个块都参与计算」的一种 sparse 模式；到了 GPU 上的 COP Pyro，关键在粒度与布局（块内稠密、块间用索引跳过），并把改拓扑做成按子步节流的显式节点。</p>
 <pre class="txt"><code>for 每个子步 dt:
     active = configure(active, fields)        # 改拓扑：Gas Build Occupancy Mask（DOP）/ Pyro Configure、Pyro Activate（COP），每子步一次
     for block in active_blocks:               # 只调度活跃块，空块不分配、不计算
         fields[block] = solve(fields[block])  # 块内是一块连续的密集数组：source、forces、advect、project 照常</code></pre>
-<p>（这段流水线是补写的，用来把下面几节挂在一起。）（补写）</p>
 <h2 id="sparse-pyro只在活跃块上算">Sparse Pyro：只在活跃块上算</h2>
-<p>Houdini 18 起 SideFX 把 Pyro 的研发重心转到 Sparse Solver，底层从 dense grid 换成分块的 sparse grid；到 Houdini 20，默认的 Pyro 已经是 Sparse（这条版本时间线待查）。</p>
-<p>数据结构是分层的体素树：</p>
-<pre class="txt"><code>Root
- └─ Internal Nodes（不同层级，按区域划分）
-     └─ Leaf Nodes（例如 8×8×8 体素）
-         └─ 存储实际的体素值</code></pre>
-<p>活动区域是自适应的：只在活跃区计算；激活的典型粒度是 leaf 级别（8×8×8 体素）；整块为空或等于背景值就不分配内存，非空才分配 leaf 存数据，靠”块 → 叶节点 → 体素”的分层索引找到具体体素。所以一个 1024³ 的体积里如果只有 10% 的区域有烟或火，大约只要 10% 的内存（再加一点索引开销）。适合的场景：火把、炉火这种烟只占流体框一小块的；导弹拖尾这种流体框随物体移动的；森林大火这种火区分散、0 区域很多的；爆炸、火球这种范围很广、需要边界自适应扩张的。</p>
+<p>Houdini 18 引入 Sparse Pyro Solver，此后 Pyro 的开发都在它上面进行。DOP 里的 Pyro 场不是 VDB，而是 Houdini 原生 Volume：按 16³ 切分 tile 的分块稠密格子，常数 tile 压成一个值；sparse 只激活有内容的 tile，激活的最小单位是一个完整的 16³ tile。查找只有两层：下标除以 16 找到 tile，余数算出 tile 内地址。VDB 用在导入导出、SOP 源和 Karma 渲染上。</p>
+<p>活跃区域自适应：只在活跃 tile 上计算，整块为空或等于背景值就不分配。所以一个 1024³ 的容器里若只有 10% 的区域有烟或火，大约只需要 10% 的内存（再加少量索引开销）。适合的场景：火把、炉火这类烟只占容器一小部分的；导弹拖尾这类容器随物体移动的；森林大火这类火区分散、空区很多的；爆炸、火球这类范围大、需要边界自适应扩张的。</p>
 <div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th></th>
-<th>Dense Volume 的缺陷</th>
-<th>Sparse 的解决方案</th>
+<th>Dense</th>
+<th>Sparse</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>内存</td>
-<td>为整个流体框分配内存，哪怕 1024³ 的容器只有中心 10% 有 density</td>
-<td>只存非空块，分层管理体素</td>
+<td>为整个容器分配，即使 1024³ 的容器只有中心 10% 有 density</td>
+<td>只存非空 tile</td>
 </tr>
 <tr class="even">
 <td>计算区域</td>
-<td>每步 advection、diffusion、pressure projection 都扫全场，空区域也算</td>
-<td>容器自适应扩展，只算激活区域</td>
-</tr>
-<tr class="odd">
-<td>开发状态</td>
-<td>停滞</td>
-<td>持续更新</td>
+<td>每步平流、扩散、压力投影都扫描全场，空区域也计算</td>
+<td>容器自适应扩展，只计算活跃区域</td>
 </tr>
 </tbody>
 </table></div>
-<p>（原文表里还有一行”I/O：Dense 只能输出 .bgeo.sc，Sparse 可直接输出 .vdb”，两者其实都能存成 vdb，这里删掉。）</p>
-<p>Dense 仅剩的用途是需要烟以外的速度场。SideFX 文档（Sparse vs Dense）：“Use dense mode only if your gas occupies the whole simulation container or if velocity values are needed beyond the areas where visible smoke exists.” 一位 ILM 特效师也说：“You may still choose to sim on a dense grid occasionally especially if you care about velocities outside of the density.” 典型例子是导出完整速度场给 POP Advect by Volume 之类去用。</p>
-<p>你的结论：</p>
-<blockquote>
-<p>目前来说，dense 仅仅成为了 sparse pyro 的一个模式，只需要改动一下允许每个 leaf node 都做计算就可以了。这也是为什么切换一个 sparse 到 dense，而 SOP Pyro 内部仍然是 sparse pyro 的原因，因为整个都被塌缩进新的 pyro solver 中了，没有不被塌缩的结构，没有值得保留的独特部分。</p>
-</blockquote>
-<p>VDB 树本身的结构不在这里重写，迁移时链接 Memories 里的”VDB 树结构”和”稀疏网格对比”。</p>
+<p>Dense 模式只在两种情况下有必要：气体占满整个容器，或者需要可见烟区之外的速度场，典型例子是导出完整速度场给 POP Advect by Volume 使用。Dense 已经只是 Sparse Pyro 的一个模式，让每个 tile 都参与计算即可；切换到 dense 时 SOP Pyro 内部仍是同一个 Sparse Pyro 解算器，旧的稠密解算器已完全并入新解算器，没有保留下任何独立的结构。</p>
+<p>原生 Volume 与 VDB 的真正区别在拓扑：原生 Volume 拓扑上是满的，有界分辨率内每个 16³ tile 都在，每个体素都能直接按 (i, j, k) 算出地址，常值 tile 和 16 位存储只是值压缩，不改变有哪些块；VDB 才是拓扑稀疏，域无界，有 active mask，节点按需分配。描述原生 Volume 的规范叫法是 Dense Grid。</p>
+<p>Sparse Pyro 的稀疏投影基于 unsmoothed aggregation 多重网格，只在 active 区域计算，内部边界作为开放边界处理，烟可以自由流进未激活区域。投影本身见 <a href="project.html">压力投影</a>。</p>
 <figure class="f-sparse box"><span class="tag">图 · 只在活跃块上算</span>
 <div class="f-sparse-lab"></div>
 <figcaption>把网格按 6×6 格分块（Houdini 里 VDB 的 leaf 是 8×8×8）。块里有烟超过阈值就算活跃（实线框），再往外扩一圈块（虚线框）留给下一帧烟会走到的地方，这一步相当于 Pyro Configure / Activate。只有框里的块参与计算，读数是活跃块占全部的比例。</figcaption>
@@ -916,12 +897,7 @@ GasLab.pipeStrip = function (box, hl) {
 </script>
 </figure>
 <h2 id="cop-pyro-与-nanovdb块级稀疏为什么能喂饱-gpu">COP Pyro 与 NanoVDB：块级稀疏为什么能喂饱 GPU</h2>
-<p>COP 的 Pyro Activate 和 Pyro Block Begin 文档写着：“The solve only occurs where voxels are active… Activation is done at the”leaf” level, which are blocks of 8×8×8 voxels.” 8³ = 512 个体素是 VDB 树里 LeafNode 的默认尺寸，OpenVDB 的经典配置是 5-4-3 分支：Root → Internal(32³ 个子节点) → Internal(16³ 个子节点) → Leaf(8³ 个体素)。</p>
-<p>你对这一段的评论：</p>
-<blockquote>
-<p>这其实是个正确的废话，leafnode 都是 8 乘 8 乘 8，然后按照 leafnode 再去搭建一层 internal，再搭第二个层 internal，以 leafnode 为最小单位建立三层索引查询机制。</p>
-</blockquote>
-<p>对比 DOP sparse，文档写：“For efficiency, active regions come in full tiles. A full tile is a 16x16x16 chunk of voxels.”</p>
+<p>COP Pyro 只在活跃体素上求解，激活以 leaf 为单位，即 8³ = 512 个体素的块，正是 VDB 树里 LeafNode 的默认尺寸（树结构见 <a href="../geo/vdb-tree.html">VDB 树结构</a>）。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -948,91 +924,28 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 </tbody>
 </table></div>
-<p>（原文把 DOP 的 16³ tile 对应到”第二层 InternalNode”，这里改正：管 16³ 个子节点的那层 InternalNode 覆盖的是 16×8 = 128，也就是 128³ 个体素，比 16³ 大得多。）Houdini 自带的 Volume 本来就按 16³ 分块存储，DOP sparse 的 tile 应该就是这个分块（补写）。所以 COP 这套是直接下沉到了 VDB 原生的 leaf 粒度，贴着 VDB 数据结构本身做叶级稀疏，而不是 Houdini 另起一套稀疏抽象。</p>
-<p>为什么块级稀疏适合 GPU：GPU 不怕稀疏，GPU 怕的是指针追踪。OpenVDB 是树状指针结构，CPU 上跑得很好，丢到 GPU 上就是分支密集、缓存未命中、每个线程各走各的分支，SIMD 崩掉。而一个 leaf 内是 512 个连续排列的体素，是一块完美的密集数组，于是计算可以这样组织：</p>
+<p>DOP sparse 的 16³ tile 就是原生 Volume 的存储分块，与 VDB 的任何一层都不对应（管 16³ 个子节点的那层 InternalNode 覆盖的是 128³ 个体素）。COP 则直接下沉到 VDB 原生的 leaf 粒度，贴着 VDB 数据结构本身做叶级稀疏，而不是另起一套稀疏抽象。</p>
+<p>块级稀疏适合 GPU，是因为 GPU 不怕稀疏，怕的是指针追逐。OpenVDB 的树状指针结构在 CPU 上运行良好，放到 GPU 上就是分支密集、缓存未命中、各线程分支发散。而一个 leaf 内是 512 个连续排列的体素，是一块完整的稠密数组，计算因此可以这样组织：</p>
 <pre class="txt"><code>索引表（活跃 leaf 列表）
         │
    ┌────┼──────────┬──────────┐
    ▼    ▼          ▼          ▼
  leaf 8×8×8     leaf 8×8×8    （非活跃 leaf 根本不调度）
  块内密集 SIMD   块内密集 SIMD</code></pre>
-<p>块内密集，SIMD 满载；块间稀疏，非活跃 leaf 直接不进调度，两个诉求同时满足。所以粒度必须是块而不是体素：逐体素稀疏对 GPU 是毒药，8³ 块大小正合适。（原文写”512 个线程一个 wavefront 吃掉”，这里改正：AMD 的 wavefront 是 64 个线程，NVIDIA 的 warp 是 32 个，一个 512 体素的 leaf 正好是 8 个 wavefront 或 16 个 warp，通常放进一个线程组里一起算。）</p>
-<p>最精妙的一笔是拓扑更新被做成了显式操作。GPU 友好的稀疏表示（线性化、无指针、连续 buffer）有个致命弱点：它是只读的。NanoVDB 源码注释写：“NanoVDB (by design) is a read-only sparse GPU (and CPU) friendly data structure intended for applications like rendering and collision detection.” NVIDIA 技术博客也说它是 “compacted, linearized, read-only representation”。可是流体的激活区每帧都在变，烟在扩散、火在蹿、涡在卷，拓扑必须动态。答案在 Pyro Configure 那句”为什么在 block 外面”的解释里：</p>
-<blockquote>
-<p>“this node is outside of the Pyro block because activation is expensive and can typically be done once per substep, not every time you source something.”</p>
-</blockquote>
-<p>也就是把拓扑更新从”每步隐式发生”变成”显式的、成批的、可节流的独立操作”。对比 DOP：Gas Build Occupancy Mask 每帧整块重建 active field，在 CPU 的分块结构上这还算便宜，在线性化结构上却意味着整个 buffer 重排，极其昂贵。COP 的解法是既然线性化结构不适合就地改拓扑，就把改拓扑变成一等公民节点（Pyro Configure、Pyro Activate、Pyro Activate 2.0），按子步节流。旁证是 Pyro Configure 的 Origin 参数说明：“Because VDBs are sparse, their origin is often immaterial… There is also currently a 8192 maximum resolution”。固定的最大分辨率加可调原点，是有界平铺布局的特征，不是无限稀疏树的特征。整套设计就是用”块级 + 线性化 + 显式节流更新”换来 GPU 上的动态稀疏。</p>
-<p>隐式曲面碰撞解决的是另一件事：碰撞体不用转 SDF。传统做法是碰撞几何体素化成 SDF、每帧随动画重建，在 GPU 上很痛，而且一个 dense 的 SDF 会强迫碰撞体周围大片激活，糟蹋稀疏性。Pyro Collision Shape 生成的是代表隐式曲面的点，解析表达、按需求值，不预烘焙成体素，于是不用体素化、不用每帧重建 SDF、不强迫激活额外区域。它确实帮 sparse 省下了本该被 SDF 吃掉的那部分激活，但这是优化，不是前提：没有它 sparse 照样成立，只是碰撞更贵。官方把 implicit collisions 和 “production ready” 绑在一起说（“The GPU Pyro FX tools in Copernicus are production ready, matching SOP and DOP capabilities while enabling faster, GPU-native workflows using implicit surfaces.”），说明它是临门一脚，不是地基。</p>
-<p>收束成一句：GPU + sparse 的秘诀不在碰撞，在粒度与布局。以 VDB 原生 leaf（8³ = 512）为最小单位，块内密集喂饱 SIMD，块间用索引跳过；用线性化无指针布局消除指针追踪；再把拓扑更新从隐式的每步重建变成显式的、按子步节流的独立节点，绕开线性结构只读的死穴。Pyro Configure 待在 block 外面不是 UI 洁癖，是这套架构的核心妥协：在只读的 GPU 友好结构里，为动态拓扑留出的一个受控出口。</p>
-<p>COP 这边还有一个小点：COP Network SOP 的说明提到，COP 节点通常有很多输出，不开 Single Output 时它会依次 cook 每个输出、把结果合并成一个 geometry；开了 Single Output 就只 cook 并返回指定的那一个输出。</p>
+<p>块内稠密，SIMD 满载；块间稀疏，非活跃 leaf 直接不进入调度。粒度必须是块而不是体素：逐体素的稀疏对 GPU 极不友好，8³ 的块大小正合适。一个 512 体素的 leaf 正好是 8 个 wavefront（AMD，64 线程）或 16 个 warp（NVIDIA，32 线程），通常放进一个线程组一起计算。</p>
+<p>拓扑更新被做成了显式操作。GPU 友好的稀疏表示（线性化、无指针、连续缓冲区）有一个根本限制：它是只读的，NanoVDB 按设计就是只读的稀疏结构，面向渲染和碰撞检测这类应用。而流体的激活区每帧都在变化，烟在扩散、火在上窜、涡在卷动，拓扑必须是动态的。Pyro Configure 放在 Pyro Block 之外，原因是激活代价高，通常每个子步做一次即可，不必每次加源都做。拓扑更新由此从「每步隐式发生」变成「显式、成批、可节流的独立操作」。对比 DOP：Gas Build Occupancy Mask 每帧整体重建 active 场，在 CPU 的分块结构上代价尚可，在线性化结构上却意味着整个缓冲区重排。COP 的做法是既然线性化结构不适合就地改拓扑，就把改拓扑变成一等节点（Pyro Configure、Pyro Activate），按子步节流。Pyro Configure 的 Origin 参数也说明了这一点：VDB 是稀疏的，原点通常无关紧要，但最大分辨率限制为 8192；固定的最大分辨率加可调原点，是有界平铺布局的特征，而不是无界稀疏树的特征。</p>
+<p>隐式曲面碰撞解决的是另一件事：碰撞体不必转成 SDF。传统做法把碰撞几何体素化成 SDF、每帧随动画重建，在 GPU 上代价很高，而且一个稠密的 SDF 会迫使碰撞体周围大片区域被激活，抵消稀疏性。Pyro Collision Shape 生成代表隐式曲面的点，解析表达、按需求值，不预先体素化，因此不用每帧重建 SDF，也不强迫激活额外区域。它为 sparse 省下了本会被 SDF 占用的激活区，但这是优化而不是前提：没有它稀疏照样成立，只是碰撞更贵。COP 的 GPU Pyro 工具达到与 SOP、DOP 同等能力、可用于生产，隐式碰撞是最后补上的一环，而不是地基。</p>
+<p>归结起来，GPU 上稀疏求解的关键不在碰撞，而在粒度与布局：以 VDB 原生 leaf（8³ = 512）为最小单位，块内稠密喂满 SIMD，块间用索引跳过；用线性化、无指针的布局消除指针追逐；再把拓扑更新从隐式的每步重建变成显式、按子步节流的独立节点，绕开线性结构只读的限制。Pyro Configure 放在 block 之外，是这套架构的核心折中：在只读的 GPU 友好结构里，为动态拓扑留出一个受控的出口。</p>
 <h2 id="每步重建">动态拓扑：GPU 上为什么每步整棵重建</h2>
-<p>你当时的原话：「对对对还有Nan0EB。Nano无依秘它上面要做一些比如说像起题解算他为什么要指指他为什么那种像拍手sorver最新的那种拿到VDB的拍手sorver他用到的策略是重建就是Rebuild而不是adwectadwect的话他其实是用的动态拓扑的结构用的网格它的拓扑结构来做更新而review的就不需要重新拓扑重新修改拓扑关系之后去更新的话他更新位置更新其他属性他的消耗在GPU上的消耗就比较大要计算的东西比较多所以干脆就重建review的review的」（说的是 NanoVDB 上的气体解算，新 Pyro 用重建而不是在原拓扑上平流更新）。</p>
-<p>这里 advect 和 rebuild 其实不是二选一，而是同一步的两个阶段。VDB 没有点边面连接，它的「拓扑」就是树里哪些节点、哪些体素被激活。NanoVDB 是紧凑的线性布局，子节点用偏移量引用，结构上几乎不能原地改，激活区一变只能生成一棵新树。</p>
+<p>NanoVDB 上的新 Pyro 在每一步重建整棵树，而不是在原拓扑上修改。这里平流与重建不是二选一，而是同一步的两个阶段。VDB 没有点边面连接，它的拓扑就是树里哪些节点、哪些体素被激活。NanoVDB 是紧凑的线性布局，子节点用偏移量引用，结构上几乎无法原地修改，激活区一变就只能生成一棵新树。</p>
 <figure class="vf box"><span class="tag">图 · 每步重建</span><svg viewBox="0 0 640 345" role="img" aria-label="GPU 稀疏解算：旧活跃块按速度膨胀出新树，新树每个体素往回追到旧树里取值"><text class="k" x="30" y="24">旧树的活跃块（实线）→ 按速度和 dt 膨胀出新树（虚线）</text><path class="ln" d="M30 40v264M30 40h264"/><path class="ln" d="M52 40v264M30 62h264"/><path class="ln" d="M74 40v264M30 84h264"/><path class="ln" d="M96 40v264M30 106h264"/><path class="ln" d="M118 40v264M30 128h264"/><path class="ln" d="M140 40v264M30 150h264"/><path class="ln" d="M162 40v264M30 172h264"/><path class="ln" d="M184 40v264M30 194h264"/><path class="ln" d="M206 40v264M30 216h264"/><path class="ln" d="M228 40v264M30 238h264"/><path class="ln" d="M250 40v264M30 260h264"/><path class="ln" d="M272 40v264M30 282h264"/><path class="ln" d="M294 40v264M30 304h264"/><rect x="97" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="141" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="229" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="173" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="75" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="163" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="119" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="229" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="75" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="163" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="119" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="97" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="141" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="229" y="173" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect class="cellf" x="140" y="150" width="22" height="22"/><rect class="cellf" x="162" y="150" width="22" height="22"/><rect class="cellf" x="96" y="194" width="22" height="22"/><rect class="cellf" x="118" y="172" width="22" height="22"/><rect class="cellf" x="140" y="194" width="22" height="22"/><rect class="cellf" x="162" y="194" width="22" height="22"/><rect class="cellf" x="118" y="150" width="22" height="22"/><rect class="cellf" x="184" y="172" width="22" height="22"/><rect class="cellf" x="74" y="172" width="22" height="22"/><rect class="cellf" x="140" y="172" width="22" height="22"/><rect class="cellf" x="96" y="172" width="22" height="22"/><rect class="cellf" x="162" y="172" width="22" height="22"/><rect class="cellf" x="118" y="194" width="22" height="22"/><rect class="cellf" x="96" y="150" width="22" height="22"/><path class="q" d="M96.0 322.0L177.0 322.0"/><path class="p" d="M184.0 322.0L177.0 326.2L177.0 317.8Z"/><text x="194" y="326">velocity · dt</text><circle class="p" cx="217.0" cy="183.0" r="4"/><path class="q" d="M217.0 183.0L178.9 188.7"/><path class="p" d="M173.0 189.6L178.4 185.1L179.5 192.3Z"/><text class="k" x="340" y="64">GPU 上一步的三件事</text><text x="340" y="92">估算：旧活跃区按速度和时间步向外膨胀</text><text x="340" y="114">重建：用新体素坐标排序、去重，逐层建节点</text><text x="340" y="136">取值：新树每个体素往回追，到旧树里采样</text><text x="340" y="158"></text><text x="340" y="180">NanoVDB 是紧凑的只读布局，不能原地增删块，</text><text x="340" y="202">所以每步整棵重建；读旧写新，互不冲突，</text><text x="340" y="224">用规则可并行的全量重建代替不规则的局部修改。</text></svg></figure>
-<p>回溯取样「从旧网格读、往新网格写」，读写分离、没有写冲突，正好配合每步重建；直接把位置加上速度（position += velocity * dt）是粒子的做法，网格上体素位置固定、动的是值，必须双缓冲、读旧写新。CPU 上的 OpenVDB 可以在旧拓扑上膨胀、增量修改；GPU 上的 NanoVDB 拓扑只读，只能整棵重建。用规则、可并行的全量重建代替不规则、有冲突的局部修改，是 GPU 偏好的同一条原则。</p>
-<p>三个词要分开：advect 是偏微分方程的标准术语，新场值由旧场值沿速度输运而来，可以用回溯取样、迎风、前后回溯误差补偿等方法实现；rebuild 是 Houdini 菜单上的用词，指丢掉旧场、从另一种表示（通常是粒子）重新生成，论文里叫 reconstruct 或 resample；拓扑与存储管理（activation、occupancy mask、resize）是独立的第三件事。Pyro 没有粒子，所以只能 advect。</p>
-<p>Houdini Pyro 求解器内部的场（包括 Sparse Pyro）不是 VDB，而是原生 Volume：按 16³ 切 tile 的分块稠密网格，常数 tile 压成一个值，sparse 只激活有内容的 tile，查找只有两层（下标除以 16 找 tile、余数算地址）。VDB 用在导入导出、SOP 源和 Karma 渲染上。原生 Volume 拓扑上是满的（有界分辨率内每个 16³ tile 都在，每个体素都能直接按 (i, j, k) 算地址），常值 tile 和 16-bit 存储只是值压缩，不改变有哪些块；VDB 才是拓扑稀疏（域无界、有 active mask、节点按需分配），这是两者真正的区别。讲数据结构时写 Dense Grid 最规范，「Standard Volume」最不正式。</p>
-<p>Sparse Pyro 的稀疏投影（SideFX 2020 年 SIGGRAPH 的报告）基于 unsmoothed aggregation 多重网格，只在 active 区域算，内部边界当开放边界，烟可以自由流进未激活区域；报告引用了 Bifrost 的同位自适应烟雾，这可能是 SideFX 选 Center 采样的来源。COP Pyro 这边，在本机 OPlibPyroCop.hda 里核实过两处：速度是同位的，散度算在体素角点（8 个体素的速度，注释写着「Properly move to corner sample」）；它不解压力方程，用的是静电法，见 <a href="project.html">压力投影</a>。</p>
-
-<h2 id="存储粒子缓存速度分辨率">存储：粒子缓存、速度分辨率</h2>
-<p>FLIP 缓存里粒子的两种打包方式（来自 Fluid Compress 页；它的窄带裁剪部分在 <a href="surface.html">自由液面与窄带</a>）：</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th></th>
-<th>Pack Points</th>
-<th>Convert VDB Points</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>底层结构</td>
-<td>Houdini 原生 Packed Primitive，按 Tile Size 把粒子分进空间块，每块一个 packed prim</td>
-<td>OpenVDB Points，粒子挂进 VDB 的 leaf 体素里</td>
-</tr>
-<tr class="even">
-<td>坐标</td>
-<td>不压缩，仍是 32-bit float</td>
-<td>位级量化，例如 16-bit Fixed Point：把 32 位世界坐标换成相对体素中心的 16 位定点偏移</td>
-</tr>
-<tr class="odd">
-<td>省下的</td>
-<td>主要是视口显示和 I/O 的组织开销，体积压缩有限</td>
-<td>坐标和属性经量化后明显变小</td>
-</tr>
-<tr class="even">
-<td>用途</td>
-<td>视口快速预览、分块延迟加载（Delay Load）</td>
-<td>磁盘缓存长期存储</td>
-</tr>
-<tr class="odd">
-<td>下游</td>
-<td>Unpack 还原成普通点</td>
-<td>Convert VDB Points 的 Unpack 模式或 VDB 节点</td>
-</tr>
-</tbody>
-</table></div>
-<p>（原文写 VDB Points”体积可缩减 50%~70%“，没有出处，这里删掉。）在 Fluid Compress 网络里，packpoints1 和 convertvdbpoints1 由 switch_pack 之类的开关二选一：标准模式输出带 tile 包围盒的 packed geometry，兼顾兼容和加载；高压缩模式用 VDB Points 的 16-bit 坐标量化，以极小的坐标精度换最小的文件。</p>
-<p>Velocity Voxel Scale 控制 velocity 场相对其他场的分辨率，放大它就是用更粗的速度网格换模拟速度。（原文写”在不牺牲小细节的前提下”，这里删掉：速度场变粗，速度本身的小尺度细节就少了，density 仍按细分辨率搬运。）它和 Temperature Cooling Rate 那页的关系见 <a href="field-ops.html">逐体素运算、归约与衰减</a>。</p>
-<h2 id="pcg-在硬件上怎么并行">PCG 在硬件上怎么并行</h2>
-<p>（这一节来自 Gas Project Non Divergent Multigrid 页，方程本身见 <a href="project.html">压力投影</a>。）流体引擎能在很短时间内算出千万级网格的压力，靠的是 PCG（预处理共轭梯度）天生适合并行，而直接法（逐行消元）是严格串行的。</p>
-<pre class="txt"><code>for k in 0, 1, 2, ...:            # PCG 外层迭代，全局一个&quot;心智&quot;，每轮 2 次全场归约
-    q = A·p                       # 稀疏矩阵乘向量：7 点模板扫描，每格一个线程
-    α = reduce(...)               # 全场归约 #1
-    x, r = 更新(x, r, α)
-    z = M⁻¹·r                     # 预处理：一次多重网格 V-cycle，或 MIC
-    β = reduce(...)               # 全场归约 #2
-    p = z + β·p                   # 更新搜索方向</code></pre>
-<p>稀疏矩阵乘向量 q = A·p 是内层最耗时的一步，就是离散邻域不平衡算子：每格只读邻居上一刻的值，格子之间没有依赖，GPU 可以每格一个线程同时算。点积要对全场求和，各线程先算乘法，再两两相加、四四相加，像锦标赛晋级一样 log N 步聚合成一个标量。预处理子是并行的噩梦：经典的 MIC（修正的不完全三角分解，Modified Incomplete Cholesky）里当前格依赖左边和下边格子的最新结果，只能串行，Gas Project Non Divergent 页提到的 MIC 单线程问题就是这个。绕开的办法是红黑着色：像棋盘一样把格子分红黑两色，红格的邻居全是黑格，先并行算所有红格，再并行算所有黑格，即时回写式迭代的串行依赖就被拆掉了。</p>
-<blockquote class="src"><p>原笔记（3 篇）：从sparse pyro看数值工具的进化、nanovdb和cop pyro、COP Network SOP 开了 Single Output</p>
-</blockquote>
+<p>回溯取样平流「从旧格子读、往新格子写」，读写分离、没有写冲突，正好配合每步重建；直接把位置加上速度（position += velocity * dt）是粒子的做法，格子上体素位置固定、移动的是值，必须双缓冲、读旧写新。CPU 上的 OpenVDB 可以在旧拓扑上膨胀、增量修改；GPU 上的 NanoVDB 拓扑只读，只能整棵重建。用规则、可并行的全量重建代替不规则、有冲突的局部修改，是 GPU 偏好的同一条原则。</p>
+<p>三个词要区分。advect 是偏微分方程的标准术语，新场值由旧场值沿速度输运而来，可以用回溯取样、迎风、前后回溯误差补偿等方法实现。rebuild 是 Houdini 菜单上的用词，指丢弃旧场、从另一种表示（通常是粒子）重新生成，论文里称 reconstruct 或 resample。拓扑与存储管理（activation、occupancy mask、resize）是独立的第三件事。Pyro 没有粒子，所以只能 advect。</p>
+<p>三种求解器的存储生命周期不同。FLIP 每步压力求解前的网格速度是从粒子重新撒出来的，本质是重建，真正被平流的是粒子；稠密的 UT_VoxelArray 容器常驻，只在包围盒变化时重新分配。DOP Sparse Pyro 的容器常驻，tile 按需压缩为常数或展开；Gas Reset Inactive 清零后 tile 被压缩；平流写入临时场后用 steal() 直接接管底层数组，不做复制。COP Pyro 的 NanoVDB 树只读，逻辑上每步一棵新树，物理显存是否复用（未核实）。</p>
+<h2 id="速度场分辨率">速度场分辨率</h2>
+<p>Velocity Voxel Scale 控制 velocity 场相对其他场的分辨率，放大它就是用更粗的速度格子换取模拟速度。速度场变粗，速度本身的小尺度细节随之减少；density 仍按细分辨率搬运。它与 Temperature Cooling Rate 的关系见 <a href="field-ops.html">逐体素运算、归约与衰减</a>。FLIP 粒子缓存的两种打包方式见 <a href="surface.html#fluid-compress写盘前的两个清理">自由液面与窄带</a>。</p>
 </article>
-<nav class="pn"><a href="surface.html"><span>← 14</span>自由液面与窄带</a><a class="n" href="ocean-eval.html"><span>16 →</span>海面求值：频谱 → 逆快速频率分解 → 位移</a></nav>
+<nav class="pn"><a href="../geo/attr-cast.html"><span>←</span>属性存储精度</a><a class="n" href="grid-layout.html"><span>→</span>同位与交错：值存在格子哪里</a></nav>
 </main>
 </body>
 </html>

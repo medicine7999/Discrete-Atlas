@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UV 投影 · 几何笔记库</title>
-<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：UV 投影。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
+<title>UV 投影 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「参数与频谱」中的一页：UV 投影。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,19 +70,18 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="particles-to-volume.html" aria-label="上一篇">←</a><span class="dim mono">29 / 32</span><a href="remesh.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#param">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="channel.html" aria-label="上一篇">←</a><a href="remesh.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>29</b>　运算</div><h1>UV 投影</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#param" style="color:inherit;text-decoration:none">参数与频谱</a></div><h1>UV 投影</h1></div>
 <article>
-<p>UV 投影是一次”mesh → 平面”的结构转换：把三维 mesh 上每个点的位置，按某种简单形状（平面、圆、圆柱、环面）展开的规则，换算成二维坐标 (u, v) 存成属性。不同投影模式的区别只在于”先把点放到哪种形状上，再怎么把那个形状摊平”。</p>
-<p>这和 <a href="remesh.html">重新划分 mesh</a> 里说的”不需要全局参数化”正好对照：UV 就是一种全局参数化，只是 UV Project 用的是固定形状的解析公式，不去优化拉伸；真正按能量最小化去展平的是 UV Flatten（见 <a href="energy.html">几何节点背后的能量最小化</a>）。</p>
-<p>Orthographic（正交投影）：沿 Transformation 定义的方向把模型拍平到 UV 平面上。UV 就是投影平面上的 XYZ → UV 映射，忽略深度（投影方向上的那个轴）。</p>
-<p>Polar（极坐标投影）：按点在投影平面上的极坐标（半径 R、角度 θ）生成 UV：U = θ / 2π，V = R / Rmax。结果呈同心圆展开，中心点会汇聚成一点。</p>
-<p>Cylindrical（圆柱投影）：绕某根轴（由 Transformation 定义）把几何体投到圆柱面上，再把圆柱切开铺平。U = θ / 2π，V = 高度 / 总高度。</p>
-<p>Toroidal（环面投影）：类似圆柱投影，但投到环面上再展开。U = 绕主环（大半径）方向的角度，V = 绕次环（小半径）方向的角度，两者各自除以 2π 归一化。</p>
-<p>Plastic Wrap（塑料膜投影）：原页面只列了名字，还没写内容。</p>
+<p>UV 投影是一次从 mesh 到平面的结构转换：按某种简单形状（平面、圆、圆柱、环面）的展开规则，把三维 mesh 上每个点的位置换算成二维坐标 (u, v)，存为属性。各投影模式的区别只在于先把点放到哪种形状上，再如何把该形状摊平。</p>
+<p>UV 是一种全局参数化，这与 <a href="remesh.html">重新划分 mesh</a> 只做局部修改、不需要全局参数化形成对照。UV Project 用固定形状的解析公式，不优化拉伸；按能量最小化展平的是 UV Flatten（见 <a href="energy.html">几何节点背后的能量最小化</a>）。</p>
+<p>Orthographic（正交投影）：沿 Transformation 定义的方向把模型压平到 UV 平面，即投影平面上的 XYZ → UV 映射，丢弃投影方向上的深度分量。</p>
+<p>Polar（极坐标投影）：按点在投影平面上的极坐标（半径 R、角度 θ）生成 UV：U = θ / 2π，V = R / Rmax。结果为同心圆展开，中心汇聚为一点。</p>
+<p>Cylindrical（圆柱投影）：绕 Transformation 定义的轴把几何投到圆柱面上，再沿母线切开铺平：U = θ / 2π，V = 高度 / 总高度。</p>
+<p>Toroidal（环面投影）：投到环面上再展开。U 为绕主环（大半径）方向的角度，V 为绕次环（小半径）方向的角度，两者各自除以 2π 归一化。</p>
 </article>
-<nav class="pn"><a href="particles-to-volume.html"><span>← 28</span>粒子转 Volume</a><a class="n" href="remesh.html"><span>30 →</span>重新划分 mesh</a></nav>
+<nav class="pn"><a href="channel.html"><span>←</span>时间曲线 channel</a><a class="n" href="remesh.html"><span>→</span>重新划分 mesh</a></nav>
 </main>
 </body>
 </html>

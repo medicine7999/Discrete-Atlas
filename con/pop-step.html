@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>POP 一步的流程 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>POP 一步的流程 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「粒子与约束」中的一页：POP 一步的流程。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,54 +80,48 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><span class="dim mono">12 / 13</span><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#part">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>12</b>　POP　·　引用 6 篇笔记</div><h1>POP 一步的流程</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#part" style="color:inherit;text-decoration:none">粒子与约束</a></div><h1>POP 一步的流程</h1></div>
 <article>
-<p>POP Solver 的一步是”解力”那一列的典型：先把所有力和阻力折算成新的速度 v 和角速度 w，再试走一步看会不会撞，决定滑、粘还是弹，最后才用改好的 v 推位置 P，然后长年龄、冻结、清理死粒子。Source、Drag、Spin、Reap 这些节点都只是挂在这条流水线某一段上的操作。</p>
-<h2 id="先看地图pop-节点按数学分五类">先看地图：POP 节点按数学分五类</h2>
+<p>POP Solver 的一步是“解力”路径的典型：先把所有力和阻力折算为新的 velocity 和 angular velocity，再试走一步检测碰撞，决定滑动、粘附还是反弹，最后才用修改后的 velocity 推进 position，然后累加年龄、冻结、清理死粒子。Source、Drag、Spin、Reap 等节点都只是挂在这条流水线某一段上的操作。</p>
+<h2 id="先看地图pop-节点按数学分五类">POP 节点按数学分五类</h2>
 <div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
 <thead>
 <tr class="header">
 <th>类</th>
 <th>做什么</th>
-<th>代表节点</th>
+<th>代表节点与方程</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>A. 速度积分</td>
-<td>把力、阻尼、力矩积分进 v、w，注意步长稳定</td>
-<td>POP Drag、POP Spin</td>
+<td>把力、阻尼、力矩积分进 v、w，注意步长稳定性</td>
+<td>POP Drag：线性 dv/dt = −k·v，二次 dv/dt = −c·|v|·v；k、c 大时显式步进不稳定，写成按比例缩放速度的半隐式形式更稳。POP Spin：dw/dt = τ/I，朝向按 dq/dt = ½·(0, w)·q 推进，每步把 q 归一化以抑制累积误差</td>
 </tr>
 <tr class="even">
 <td>B. 约束与接触投影</td>
-<td>碰撞后在速度或位置上做修正；粘附 / 滑动切换</td>
-<td>Collision Behavior、Sticking、Sliding</td>
+<td>碰撞后在速度或位置上修正；粘附 / 滑动切换</td>
+<td>Collision Behavior：法向反弹 v_n′ = −e·v_n，切向摩擦。Sticking：速度约束 v_t = 0 且 v_n ≤ 0。Sliding：切向速度投影进摩擦锥 |f_t| ≤ μ·f_n</td>
 </tr>
 <tr class="odd">
 <td>C. 源与生命周期</td>
 <td>采样出生、按条件删除</td>
-<td>POP Source、Reap Particle</td>
+<td>POP Source：从几何 / 图像 / 体素采样初始 x、v 和属性，随机种子决定结果可复现。Reap Particle：条件删除，如 t &gt; t_max 或 φ(x) &gt; 0</td>
 </tr>
 <tr class="even">
 <td>D. 场采样与检测</td>
 <td>采样 Volume / SDF / 速度场，邻域搜索（半径 / 最近 k 个）</td>
-<td>Gas Collision Detect</td>
+<td>Gas Collision Detect：采样 SDF φ(x)，以 φ 的符号变化判断穿越，只检测不响应，插值方式影响精度</td>
 </tr>
 <tr class="odd">
 <td>E. 群体统计</td>
 <td>邻居加权平均 + 积分</td>
-<td>POP Flock</td>
+<td>POP Flock：f = w_s·分离 + w_a·对齐 + w_c·聚合，邻域平均相当于稀疏邻接矩阵乘速度，权重需与 dt 协调，否则振荡</td>
 </tr>
 </tbody>
 </table></div>
-<p>原目录里各节点的代表方程，用纯文本重写：POP Drag 线性 dv/dt = −k·v，二次 dv/dt = −c·|v|·v，显式步进在 k、c 大时不稳，做成”按比例缩放速度”的半隐式写法更稳。POP Spin 是 dw/dt = τ/I，朝向四元数按 dq/dt = ½·(0, w)·q 推进，累积误差靠每步把 q 归一。POP Flock 的力 f = w_s·分离 + w_a·对齐 + w_c·聚合，邻域平均可看作稀疏邻接矩阵乘速度，权重要和 dt 协调否则振荡。Collision Behavior 法向反弹 v_n’ = −e·v_n，切向做摩擦。Sticking 是速度约束 v_t = 0 且 v_n ≤ 0。Sliding 把切向速度投影进摩擦锥 |f_t| ≤ μ·f_n。Gas Collision Detect 采样 SDF φ(x)，看 φ 的符号变化判断穿越，只检测不响应，插值方式影响精度。POP Source 从几何 / 图像 / 体素采样初始 x、v 和属性，随机种子决定结果可复现。Reap 是条件删除，如 t &gt; t_max 或 φ(x) &gt; 0。（原目录里”Sliding 与 XPBD 思路等价”“Flock 是拉普拉斯平滑的变体”这类类比未核实，删去。）</p>
 <figure class="f-pop-step box"><span class="tag">图 · POP 一步</span>
 <style>
 .f-pop-step{margin:2.2em 0;padding:34px 20px 18px}
@@ -175,7 +169,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <label>airresist <input type="range" id="f-pop-step-air" min="0" max="3" step="0.1" value="0.6"> <b id="f-pop-step-airv" style="font-weight:400;color:var(--ink)">0.6</b></label>
 </div>
 <p class="ro" id="f-pop-step-ro"></p>
-<figcaption>上面一条是 POP Solver 一步的六段，下面是粒子：从发射源（Source，其实就是 scatter 撒点）出生，受重力和阻力下落，撞地面后反弹。按"单段"一段一段走，紫色那颗粒子身上画出这一段改了什么：积分段改 v，碰撞预测只试走一步再把 P 恢复，响应段又改 v，直到位置积分才动 P；最后长年龄，age 超过 life 的被收走（Reap）。点任意一颗粒子可以换着看。切换线性、二次、混合三种阻力，读数里看 scale；混合档按 airresist·tinc 推进，这一点笔记里标了待查。</figcaption>
+<figcaption>上面一条是 POP Solver 一步的六段，下面是粒子：从发射源（Source，即 scatter 撒点）出生，受重力和阻力下落，撞地面后反弹。按"单段"一段一段走，紫色那颗粒子身上画出这一段改了什么：积分段改 v，碰撞预测只试走一步再把 position 恢复，响应段又改 v，直到位置积分才动 position；最后长年龄，age 超过 life 的被收走（Reap）。点任意一颗粒子可以换着看。切换线性、二次、混合三种阻力，读数里看 scale；混合档按 airresist·tinc 推进，这一点未核实。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-pop-step');
@@ -421,7 +415,7 @@ if (!reduce && 'IntersectionObserver' in window) {
 </script>
 </figure>
 <h2 id="一步的流水线">一步的流水线</h2>
-<p>POP Solver 内部的六段：PreSolve &amp; ExternalForces → Force/Torque Integration → Collision Predict → Collision Response → Position Integration → Aging &amp; Freeze，最后再加一个 Final Cleanup。写成函数式流水线：</p>
+<p>POP Solver 内部分六段：PreSolve &amp; ExternalForces → Force/Torque Integration → Collision Predict → Collision Response → Position Integration → Aging &amp; Freeze，最后加一个 Final Cleanup。写成函数式流水线：</p>
 <pre class="txt"><code>step(particles, dt):
     presolve        : kill_dead_at_start; 收集外力 (gasexternalforces1)
     integrate_v     : v += dt · Σf / m;  airresist/targetv 折算进 v;  clamp 速度
@@ -431,21 +425,21 @@ if (!reduce && 'IntersectionObserver' in window) {
     integrate_P     : P = P_old + v_new · dt
     age_freeze      : age += dt; age &gt; life → dead;  慢粒子自动冻结
     cleanup         : kill_dead_at_end</code></pre>
-<p>注意顺序：v、w 全部更新完、所有临时的 force / torque / 阻力参数都清空之后，P 还没动；碰撞阶段改的也是 v（和滑、粘状态），最后才用改好的 v 推 P。这就是”先更新速度再用新速度推位置”。</p>
-<p>Pre-Solve 在真正模拟前清理不参与本轮的粒子、准备 force 槽位：kill_dead_at_start 删掉 life 已结束或被标 dead 的粒子；gasexternalforces1 收集外部力场（重力、风、风场 VDB、POP Force 等）。</p>
-<p>力的预处理与线速度积分：project_forces_for_sliding 提前把力投影到碰撞表面的切空间，让后面的滑动判断更合理。粒子有 dragcenter（类似阻力中心或旋转中心）时走 enable_if_dragcenter / integrate_forces，这套积分会产生力矩；没有时走 enable_if_not_dragcenter / integrate_forces_without_adding_torque，只更新线速度。merge1 逻辑上就是 F_total = Σ Fᵢ。积分 m·dv/dt = F 一步：v_new = v_old + (F_total / m)·Δt。wipe_force / wipe_airresist / wipe_targetv 只是清数据：force 本步已用完，airresist、targetv 的作用已经折算进 v（所以阻力是在积分阶段被消费的，见下面 Drag 一节）。clamp_particle_speeds 为数值稳定和艺术可控对速度做上限截断。</p>
-<p>角速度与力矩积分：先从力矩到角速度 dw/dt = I⁻¹·τ，再对 w 施加旋转阻尼 dw/dt = −a·w − b·|w|·w。integrate_torques 前半段构造局部转动惯量 I_local，转到世界空间 I_world = R·I_local·Rᵀ（R 是朝向的旋转矩阵），算 I_world⁻¹·τ；后半段用这个阻尼方程的解（有隐式、显式两套）对 w 做阻力积分。（原文这一行的公式是乱码，这里重写。）wipe_spinresist / wipe_targetw / wipe_torque 清掉本步用掉的数据，clamp_particle_spin / spinlimit 限制角速度上限。w 和朝向 orient 的对应关系见 <a href="state.html">粒子视角：线量与角量</a>。</p>
-<p>碰撞预测：不立刻把 P 移过去，而是先”试着走一步”，看会不会撞到碰撞体，为滑 / 粘的选择提供信息。stash_current_pos 缓存 P_old；preroll_velocity 用当前 v 预测一次位移；predetect_collisions 在预测位置上检测是否与碰撞物相交（SDF、几何等）；restore_position 把 P 恢复（预测只是为了检测，不是真正移动）；project_hit_uvs 如果会撞，记录撞到的表面 UV / 图元编号；enable_collision_attributes1 把”会不会撞”、碰撞法线、深度写到粒子属性上。物理上这一步是在建立碰撞约束的候选集合。</p>
-<p>碰撞响应：根据上一步的碰撞信息，决定粒子这一帧是继续飞（反弹或穿过）、在面上滑动，还是粘在面上。compute_total / update_total 整合多个碰撞体的贡献；start_sliding_particles 决定哪些粒子从普通运动切到滑动模式，switchtoslide 是标志位切换；project_velocity_for_sliding 把 v 投影到切平面、去掉法向速度，只沿切线走；do_sliding 更新滑动粒子的位置和状态；do_sticking 把粒子锁在碰撞点附近，对 Bullet / 布料这类情况维持粘附（原文写作”子弹”，应为 Bullet，这里改正）。可以理解为对位置积分加了一层约束，决定粒子是否受碰撞约束。五种碰撞行为和粘、滑的 VEX 细节见 <a href="pop-collide.html">POP 碰撞后的行为</a>。</p>
-<p>位置积分：dP/dt = v，P_new = P_old + v_new·Δt。integrate_positions（Gas Integrator）用刚刚改完的 v（含碰撞后的调整）更新 P，enable_integrate_positions 是这一段的开关。</p>
-<p>寿命与自动冻结：age_particles1 做 age += dt，age &gt; life 就标 dead。gaslinearcombination1 / reset_ispbd 是和 ISPBD 模式有关的重置，保证冻结 / 解冻状态一致；freeze_initial_particles 让某些场景初始帧即冻结；autofreeze POP VOP 在速度、加速度都低于阈值时把粒子标成冻结（速度归零，不再参与大部分求解）。最后 kill_dead_at_end 把 life ≤ 0 或被标 dead 的粒子删掉。</p>
+<p>顺序是关键：v、w 全部更新完毕、所有临时的 force / torque / 阻力参数清空之后，position 仍未移动；碰撞阶段修改的也是 velocity（以及滑动、粘附状态），最后才用修改后的 velocity 推进 position。这就是先速度后位置一步法。</p>
+<p>Pre-Solve 在真正模拟前清理不参与本轮的粒子并准备 force 槽位：kill_dead_at_start 删除 life 已结束或被标为 dead 的粒子；gasexternalforces1 收集外部力场（重力、风、风场 VDB、POP Force 等）。</p>
+<p>力的预处理与线速度积分：project_forces_for_sliding 预先把力投影到碰撞表面的切空间，使后续的滑动判断更合理。粒子带 dragcenter（阻力中心或旋转中心）时走 enable_if_dragcenter / integrate_forces，这套积分会产生力矩；没有时走 enable_if_not_dragcenter / integrate_forces_without_adding_torque，只更新线速度。merge1 在逻辑上即 F_total = Σ Fᵢ。积分 m·dv/dt = F 一步：v_new = v_old + (F_total / m)·Δt。wipe_force / wipe_airresist / wipe_targetv 只是清除数据：force 本步已用完，airresist、targetv 的作用已折算进 velocity（阻力在积分阶段被消费，见下文 Drag 一节）。clamp_particle_speeds 为数值稳定和艺术控制对速度做上限截断。</p>
+<p>角速度与力矩积分：先由力矩求角速度 dw/dt = I⁻¹·τ，再对 w 施加旋转阻尼 dw/dt = −a·w − b·|w|·w。integrate_torques 前半段构造局部转动惯量 I_local，转到世界空间 I_world = R·I_local·Rᵀ（R 是朝向的旋转矩阵），计算 I_world⁻¹·τ；后半段用这个阻尼方程的解（有隐式、显式两套）对 w 做阻力积分。wipe_spinresist / wipe_targetw / wipe_torque 清除本步用过的数据，clamp_particle_spin / spinlimit 限制角速度上限。w 与 orient 的对应关系见 <a href="state.html">粒子视角：线量与角量</a>。</p>
+<p>碰撞预测：不立即移动 position，而是先试走一步，检测是否会撞到碰撞体，为滑动 / 粘附的选择提供信息。stash_current_pos 缓存 P_old；preroll_velocity 用当前 velocity 预测一次位移；predetect_collisions 在预测位置上检测是否与碰撞物相交（SDF、几何等）；restore_position 把 position 恢复（预测只用于检测，不是真正移动）；project_hit_uvs 在会碰撞时记录命中表面的 UV / 图元编号；enable_collision_attributes1 把是否碰撞、碰撞法线、深度写到粒子属性上。物理上，这一步建立碰撞约束的候选集合。</p>
+<p>碰撞响应：根据上一步的碰撞信息，决定粒子这一帧继续飞行（反弹或穿过）、在面上滑动，还是粘在面上。compute_total / update_total 整合多个碰撞体的贡献；start_sliding_particles 决定哪些粒子从普通运动切换到滑动模式，switchtoslide 是标志位；project_velocity_for_sliding 把 velocity 投影到切平面、去掉法向分量，只沿切线运动；do_sliding 更新滑动粒子的位置和状态；do_sticking 把粒子锁在碰撞点附近，对 Bullet、布料等碰撞体维持粘附。这一段相当于给位置积分加上一层碰撞约束。五种碰撞行为及粘附、滑动的 VEX 细节见 <a href="pop-collide.html">POP 碰撞后的行为</a>。</p>
+<p>位置积分：dP/dt = v，P_new = P_old + v_new·Δt。integrate_positions（Gas Integrator）用刚修改完的 velocity（含碰撞后的调整）更新 position，enable_integrate_positions 是这一段的开关。</p>
+<p>寿命与自动冻结：age_particles1 执行 age += dt，age &gt; life 时标记为 dead。gaslinearcombination1 / reset_ispbd 是与 ISPBD 模式相关的重置，保证冻结 / 解冻状态一致；freeze_initial_particles 让特定场景在初始帧即冻结；autofreeze POP VOP 在速度、加速度都低于阈值时把粒子标为冻结（速度归零，不再参与大部分求解）。最后 kill_dead_at_end 删除 life ≤ 0 或被标为 dead 的粒子。</p>
 <h2 id="source出生阶段">Source：出生阶段</h2>
-<p>用户的一句话概括：“其实就是scatter在撒点”。POP Source 从几何体向粒子系统注入新粒子，在每个子步执行：按规则采样几何 → 生成点 → 初始化属性（速度、寿命、id 等，并打入 stream_* 组）→ 并入 POP Solver（通常接第一个紫色输入）。和 POP Location（只在固定点发射）、POP Replicate（复制已有粒子）区分开。用户在页面上的评论：“一个复合节点，可以拆开看看”。</p>
-<p>关键参数：Emission Type 有 All Points / All Geometry / Points / Scatter onto Surfaces 四种，All Points 是所有原点同步发射；Scatter onto Surfaces 内部调用 Scatter，可以用 Relax Iterations 让散点互相保持间距、分布均匀（用户评论：“也就是scatter集成了泊松disk分布”），适合沙面均匀补粒，Relax Iterations / Scale Radii By / Max Relax Radius 越大越均匀但越慢。Emission Attribute 只在 Scatter 模式生效，控制每个多边形被选中的概率，不是缩放最终粒子数。Geometry Source 可以填 SOP 路径，或 Use DOP Object 只写对象名（常用于移动碰撞体的尾焰）。发射方式分 Impulse（一次性，爆炸、火花）和 Constant（按每秒发射率连续喷射）；打开 Probabilistic Emission 让出生时刻在子步内随机分布，避免固定位置结块。Max Sim Points / Max Points per Frame 设上限防失控。高速移动的发射体用 Jitter Birth Time + Interpolate Source（正负 Birth Time 与 Forward / Backwards Source 组合）做帧内插值，解决拉丝。Life Expectancy 直接写秒数，Life Variance 是绝对秒数的偏差，不是百分比。Remove Overlapping 用新粒子的 pscale 检测是否和已有粒子重叠，沙体持续补粒时避免”爆粒”。属性方面，Inherit Attributes 默认继承 v、N、pscale 等，SOP 侧准备好的自定义属性（如 Cd、p@guid（待查））也能随发射继承；没有输入 v 时可手动给初速度并用 Variance 加随机；Add ID Attributes 生成唯一的 i@id 和 i@parentid。</p>
-<figure class="ixg box"><span class="tag">原页配图 · POP Source</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/image.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/2-image.png" alt="原页配图 2" loading="lazy"></div></figure>
+<p>POP Source 本质上是 scatter 撒点：在每个子步按规则采样几何 → 生成点 → 初始化属性（速度、寿命、id 等，并打入 stream_* 组）→ 并入 POP Solver（通常接第一个输入）。它是一个复合节点，内部可以展开。与之区分：POP Location 只在固定点发射，POP Replicate 复制已有粒子。</p>
+<p>采样方式：Emission Type 有 All Points / All Geometry / Points / Scatter onto Surfaces 四种，All Points 是所有源点同步发射；Scatter onto Surfaces 内部调用 Scatter，可用 Relax Iterations 让散点相互保持间距，即集成了最小间距随机分布，Relax Iterations / Scale Radii By / Max Relax Radius 越大分布越均匀但越慢。Emission Attribute 只在 Scatter 模式生效，控制每个多边形被选中的概率，不缩放最终粒子数。发射方式分 Impulse（一次性，用于爆炸、火花）和 Constant（按每秒发射率连续发射）。时间采样：Probabilistic Emission 让出生时刻在子步内随机分布，避免固定位置结块；高速移动的发射体用 Jitter Birth Time + Interpolate Source（正负 Birth Time 与 Forward / Backwards Source 组合）做帧内插值，消除拉丝。Life Expectancy 以秒为单位，Life Variance 是绝对秒数的偏差，不是百分比。Remove Overlapping 用新粒子的 particle scale 检测是否与已有粒子重叠，避免持续补粒时爆粒。属性方面，Inherit Attributes 默认继承 velocity、normal、particle scale 等，SOP 侧准备的自定义属性也能随发射继承；Add ID Attributes 生成唯一的 <code>id</code> 和 <code>parentid</code>。</p>
+<figure class="ixg box"><span class="tag">图 · POP Source</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/2-image.png" alt="配图 2" loading="lazy"></div></figure>
 <h2 id="drag阻力在积分阶段被消费">Drag：阻力在积分阶段被消费</h2>
-<p>阻尼项表示能量耗散的部分（用户评论：“能量耗散（摩擦、空气阻力）”）。POP Drag 不往 force 里加东西，而是设 airresist 和 targetv，由积分阶段把速度朝 targetv 做衰减，然后 wipe_airresist 清掉。用户在评论里的归纳：“airresist不是一个’力’（force），而是一个速度阻尼系数，控制的是速度向目标速度 (targetv) 的指数式衰减”。</p>
-<p>内部的计算：先算相对速度 v ← v − targetv，按阻力指数 dragexp 缩放，再加回 targetv。airresist 会乘上 invmass（质量倒数）来缩放，用户的评论：“这也是为什么有mass的布尔选项的原因”。三种缩放（tinc 是子步时长）：</p>
+<p>阻尼项表示能量耗散（摩擦、空气阻力）。POP Drag 不向 force 中添加任何量，而是设置 airresist 和 targetv，由积分阶段把速度朝 targetv 做衰减，随后 wipe_airresist 将其清除。airresist 不是力，而是速度阻尼系数，控制速度向目标速度 targetv 的指数式衰减。</p>
+<p>内部计算：先求相对速度 v ← v − targetv，按阻力指数 dragexp 缩放，再加回 targetv。airresist 会乘上 invmass（质量倒数）进行缩放，因此节点上有是否考虑 mass 的开关。三种缩放（tinc 是子步时长）：</p>
 <pre class="txt"><code>dragexp = 2 (二次):  scale = 1 / (1 + airresist·tinc·|v|)
 dragexp = 1 (线性):  scale = exp(−airresist·tinc)
 1 &lt; dragexp &lt; 2 (混合):
@@ -454,9 +448,9 @@ dragexp = 1 (线性):  scale = exp(−airresist·tinc)
     v_new = a / (b · (exp(a·(t0 + tinc)) − 1))
     scale = v_new / v0
 v = v · scale</code></pre>
-<p>混合那一档其实是把 dv/dt = −(a·v + b·v²) 的解析解往前推一个 tinc：先由当前速度反推出”处在曲线上的哪个时刻 t0”，再取 t0 + tinc 时的速度。原文公式里时间推进没有出现 airresist，按前两档应该是按 airresist·tinc 推进（待查）。另外有 hasdragshape、dragnormal、dragtangent 时，先把速度转到局部坐标（lcl_orient），法向、切向分别用不同系数；没有自定义形状但 dragnormal / dragtangent 不为 1 时，会分析邻域算出局部方向矩阵、对角化取主轴来拟合阻力形状。</p>
-<p>用户踩过的坑，原样记下：“为什么 POP Drag 能直接用在 Bullet Solver 上，而在 POP Wrangle 里写 force += -airresist*v 在 Bullet 里不起作用”——而且只有在 POP Drag 里忽略 mass 才有效。原页给的解释是”Bullet 会把 force 再乘或除一次质量，所以力被抵消”，这没有依据（节点目录那页反而说 POP Drag 直接套用到 Bullet 会失效，两页互相矛盾），所以这里只记现象：原因待验证，最好在 Houdini 里分别试 POP Drag 开 / 关 Ignore Mass、Wrangle 写 force、Wrangle 直接改 v 三种做法对比。packed 刚体怎么接 POP 节点见 <a href="dop.html">DOP 数据树</a>。</p>
-<p>你还有一条评论，说的是这套阻尼在 FLIP 里的用法："所以 flip 流体中经常通过控制粒子的 drag 来模拟风阻或者水摩擦碰撞体造成损耗的现象。"也就是不加新的力，只让粒子速度朝 targetv 衰减，风阻（targetv 是风速）和贴着碰撞体的摩擦损耗（targetv 是碰撞体速度）都能这样做。</p>
+<p>混合档是把 dv/dt = −(a·v + b·v²) 的解析解向前推进一个 tinc：先由当前速度反推出它处在解曲线上的时刻 t0，再取 t0 + tinc 时的速度。按前两档的形式，时间推进量应为 airresist·tinc，上式中未出现 airresist（未核实）。存在 hasdragshape、dragnormal、dragtangent 时，先把速度转到局部坐标（lcl_orient），法向、切向分别使用不同系数；没有自定义形状但 dragnormal / dragtangent 不为 1 时，会分析邻域构造局部方向矩阵，对角化取主轴来拟合阻力形状。</p>
+<p>POP Drag 可以直接作用于 Bullet Solver，且只有在 POP Drag 中忽略 mass 时才生效；而在 POP Wrangle 中写 force += -airresist*v 对 Bullet 不起作用。原因未核实。packed 刚体如何接入 POP 节点见 <a href="dop.html">DOP 数据树</a>。</p>
+<p>同一套阻尼在 FLIP 中常用于模拟风阻或流体与碰撞体摩擦造成的损耗：不添加新的力，只让粒子速度朝 targetv 衰减；风阻时 targetv 取风速，贴近碰撞体的摩擦损耗时 targetv 取碰撞体速度。</p>
 <h2 id="spin改朝向">Spin：改朝向</h2>
 <pre class="c"><code>// snippet1
 float spinspeed = chf(&quot;spinspeed&quot;);
@@ -465,20 +459,19 @@ vector4 quat = quaternion(radians(spinspeed), axis);
 @orient = qmultiply(quat, @orient);</code></pre>
 <pre class="c"><code>// snippet2：确保 orient 存在，默认单位四元数
 export vector4 @orient = {0, 0, 0, 1};</code></pre>
-<p>snippet1 用给定轴和角度造一个四元数，左乘到原来的 orient 上，每次执行转 spinspeed 度。原页对 VOP 网络的逐节点解释（qrotate1 转出当前方向、twoway1 和 normalize1 比较 localaxis 得到方向、bind2 读 w、length1 + radtodeg1 取 w 的大小转成角度、multiply1 方向乘大小、bind1 写回 w）前后不自洽：既直接改 orient，又输出 w，两者的关系没讲清（待查）。</p>
-<figure class="ixg box"><span class="tag">原页配图 · POP Spin（角速度）</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680359615f7d11dab7755/image.png" alt="原页配图 1" loading="lazy"></div></figure>
+<p>snippet1 用给定转轴和角度构造四元数，左乘到原 orient 上，每次执行转动 spinspeed 度。</p>
+<figure class="ixg box"><span class="tag">图 · POP Spin（角速度）</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680359615f7d11dab7755/image.png" alt="配图 1" loading="lazy"></div></figure>
 <h2 id="reap按寿命删">Reap：按寿命删</h2>
 <pre class="c"><code>@age += @TimeInc;            // 只有自建 Solver 或关掉自动 Age 时才需要
 if (@age &gt; @life) i@dead = 1;</code></pre>
-<p>POP Solver 已经自动累加 age（默认开启），再手动 <span class="citation" data-cites="age">@age</span> += <span class="citation" data-cites="TimeInc">@TimeInc</span> 会加两遍，所以一般只写第二行。i@dead 设成 1 的粒子会在本子步末尾被删掉，等价于 POP Kill。（原页表格里写的是 <span class="citation" data-cites="Timeinc">@Timeinc</span>，VEX 全局变量应为 <span class="citation" data-cites="TimeInc">@TimeInc</span>，这里改正。）</p>
-<p>你说过：「pop不是pbd法吗，不是也可以约束迭代吗」。POP 是 Particle Operators，不是 Position Based Dynamics。POP Solver 主干是力驱动的显式积分（收集 force / 质量 → 更新 velocity → 更新 position），面板上只有 substeps，没有 constraint iterations；真正 PBD 的只有 POP Grains 和 POP Fluid，约束迭代来自这两个嵌入的子求解器，约束类型写死。纯 POP 没有通用的约束系统，只能用力式的软约束（Attract 约等于软 pin，Interact 约等于软的邻域距离，Curve / Axis Force 约等于软轨道）或者硬钳制（Speed Limit、stopped = 1、wrangle 直接改）。力法的刚度受显式积分稳定上限限制（大致要 k·dt²/m 很小），弹簧调硬就振荡、爆炸，这正是投影法要解决的问题：POP Interact 加大力会振荡飞掉，Vellum 的距离约束刚度再大也只是越来越接近刚性，「能不能无限硬」就是力法和投影法的分界。</p>
-<p>你问「所以这些设置也就是可有可无的东西了」：不是。POP 不负责结构，但在自己的领域不可替代：百万级无结构的粒子很便宜，碰撞即事件的效果只有 POP 顺手，力层跨求解器通用，Steer / Flock 没有替代。分工是：粒子之间没有结构关系用 POP，有结构关系用 Vellum，常在同一个镜头里并用。</p>
+<p>POP Solver 默认自动累加 age，再手动累加会加两遍，因此一般只写第二行。dead 设为 1 的粒子在本子步末尾被删除，等价于 POP Kill。</p>
+<h2 id="pop-与约束求解">POP 与约束求解</h2>
+<p>POP 是 Particle Operators，不是基于位置的动力学（PBD）。POP Solver 的主干是力驱动的显式积分（收集 force / 质量 → 更新 velocity → 更新 position），面板上只有 substeps，没有 constraint iterations；真正采用 PBD 的只有 POP Grains 和 POP Fluid，约束迭代来自这两个嵌入的子求解器，约束类型固定。纯 POP 没有通用约束系统，只能用力式软约束（POP Attract 近似软 pin，POP Interact 近似软的邻域距离约束，Curve / Axis Force 近似软轨道）或硬钳制（Speed Limit、<code>stopped</code> = 1、wrangle 直接修改）。力法的刚度受显式积分稳定上限限制（大致要求 k·dt²/m 很小），弹簧调硬就会振荡、发散，这正是投影法要解决的问题：POP Interact 加大力会振荡飞散，而 Vellum 的距离约束刚度再大也只是越来越接近刚性。能否无限变硬，就是力法与投影法的分界。</p>
+<p>POP 不负责结构，但在自身领域不可替代：百万量级的无结构粒子成本很低，“碰撞即事件”的效果只有 POP 处理得直接，力这一层可以跨求解器通用，Steer / Flock 没有替代品。分工是：粒子之间没有结构关系用 POP，有结构关系用 Vellum，二者常在同一镜头中并用。</p>
 <h2 id="群体行为写意图不写力">群体行为：写意图，不写力</h2>
-<p>POP Steer、Flock、Attract 这组节点换了一个思路：不直接给粒子加力，而是写"想往哪走"（运动意图），多条规则各自给出一个期望方向，按权重仲裁成一个最终方向，再交给积分阶段去转向。群集就是吸引加排斥：远了往群体中心靠，近了互相推开，排斥要找邻居，用 pcopen / pcfind 在 Point Cloud 里查。它们讲的是方向和意图，不是约束或积分，具体做法（鱼群工程）放在特效工程与技巧那边。POP Attract 打开 Cluster 模式时，按最近的吸引目标或 group 把粒子分成几簇，每簇对着自己的吸引中心收缩，所以能做出多中心聚团、分群这类局部结构；不开时所有粒子朝同一个目标收（原笔记的说法，待查）。</p>
-<blockquote class="src"><p>原笔记（6 篇）：POP Solver 流程、Reap Particle、POP Spin（角速度）、POP Drag阻尼项、POP Source、POP 节点目录</p>
-</blockquote>
+<p>POP Steer、Flock、Attract 这组节点不直接给粒子加力，而是描述期望的运动方向（运动意图）：多条规则各自给出一个期望方向，按权重仲裁为最终方向，再交给积分阶段转向。群集即吸引加排斥：距离远时向群体中心靠拢，距离近时相互推开；排斥需要查找邻居，用 pcopen / pcfind 在 Point Cloud 中查询。POP Attract 打开 Cluster 模式时，按最近的吸引目标或 group 把粒子分成若干簇，每簇向各自的吸引中心收缩，从而形成多中心聚团、分群等局部结构；不打开时所有粒子朝同一目标收缩（未核实）。</p>
 </article>
-<nav class="pn"><a href="rod.html"><span>← 11</span>带朝向的杆</a><a class="n" href="pop-collide.html"><span>13 →</span>POP 碰撞后的行为</a></nav>
+<nav class="pn"><a href="rod.html"><span>←</span>带朝向的杆</a><a class="n" href="pop-collide.html"><span>→</span>POP 碰撞后的行为</a></nav>
 </main>
 </body>
 </html>

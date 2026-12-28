@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>断裂与阈值 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>断裂与阈值 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「粒子与约束」中的一页：断裂与阈值。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,13 +70,13 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="build-graph.html" aria-label="上一篇">←</a><span class="dim mono">09 / 13</span><a href="dop.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#part">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="bullet-types.html" aria-label="上一篇">←</a><a href="rod.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>09</b>　约束图与断裂　·　引用 4 篇笔记</div><h1>断裂与阈值</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#part" style="color:inherit;text-decoration:none">粒子与约束</a></div><h1>断裂与阈值</h1></div>
 <article>
-<p>断裂在速度层和位置层里是同一个模板：测一个量，越过阈值就对约束做一件事（断开、软化、塑性、切换状态），再决定什么时候判、看瞬时值还是累积值、要不要衰减和传播。Bullet Glue 和 Vellum 的断裂只是在这个模板里填了不同的格子：Bullet Glue 测速度层的冲量，并且累积、衰减、传播；Vellum 测位置层的形变或等效力，看瞬时值。</p>
+<p>断裂在速度层和位置层中是同一个模板：测一个量，越过阈值就对约束执行一个动作（断开、软化、塑性、切换状态），再决定何时判定、看瞬时值还是累积值、是否衰减和传播。Bullet Glue 与 Vellum 的断裂只是在这个模板中填入了不同的值：Bullet Glue 测速度层的冲量，并累积、衰减、传播；Vellum 测位置层的形变或等效力，看瞬时值。</p>
 <h2 id="先看一步里断裂插在哪">先看一步里断裂插在哪</h2>
-<p>不管哪个求解器，断裂判定都可以写成同一段流水线。下面是示意，不是某个求解器的源码：</p>
+<p>无论哪个求解器，断裂判定都可以写成同一段流水线（示意，非某个求解器的源码）：</p>
 <pre class="txt"><code>for 每个判定时机:                      # 解算前，或每个子步 / 每轮迭代后
     for 每条约束 c:
         q = measure(c)                  # 距离 ℓ、伸长率 r、应力或等效力 σ、冲量
@@ -85,18 +85,15 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
         q = propagate(q, 邻居)          # 可选：一处受到的量沿约束网络分给邻居
         if q 越过 c.threshold:
             act(c)                      # 断开 / 软化 / 塑性 / 切换状态</code></pre>
-<p>Threshold 本身就是一个临界值：某个量超过或低于它时触发特定行为，用来控制约束的激活或失效。下面按这段流水线的四步展开。</p>
+<p>Threshold 是一个临界值：某个量超过或低于它时触发特定行为，用于控制约束的激活或失效。下面按这段流水线的四步展开。</p>
 <h2 id="测什么量">测什么量</h2>
-<p>距离：两点距离 ℓ 超过阈值 τℓ 就断开约束，模拟断裂。伸长率：用 r = (ℓ − ℓ₀) / ℓ₀ 和阈值 τr 比较决定状态。应力或等效力：应力 σ 超过阈值 τσ 时降低刚度或断裂。冲量：碰撞或约束冲量超过阈值。</p>
-<blockquote>
-<p>前三种是位置层的形变量，冲量是速度层的量；测哪一层取决于约束本身写在哪一层。</p>
-</blockquote>
-<p>这句话是整页的钥匙：Vellum 的约束写在位置层，所以它测形变；Bullet 的约束写在速度层，所以 Glue 测冲量（两层的区别见 <a href="layers.html">位置层与速度层</a>）。</p>
+<p>距离：两点距离 ℓ 超过阈值 τℓ 即断开约束。伸长率：用 r = (ℓ − ℓ₀) / ℓ₀ 与阈值 τr 比较决定状态。应力或等效力：应力 σ 超过阈值 τσ 时降低刚度或断裂。冲量：碰撞或约束冲量超过阈值。</p>
+<p>前三种是位置层的形变量，冲量是速度层的量；测哪一层取决于约束本身写在哪一层。Vellum 的约束写在位置层，所以测形变；Bullet 的约束写在速度层，所以 Glue 测冲量（两层的区别见 <a href="layers.html">位置层与速度层</a>）。</p>
 <h2 id="越界后做什么">越界后做什么</h2>
-<p>断开：移除约束，模拟断裂。软化：降低刚度或提高阻尼比，可以按阈值分段进行，而不是一下子断掉。塑性：把静止长度 ℓ₀ 更新为当前形态，物体保留新形状。切换状态：激活或休眠约束，或者把它换成另一种约束类型。</p>
-<p>塑性在原来的 Threshold 页里写着”待补”，Vellum 断裂页里正好有：Vellum 的 Plasticity 有自己的 Threshold，越过之后静止状态向当前形态更新。也就是说塑性也是同一个模板，只是”做什么”那一格填的是”改 ℓ₀”而不是”删约束”。</p>
+<p>断开：移除约束。软化：降低刚度或提高阻尼比，可以按阈值分段进行，而不是一次断开。塑性：把静止长度 ℓ₀ 更新为当前形态，物体保留新形状。切换状态：激活或休眠约束，或把它换成另一种约束类型。</p>
+<p>塑性同样属于这个模板，只是动作一格填的是“改 ℓ₀”而不是“删约束”：Vellum 的 Plasticity 有自己的 Threshold，越过后静止状态向当前形态更新。断裂删除约束图元属于约束图的拓扑变化；塑性只改变 rest length，属于属性变化，不改变拓扑（约束图的持久层与瞬态层见 <a href="build-graph.html#持久约束图与瞬态交互图">约束图怎么建</a>）。</p>
 <h2 id="何时判怎么判">何时判、怎么判</h2>
-<p>判定时机：解算前，或每轮迭代 / 每个子步后。越细响应越及时，开销越大。瞬时值还是累积值：只看当前这一步的量，还是把历史叠加。有没有衰减：累积值可以随时间衰减（例如半衰期），避免很久以前的小冲击一直叠在那里。有没有传播：一处受到的量是否沿约束网络分给邻居。</p>
+<p>判定时机：解算前，或每轮迭代 / 每个子步后，越细响应越及时，开销越大。瞬时值还是累积值：只看当前这一步的量，还是把历史叠加。衰减：累积值可以随时间衰减（例如半衰期），避免很久以前的小冲击一直叠加。传播：一处受到的量是否沿约束网络分给邻居。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -134,7 +131,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <tr class="even">
 <td>越界后</td>
 <td>断开，进 broken 组</td>
-<td>删除约束图元或改 <span class="citation" data-cites="type">@type</span>；也可软化、塑性</td>
+<td>删除约束图元或改 <code>type</code>；也可软化、塑性</td>
 </tr>
 </tbody>
 </table></div>
@@ -435,8 +432,8 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </script>
 </figure>
 <h2 id="bullet-glue冲量累积衰减传播">Bullet Glue：冲量、累积、衰减、传播</h2>
-<p>Glue 的判定逻辑就是上面的模板：测冲量，超过阈值就断开。但先要理解它怎么”粘”：被 glue 粘住的碎块作为一个整体运动，相当于一个用复合碰撞形状表示的刚体，而不是每一步在速度层逐对求解约束。所以 Glue 的关键不在速度层求解，而在冲量判据（这也是为什么不能把 Glue 当成在速度层求解的硬约束）。</p>
-<p>一步里的示意（顺序和细节是按文档描述整理的示意，不是源码）：</p>
+<p>Glue 的判定就是上面的模板：测冲量，超过阈值即断开。但它的“粘”并不在速度层求解：被 glue 粘住的碎块作为一个整体运动，相当于一个用复合碰撞形状表示的刚体，而不是每一步逐对求解约束。因此 Glue 的关键在冲量判据，不能把它当作速度层求解的硬约束。</p>
+<p>一步内的示意（按文档描述整理，非源码）：</p>
 <pre class="txt"><code>每个解算步:
     碰撞产生的冲量先记在被撞物体上（约束网络的点）
     repeat Propagation Iterations 次:
@@ -445,34 +442,27 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
     impact 按 half-life 衰减
     if strength != −1 且 impact &gt; strength:
         断开约束，约束进入 broken 组</code></pre>
-<p>要点逐条：Glue 只能被碰撞产生的冲击打断，重力或拉扯不会让它断（待查）。粘住的物体每被击中一次就累积冲量，写到约束图元的 impact 上。传播时撞击先记在物体（约束网络的点）上，再按 Propagation Rate 加权平均分给相邻物体，最后转到约束的 impact 上；Propagation Rate 取值 0 到 1，物体对自身权重固定为 1；Propagation Iterations 是传播轮数，每个解算步冲量最多传这么多条键，设为负值时用全局的 propagate_iteration。传播的效果是：远处较弱的键可能比近处较强的键先断。累积冲量超过约束图元上的 strength 就断开，约束进入 broken 组；strength = −1 表示永不断。half-life 是累积冲量衰减一半所需的秒数，衰减的是累积冲量，不是 strength 本身。目前 Bullet 在解算步内只会自动打断 glue 约束。</p>
+<p>Glue 只能被碰撞产生的冲击打断，重力或拉扯不会使它断开（未核实）。粘住的物体每被击中一次就累积冲量，写到约束图元的 impact 上。传播时，撞击先记在物体（约束网络的点）上，再按 Propagation Rate 加权平均分给相邻物体，最后转到约束的 impact 上；Propagation Rate 取值 0 到 1，物体对自身的权重固定为 1；Propagation Iterations 是传播轮数，每个解算步冲量最多传过这么多条键，设为负值时使用全局的 propagate_iteration。传播的结果是：远处较弱的键可能比近处较强的键先断。累积冲量超过约束图元上的 strength 即断开，约束进入 broken 组；strength = −1 表示永不断开。half-life 是累积冲量衰减一半所需的秒数，衰减的是累积冲量，不是 strength 本身。</p>
 <h2 id="vellum位置层的形变或等效力">Vellum：位置层的形变或等效力</h2>
-<p>Vellum 基于扩展的基于位置的动力学（XPBD）。它的断裂遵循同一个模板，只是测的量从速度层的冲量换成了位置层的形变或等效力。</p>
-<p>Vellum 的 Glue 约束直接作用于粒子位置：每个点搜索邻近的、不属于同一 piece 的点，建一条距离约束把两点拉住，C(x) = ‖xᵢ − xⱼ‖ − ℓ₀。</p>
-<p>位置层形变怎么换算成判据：Stretch Distance 是当前距离和目标距离之差（即 ℓ 与 ℓ₀ 之差）超过阈值。Stretch Ratio 是当前距离与静止距离之比超过阈值（具体是 ℓ/ℓ₀ 还是伸长率 r = (ℓ − ℓ₀)/ℓ₀：待核实）。Stretch Stress 是约束的 stress 属性超过阈值（XPBD 理论上约束力约等于 λ/Δt²，λ 是约束强度；Vellum 中 stress 具体怎么算：待核实）。Bend Angle 是当前角度与静止角度之差超过阈值，单位是度。Bend Stress 是弯曲应力超过阈值。</p>
-<p>属性层面：约束图元上维护 <span class="citation" data-cites="breakthreshold">@breakthreshold</span>（float）和 <span class="citation" data-cites="breaktype">@breaktype</span>（string）。<span class="citation" data-cites="breaktype">@breaktype</span> 取值有 stretchstress、bendstress、stretchdistance、stretchratio、bendangle；SOP 界面另有 None（不做自动检测）。<span class="citation" data-cites="breakthreshold">@breakthreshold</span> 小于 0 时不会断裂。点上也有同名属性，用于 weld 和 branch weld 的断裂。</p>
-<pre class="txt"><code>predict → repeat N 次 { project(所有约束) } → 检测 @breakthreshold → 移除约束图元或更新 @type → update_v
-# 检测放在解算前还是每轮迭代后、每个子步还是每帧：待核实</code></pre>
-<p>也可以在解算过程中手动删除约束图元，完全控制断裂时机。要软化而不是断裂，可以按阈值分段降低 <span class="citation" data-cites="stiffness">@stiffness</span> 或提高 <span class="citation" data-cites="dampingratio">@dampingratio</span>。官方做法之一：Stretch 的 Dropoff 设为 Decreasing，让刚度随拉伸降到 0；再在同一距离设 Stretch Distance 断裂，两者同时发生。塑性见上一节。</p>
-<p>适用范围：断裂作用于所有 Vellum 约束图元，glue 只是其中一种。distance、stretch、pin、stitch、glue 本质都是距离型约束，可以用 Stretch 类判据（pin 是长度为 0 的距离约束）。bend 用 Bend 类判据。weld、hair 五种判据都能用。pressure、tet volume 等其他类型能不能断、用哪种判据：待核实。</p>
-<p>雪地簇块那个工程就是用 Vellum Glue 的 breaking 调出”沿簇边界成块断开”的效果，见 <a href="build-graph.html">约束图怎么建</a>。</p>
-<p>XPBD 里接触本身也是约束，所以约束图要分两层：持久约束图（authored 的 distance、bend、pin、glue，以 prim 存在约束几何里）和瞬态交互图（每个子步宽相生成的接触对，不落地）。只有持久约束图的点集或边集变了才算拓扑变化：断裂删 prim 算，动态的 glue / weld / stitch 加 prim 也算（加边方向），rest length 的塑性变化只是属性变化，不算。</p>
-<p>Vellum Grains 的长处是在统一的约束求解器里和布、头发、软体同解、双向耦合，颗粒之间可以加任意可断的约束（湿沙、沙堡、土块先成团后散开），工作流统一，中小规模 OpenCL 很快；边界是大体量堆积容易抖、难稳定，连续体的塑性（压实、摩擦角流动）交给 MPM。你说过：「vellum跑雪块的那种粒子数量还是比mpm强的吧，毕竟约束可以自定义断裂，mpm只能随机测试」。可控性这一点对：Vellum glue 的断裂可以逐约束设计（阈值、先后、按区域绘制强弱）；但 MPM 的断裂是从塑性和临界拉伸「长」出来的，并不是随机，MPM Source 把刚度、临界拉伸、硬化写成点属性，可以在进解算前用 wrangle、噪声按区域改，间接引导。数量和速度没有证据说 Vellum 更强：Vellum 颗粒越密接触越多越慢，MPM 没有粒子间的碰撞检测，成本和网格规模相关。</p>
-<h2 id="例子自己删约束地震破坏工程">例子：自己删约束（地震破坏工程）</h2>
-<p>Bullet 只自动断 Glue，别的约束（Hard、Cone Twist 等）不会自己断，要断就得自己删。一个村屋地震破坏工程里正是这么做的：工程有两个自定义 HDA，My_Constraint_Between.hda 和 My_Constraint_Conetwist.hda（节点里对应 my_constraint_between、my_constraint_conetwist），约束分三类。</p>
-<p>第一类是 Glue，用在主墙体和瓦片上，例如 GLUE_MAIN_WALLS、GLUE_CONSTRAINTS_Slate；glue strength 示例：主墙 250<em>1.1，slate 10</em>3/2.4。第二类是 Hard / between 连接，例如 BETWEEN_CONSTRAINTS_Slate_To_Rafter_System、BETWEEN_CONSTRAINTS_Windows_To_Stucco、BETWEEN_CONSTRAINTS_Outbuilding_To_Stucco、BETWEEN_CONSTRAINTS_Ridge_TO_Slate，还有一个 Spring_Rainwater_TO_Rafter_TEST。第三类是 Cone Twist 旋转约束，例如 CONE-TWIST_CONSTRAINTS_Rafter_System、CONE-TWIST_CONSTRAINTS_Windows、CONE-TWIST_CONSTRAINTS_Outbuilding、CONE-TWIST_Rainwater。</p>
-<p>Glue 由 Bullet 按冲量自己断；另外两类每类连接带自己的 breakAngle / breakTorque，在 DOP 里接一个 SOP Solver，逐条检查约束图元属性然后删掉：</p>
+<p>Vellum 基于 XPBD，断裂遵循同一个模板，只是测量对象从速度层的冲量换成了位置层的形变或等效力。Vellum 的 Glue 约束直接作用于粒子位置：每个点搜索邻近且不属于同一 piece 的点，建立一条距离约束把两点拉住，C(x) = ‖xᵢ − xⱼ‖ − ℓ₀。</p>
+<p>位置层形变对应的判据：Stretch Distance 是当前距离与目标距离之差（ℓ 与 ℓ₀ 之差）超过阈值。Stretch Ratio 是当前距离与静止距离之比超过阈值（具体是 ℓ/ℓ₀ 还是伸长率 r = (ℓ − ℓ₀)/ℓ₀ 未核实）。Stretch Stress 是约束的 stress 属性超过阈值（XPBD 中约束力约为 λ/Δt²，λ 是约束力度系数；Vellum 中 stress 的具体算法未核实）。Bend Angle 是当前角度与静止角度之差超过阈值，单位为度。Bend Stress 是弯曲应力超过阈值。</p>
+<p>属性层面：约束图元上维护 <code>breakthreshold</code>（float）和 <code>breaktype</code>（string）。<code>breaktype</code> 取值有 stretchstress、bendstress、stretchdistance、stretchratio、bendangle；SOP 界面另有 None（不做自动检测）。<code>breakthreshold</code> 小于 0 时不断裂。点上也有同名属性，用于 weld 和 branch weld 的断裂。</p>
+<pre class="txt"><code>predict → repeat N 次 { project(所有约束) } → 检测 breakthreshold → 移除约束图元或更新 type → update_v
+# 检测位于解算前还是每轮迭代后、每个子步还是每帧：未核实</code></pre>
+<p>也可以在解算过程中手动删除约束图元，完全控制断裂时机。要软化而不是断裂，可以按阈值分段降低 <code>stiffness</code> 或提高 <code>dampingratio</code>。官方做法之一：Stretch 的 Dropoff 设为 Decreasing，使刚度随拉伸降为 0，再在同一距离设置 Stretch Distance 断裂，两者同时发生。</p>
+<p>适用范围：断裂作用于所有 Vellum 约束图元，glue 只是其中一种。distance、stretch、pin、stitch、glue 本质上都是距离型约束，可以使用 Stretch 类判据（pin 是长度为 0 的距离约束）；bend 使用 Bend 类判据；weld、hair 五种判据都可用。pressure、tet volume 等其他类型能否断裂、使用哪种判据未核实。</p>
+<p>Vellum Grains 的长处是在统一的约束求解器中与布料、头发、软体同解、双向耦合，颗粒之间可以加任意可断约束（湿沙、沙堡、土块先成团后散开），中小规模下 OpenCL 很快；局限是大体量堆积容易抖动、难以稳定，连续体的塑性（压实、摩擦角流动）交给 MPM。断裂的可控性上，Vellum glue 可以逐约束设计（阈值、先后顺序、按区域绘制强弱）；MPM 的断裂不是随机的，而是从塑性和临界拉伸中自发产生，MPM Source 把刚度、临界拉伸、硬化写成点属性，可在进入解算前用 wrangle、噪声按区域修改，间接引导断裂。数量和速度上 Vellum 并无优势：颗粒越密接触越多、越慢，而 MPM 没有粒子间碰撞检测，成本只与网格规模相关。</p>
+<h2 id="例子自己删约束地震破坏工程">非 Glue 约束的断裂：在 SOP Solver 中删除</h2>
+<p>Bullet 只自动断开 Glue；Hard、Cone Twist 等约束要断开只能自行删除。做法是给每类连接设置自己的判据属性（例如 breakAngle、breakTorque），在 DOP 中接一个 SOP Solver，逐条检查约束图元上回写的属性并删除越界者：</p>
 <pre class="c"><code>// SOP Solver 里的 Primitive Wrangle，跑在约束图元上
 if (@angle &gt; @breakAngle || @torque &gt; @breakTorque)
     removeprim(0, @primnum, 0);</code></pre>
 <p>或只看力矩：</p>
 <pre class="c"><code>if (@torque &gt; @breakTorque)
     removeprim(0, @primnum, 0);</code></pre>
-<p>放回模板里看：测的是角度和力矩，越界后做的是断开，判定时机是 SOP Solver 每次执行时，瞬时值，不衰减不传播。这说明这个工程的约束不是 glue 一断到底，而是每类连接各有自己的强度和断裂判据。也正因为这样，说 Cone Twist “不会断”只对一半：Bullet 不会自动断它，但可以这样按角度或力矩删掉（Cone Twist 等约束的参数见 <a href="bullet-types.html">Bullet 约束种类与参数</a>）。</p>
-<blockquote class="src"><p>原笔记（4 篇）：Threshold、Bullet Glue、Vellum 约束断裂、地震破坏</p>
-</blockquote>
+<p>放回模板中：测的是角度和力矩，越界后的动作是断开，判定时机是 SOP Solver 每次执行时，看瞬时值，不衰减、不传播。一个结构中通常混用三类约束：Glue（主体与面板，由 Bullet 按累积冲量自动断开）、Hard 类连接、Cone Twist 旋转约束，后两类各有自己的强度和断裂判据。因此 Cone Twist 并非不能断，只是 Bullet 不会自动断开它（Cone Twist 等约束的参数见 <a href="bullet-types.html">Bullet 约束种类与参数</a>）。</p>
 </article>
-<nav class="pn"><a href="build-graph.html"><span>← 08</span>约束图怎么建</a><a class="n" href="dop.html"><span>10 →</span>DOP 数据树</a></nav>
+<nav class="pn"><a href="bullet-types.html"><span>←</span>Bullet 约束种类与参数</a><a class="n" href="rod.html"><span>→</span>带朝向的杆</a></nav>
 </main>
 </body>
 </html>

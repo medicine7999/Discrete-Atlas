@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>对角占优与迭代收敛 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>对角占优与迭代收敛 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：对角占优与迭代收敛。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,10 +70,11 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="local-iter.html" aria-label="上一篇">←</a><span class="dim mono">19 / 22</span><a href="decomp.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="local-iter.html" aria-label="上一篇">←</a><a href="decomp.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>19</b>　求解　·　引用 1 篇笔记</div><h1>对角占优与迭代收敛</h1></div>
-<article><style>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>对角占优与迭代收敛</h1></div>
+<article>
+<style>
 .vf{margin:2.2em 0;padding:34px 16px 14px}
 .vf svg{width:100%;height:auto;display:block}
 .vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
@@ -91,7 +92,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 .vf text.a{fill:var(--acc)}
 .vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
 </style>
-<p>对角占优是说矩阵每一行的对角元绝对值不小于同行其他元素绝对值之和，“每个变量’主导自己’，相互影响较小”。严格对角占优时冻结旧态式和即时回写式迭代一定收敛；但流体压力矩阵只是弱对角占优，它照样收敛，靠的是对称正定，或者”不可约 + 弱占优 + 至少一行严格”。</p>
+<p>对角占优指矩阵每一行对角元的绝对值不小于同行其余元素绝对值之和，即每个未知量主要由自身所在的方程决定，与其他未知量的耦合较弱。严格对角占优时冻结旧态式和即时回写式迭代一定收敛；流体压力矩阵只是弱对角占优，它仍然收敛，依据是对称正定，或者“不可约 + 弱占优 + 至少一行严格”。</p>
 <h2 id="定义一行一行地比">定义：一行一行地比</h2>
 <p>设 A = [aᵢⱼ] 是 n×n 矩阵。若对每一行 i = 1, 2, …, n 都有</p>
 <pre class="txt"><code>|aᵢᵢ| ≥ Σⱼ≠ᵢ |aᵢⱼ|          对角占优（弱）
@@ -127,23 +128,19 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>原表最后一行”数值稳定性：一般 / 高”和原页”二、2. 稳定性”一段（“可显著降低舍入误差传播”）删掉，理由见下面行和圆盘一节：严格占优推不出条件数小。</p>
 <h2 id="迭代为什么会收敛">迭代为什么会收敛</h2>
 <p>把 A 拆成 A = D + L + U：D 是对角部分，L 是严格下三角，U 是严格上三角。</p>
 <p>冻结旧态、归并修正式迭代每个分量只读上一轮：</p>
 <pre class="txt"><code>xᵢ⁽ᵏ⁺¹⁾ = ( bᵢ − Σⱼ≠ᵢ aᵢⱼ xⱼ⁽ᵏ⁾ ) / aᵢᵢ
 矩阵写法：x⁽ᵏ⁺¹⁾ = D⁻¹( b − (L + U) x⁽ᵏ⁾ )，迭代矩阵 B_J = −D⁻¹(L + U)</code></pre>
-<p>即时回写式迭代用本轮已经算好的分量：</p>
+<p>即时回写式迭代使用本轮已算好的分量：</p>
 <pre class="txt"><code>x⁽ᵏ⁺¹⁾ = (D + L)⁻¹( b − U x⁽ᵏ⁾ )，迭代矩阵 B_GS = −(D + L)⁻¹ U</code></pre>
-<p>（原文两个迭代矩阵写作 D⁻¹(L + U) 和 (D + L)⁻¹U，漏了负号，这里改正；负号不影响谱半径，所以收敛结论不变。）谱半径 ρ(B) &lt; 1 就收敛。A 严格对角占优时可以证明 ρ(B_J) &lt; 1、ρ(B_GS) &lt; 1，两者都收敛。</p>
-<p>（补写）冻结旧态式的那一条可以直接看出来：误差 e = x − x* 每过一轮变成 B_J·e，第 i 个分量是 −Σⱼ≠ᵢ (aᵢⱼ/aᵢᵢ) eⱼ，它的绝对值不超过 (Σⱼ≠ᵢ |aᵢⱼ| / |aᵢᵢ|) · max|eⱼ|。严格占优正好说括号里每一行都小于 1，所以最大误差每轮至少按一个小于 1 的倍数缩小。弱占优时这个倍数可以等于 1，就得靠别的条件。</p>
-<p>直观解释：对角占优意味着每个变量”主导自己”，相互影响较小，因此迭代过程中误差逐步收敛而非发散。</p>
-<blockquote>
-<p>流体压力矩阵不满足”严格”这个条件：七点模板中心系数 6 恰好等于邻居系数之和，只是弱对角占优（只有紧挨空气 / 定值边界的那些行是严格的）。冻结旧态式和即时回写式在这里仍然收敛，靠的是另两条：矩阵对称正定 ⇒ 即时回写式必收敛；不可约 + 弱对角占优 + 至少一行严格 ⇒ 冻结旧态式和即时回写式都收敛。全定斜率边界（封闭域）时一行严格的都没有，矩阵奇异，只能解到相差一个常数。</p>
-</blockquote>
-<p>这块矩阵就是邻域不平衡算子离散后的样子，中心等于邻居之和是因为每行加起来为 0（见<a href="laplacian.html">邻域不平衡算子</a>、<a href="poisson.html">有源平衡方程</a>）；有限元刚度矩阵也是行和为 0（见<a href="fem.html">有限元刚度矩阵</a>）。</p>
+<p>谱半径 ρ(B) &lt; 1 即收敛。A 严格对角占优时可以证明 ρ(B_J) &lt; 1、ρ(B_GS) &lt; 1，两者都收敛。</p>
+<p>冻结旧态式的结论可以直接看出：误差 e = x − x* 每过一轮变成 B_J·e，第 i 个分量为 −Σⱼ≠ᵢ (aᵢⱼ/aᵢᵢ) eⱼ，其绝对值不超过 (Σⱼ≠ᵢ |aᵢⱼ| / |aᵢᵢ|) · max|eⱼ|。严格占优恰好意味着每一行括号内的比值都小于 1，所以最大误差每轮至少按一个小于 1 的倍数缩小。弱占优时这个倍数可以等于 1，收敛就需要其他条件保证。</p>
+<p>流体压力矩阵不满足“严格”：七点模板中心系数 6 恰好等于邻居系数之和，只是弱对角占优（只有紧邻空气或定值边界的那些行是严格的）。冻结旧态式和即时回写式在这里仍然收敛，依据是另外两条：矩阵对称正定 ⇒ 即时回写式必收敛；不可约 + 弱对角占优 + 至少一行严格 ⇒ 冻结旧态式和即时回写式都收敛。全定斜率边界（封闭域）时没有任何一行严格，矩阵奇异，只能解到相差一个常数。</p>
+<p>这块矩阵就是邻域不平衡算子离散后的形式，中心系数等于邻居系数之和是因为每行之和为 0（见<a href="laplacian.html">邻域不平衡算子</a>、<a href="poisson.html">有源平衡方程</a>）；有限元刚度矩阵同样行和为 0（见<a href="fem.html">有限元刚度矩阵</a>）。</p>
 <h2 id="两种迭代各自的长处">两种迭代各自的长处</h2>
-<p>冻结旧态式里每个分量的更新公式彼此独立，天然适合 GPU / 多核并行。即时回写式需要顺序更新（不完全并行），但利用最新的中间结果，往往收敛速度快于冻结旧态式。两者都常被当作多重网格的平滑器，用在稀疏线性系统的求解器里。它们一遍只把信息传一格这件事，见<a href="local-iter.html">局部迭代</a>；两者在约束求解里的样子，见 Constraints Dynamics 的即时回写与冻结旧态页。</p>
+<p>冻结旧态式中每个分量的更新公式彼此独立，天然适合 GPU 与多核并行。即时回写式需要顺序更新，不能完全并行，但利用了最新的中间结果，收敛通常快于冻结旧态式。两者都常用作多重网格的平滑器。它们一遍只把信息传一格，见<a href="local-iter.html">局部迭代</a>；两者在约束求解中的形式，见<a href="../con/iterate.html">即时回写与冻结旧态</a>。</p>
 <figure class="f-na-diag-dominant box"><span class="tag">图 · 行和圆盘与收敛</span>
 <style>
 .f-na-diag-dominant{margin:2.2em 0;padding:34px 20px 18px}
@@ -390,23 +387,20 @@ staticLayer(); preset(0);
 </script>
 </figure>
 <h2 id="行和圆盘把不等式画成图">行和圆盘：把不等式画成图</h2>
-<p>第 i 个行和圆盘是复平面上以 aᵢᵢ 为圆心、以这一行非对角元素绝对值之和为半径的圆：</p>
+<p>第 i 个行和圆盘是复平面上以 aᵢᵢ 为圆心、以该行非对角元素绝对值之和为半径的圆：</p>
 <pre class="txt"><code>Dᵢ = { z ∈ ℂ : |z − aᵢᵢ| ≤ Σⱼ≠ᵢ |aᵢⱼ| }
 A 的所有特征值 λ 都落在这些圆盘的并集里：λ(A) ⊆ D₁ ∪ D₂ ∪ … ∪ Dₙ</code></pre>
-<p>对角占优的不等式 |aᵢᵢ| ≥ 半径，在图上就是”圆心到原点的距离不小于半径”。严格占优时每个圆盘都不含原点，0 不可能是特征值，矩阵一定可逆（原文几何意义一段写作”对角占优意味着所有圆都不包含原点”，这只对严格占优成立；弱占优时圆盘可以刚好碰到原点，和上面的表一致，这里改正）。</p>
-<p>原页还有一条推论链：“严格对角占优 ⇒ 每个圆盘远离零 ⇒ 最小特征值模值较大 ⇒ 条件数较小 ⇒ 数值稳定性高”。这条不成立，删掉：严格占优只说圆盘不含原点，圆盘可以离原点只差一点点（对角元只比半径大一丝），最小特征值就可以很接近 0；另一行的圆盘又可以离得很远，条件数照样可以很大。</p>
-<p>几何视角（原「对角占优矩阵的几何视角」）：圆心 aᵢᵢ 代表主轴的缩放比例，半径代表轴间的偏转（非对角元把向量往别的轴上推）。对角元沿着坐标轴拉伸向量，非对角元把向量偏转。“对角占优保证了缩放力量强于所有偏转力量之和，基向量变换后仍基本指向原方向。”</p>
-<p>原页末尾”锥体条件与不变性”一段（“对角占优矩阵通常将特定的锥体空间映射到自身内部……空间在度量下向中心收缩”）没有出处，说法也含糊，删掉；收敛的理由看上面”迭代为什么会收敛”那一节。原页开头的 mermaid 关系图换成了上面的圆盘图。</p>
-<blockquote class="src"><h2 id="图和矩阵哪个好读">图和矩阵，哪个好读</h2>
-<p>你问过：「你觉得图和矩阵这两种编码结构，哪一种可读性更强呢？在我们这个流体模拟解散这个交错网格的语境下。」图明显更好读：看一个节点和 4 条边就读出整条规则，每格都一样，固体和液面就是断掉的边。矩阵压平之后，x 邻居挨着对角，y 邻居被推到 N 列外，三维的 z 邻居在 N² 列外，空间上的相邻被拆开，边界只是对角上某个数变了。矩阵的价值在全局性质（对称、正定、对角占优、条件数），它们决定能不能用共轭梯度、预条件效果和迭代次数；全封闭容器的矩阵是奇异的。理解推导用图，判断能不能解、怎么解、多快用矩阵；Houdini 的实现偏向图（按模板、不存矩阵）。</p>
+<p>对角占优的不等式 |aᵢᵢ| ≥ 半径，在图上就是圆心到原点的距离不小于半径。严格占优时每个圆盘都不含原点，0 不可能是特征值，矩阵一定可逆；弱占优时圆盘可以恰好碰到原点。</p>
+<p>严格占优推不出条件数小。它只保证圆盘不含原点，圆盘可以离原点只差一点（对角元只比半径大一丝），最小特征值就可以非常接近 0；另一行的圆盘又可以离得很远，条件数照样可以很大。</p>
+<p>几何读法：对角元沿坐标轴伸缩向量，非对角元把向量偏转到其他轴上。圆心 aᵢᵢ 是第 i 个轴上的伸缩比例，半径是这一行所有偏转分量之和。对角占优即伸缩分量不小于偏转分量之和，基向量经变换后仍大致指向原方向。</p>
+<h2 id="图和矩阵哪个好读">图和矩阵，哪个好读</h2>
+<p>以交错网格上的压力方程为例，图的可读性明显更强：一个节点和它的 4 条边就表达了整条规则，每格相同，固体和液面就是断开的边。矩阵压平之后，x 方向邻居紧挨对角线，y 方向邻居被推到 N 列之外，三维的 z 方向邻居在 N² 列之外，空间上的相邻关系被拆散，边界只体现为对角上某个数变化。矩阵的价值在全局性质（对称、正定、对角占优、条件数），它们决定能否用共轭梯度、预条件效果和迭代次数；全封闭容器的矩阵是奇异的。推导和理解用图，判断能不能解、怎么解、解多快用矩阵；Houdini 的实现偏向图（按模板计算，不存矩阵）。</p>
 <figure class="vf box"><span class="tag">图 · 同一条规则，图里和矩阵里</span><svg viewBox="0 0 860 300" role="img" aria-label="4 乘 4 网格图上一个节点连 4 个邻居，对应 16 乘 16 矩阵的一行：x 邻居挨着对角，y 邻居在 N 列外"><path class="ln" d="M50 60H102"/><path class="ln" d="M50 60V112"/><path class="ln" d="M102 60H154"/><path class="ln" d="M102 60V112"/><path class="ln" d="M154 60H206"/><path class="ln" d="M154 60V112"/><path class="ln" d="M206 60V112"/><path class="ln" d="M50 112H102"/><path class="ln" d="M50 112V164"/><path class="ln" d="M102 112H154"/><path class="q" d="M102 112V164"/><path class="ln" d="M154 112H206"/><path class="ln" d="M154 112V164"/><path class="ln" d="M206 112V164"/><path class="q" d="M50 164H102"/><path class="ln" d="M50 164V216"/><path class="q" d="M102 164H154"/><path class="q" d="M102 164V216"/><path class="ln" d="M154 164H206"/><path class="ln" d="M154 164V216"/><path class="ln" d="M206 164V216"/><path class="ln" d="M50 216H102"/><path class="ln" d="M102 216H154"/><path class="ln" d="M154 216H206"/><circle class="pt" cx="50" cy="60" r="5"/><text x="57" y="53">0</text><circle class="pt" cx="102" cy="60" r="5"/><text x="109" y="53">1</text><circle class="pt" cx="154" cy="60" r="5"/><text x="161" y="53">2</text><circle class="pt" cx="206" cy="60" r="5"/><text x="213" y="53">3</text><circle class="pt" cx="50" cy="112" r="5"/><text x="57" y="105">4</text><circle class="gh" cx="102" cy="112" r="5"/><text x="109" y="105">5</text><circle class="pt" cx="154" cy="112" r="5"/><text x="161" y="105">6</text><circle class="pt" cx="206" cy="112" r="5"/><text x="213" y="105">7</text><circle class="gh" cx="50" cy="164" r="5"/><text x="57" y="157">8</text><circle class="p" cx="102" cy="164" r="7"/><text x="109" y="157">9</text><circle class="gh" cx="154" cy="164" r="5"/><text x="161" y="157">10</text><circle class="pt" cx="206" cy="164" r="5"/><text x="213" y="157">11</text><circle class="pt" cx="50" cy="216" r="5"/><text x="57" y="209">12</text><circle class="gh" cx="102" cy="216" r="5"/><text x="109" y="209">13</text><circle class="pt" cx="154" cy="216" r="5"/><text x="161" y="209">14</text><circle class="pt" cx="206" cy="216" r="5"/><text x="213" y="209">15</text><text class="k" x="40" y="26">图：一个节点和它的 4 条边就是整条规则</text><rect class="box" x="360" y="48" width="208" height="208" style="fill:none"/><rect class="pt" x="362" y="50" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="375" y="50" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="414" y="50" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="375" y="63" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="362" y="63" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="388" y="63" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="427" y="63" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="388" y="76" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="375" y="76" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="401" y="76" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="440" y="76" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="401" y="89" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="388" y="89" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="453" y="89" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="414" y="102" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="427" y="102" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="362" y="102" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="466" y="102" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="427" y="115" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="414" y="115" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="440" y="115" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="375" y="115" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="479" y="115" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="440" y="128" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="427" y="128" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="453" y="128" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="388" y="128" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="492" y="128" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="453" y="141" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="440" y="141" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="401" y="141" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="505" y="141" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="466" y="154" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="479" y="154" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="414" y="154" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="518" y="154" width="9" height="9" style="opacity:0.45"/><rect class="p" x="479" y="167" width="9" height="9" style="opacity:1"/><rect class="gh" x="466" y="167" width="9" height="9" style="opacity:1"/><rect class="gh" x="492" y="167" width="9" height="9" style="opacity:1"/><rect class="gh" x="427" y="167" width="9" height="9" style="opacity:1"/><rect class="gh" x="531" y="167" width="9" height="9" style="opacity:1"/><rect class="pt" x="492" y="180" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="479" y="180" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="505" y="180" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="440" y="180" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="544" y="180" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="505" y="193" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="492" y="193" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="453" y="193" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="557" y="193" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="518" y="206" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="531" y="206" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="466" y="206" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="531" y="219" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="518" y="219" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="544" y="219" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="479" y="219" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="544" y="232" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="531" y="232" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="557" y="232" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="492" y="232" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="557" y="245" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="544" y="245" width="9" height="9" style="opacity:0.45"/><rect class="pt" x="505" y="245" width="9" height="9" style="opacity:0.45"/><path class="dash" d="M354 171.5H574"/><text class="a" x="423" y="274">−N</text><text class="a" x="462" y="274">−1</text><text class="a" x="488" y="274">+1</text><text class="a" x="527" y="274">+N</text><text class="k" x="360" y="34">矩阵：第 9 行，同一条规则被拆到四处</text><text x="596" y="78">x 方向的邻居挨着对角（±1），</text><text x="596" y="100">y 方向的邻居被推到 N 列外（±N），</text><text x="596" y="122">三维的 z 邻居在 N² 列外。</text><text x="596" y="144">矩阵看不出谁在空间上相邻，</text><text x="596" y="166">但对称、正定、条件数这些全局性质</text><text x="596" y="188">只有在矩阵（或它的特征值）里才算得清。</text></svg></figure>
-<p>你追问：「也就是说，矩阵它这样的一个编码形式呢，它适合用，就是你把它编码成矩阵以后，你可以用矩阵的那套理论去进行分析，啊，可以看这些全局的特征，嗯、啊，是否对称、镇定、对角占优，条件数大不大？但是图论就不能这样做吗？图论就有这样的限制是吗？」图论也能，而且常更直观：对称就是边无方向、两头权重相等；半正定天然成立，pᵀLp 是每条边两端压力差的平方和；奇异就是连通性，零特征值的个数等于不连任何边界的封闭区域个数（全封闭容器压力只能确定到差一个常数）；对角占优就是度数 ≥ 边权和，碰到液面的格子变成严格占优；条件数随图的直径变差，冻结旧态、归并修正式迭代每轮只把信息沿边传一步，从一头到另一头至少约直径那么多轮，所以网格越大迭代越多，多重网格就是把图粗化让信息先在粗图上走快；红黑排序的即时回写式迭代就是给图两种颜色，同色节点可以并行；对称分解的消元顺序、区域分解本质是图分割。具体数值最后仍要回到 L 的特征值，两者分工不同，是同一个对象。</p>
-<p>对角占优和正定也要分清。你说过「有了H很自然而然相当让他对角占优」，但需要保证的是正定。VBD 里 m/h²·I 是纯对角、严格正定，AVBD 的 |kC + λ|·diag 对角非负，可 k∇C∇Cᵀ 是秩 1 的满矩阵，一般不对角占优（比如 ∇C 沿 (1, 1, 0)/√2）。正定加半正定等于正定，这就足以保证可逆、步子往下降。你的直觉在极限下成立：h 小或刚度不高时 m/h² 主导，矩阵近似对角，步子退化成缩放的梯度步；刚度大时沿约束方向很硬、垂直方向很软，这正是 3×3 块比纯对角缩放更有用的地方。还要更正我自己说过的一句：列长度 ≥ 特征值绝对值并不成立（3×3 全 1 矩阵，列长度 √3，最大特征值 3），AVBD 的对角替身是「量级相当、保证半正定」的启发式，不是严格的上界。</p>
-
-<p>原笔记（1 篇）：对角占优矩阵与迭代法收敛性</p>
-</blockquote>
+<p>这些全局性质在图上同样能读出，而且往往更直观。对称即边无方向、两端权重相等。半正定天然成立：pᵀLp 是每条边两端压力差的平方和。奇异即连通性：零特征值的个数等于不连任何边界的封闭区域个数，全封闭容器的压力只能确定到相差一个常数。对角占优即度数 ≥ 边权之和，碰到液面的格子变为严格占优。条件数随图的直径变差：冻结旧态、归并修正式迭代每轮只把信息沿边传一步，从一端到另一端至少约需直径那么多轮，因此网格越大迭代越多，多重网格把图粗化，让信息先在粗图上快速传播。红黑排序的即时回写式迭代就是给图两种颜色，同色节点可以并行。对称三角拆分的消元顺序和区域分解本质上都是图分割。具体数值最终仍要回到 L 的特征值；图与矩阵是同一个对象的两种表达，分工不同。</p>
+<h2 id="对角占优与正定">对角占优与正定</h2>
+<p>对角占优与正定要分开。局部块求解（例如按顶点的 3×3 二阶步）需要的是正定，而不是对角占优。正定矩阵加半正定矩阵仍为正定，这就足以保证可逆、保证步子沿下降方向。秩 1 的半正定矩阵 k∇C∇Cᵀ 一般不对角占优（例如 ∇C 沿 (1, 1, 0)/√2 时），但并不妨碍正定性。列长度也不是特征值绝对值的上界：3×3 全 1 矩阵的列长度为 √3，最大特征值为 3。这两点在 AVBD 的对角替身中的作用见<a href="../con/vbd.html#硬约束avbd">硬约束：AVBD</a>。</p>
 </article>
-<nav class="pn"><a href="local-iter.html"><span>← 18</span>局部迭代：信息传播距离与迭代次数</a><a class="n" href="decomp.html"><span>20 →</span>矩阵分解</a></nav>
+<nav class="pn"><a href="local-iter.html"><span>←</span>局部迭代：信息传播距离与迭代次数</a><a class="n" href="decomp.html"><span>→</span>矩阵分解</a></nav>
 </main>
 </body>
 </html>

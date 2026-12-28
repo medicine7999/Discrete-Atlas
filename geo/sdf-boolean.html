@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SDF 与布尔 · 几何笔记库</title>
-<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：SDF 与布尔。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
+<title>SDF 与布尔 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「邻域算子与离散」中的一页：SDF 与布尔。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,22 +70,22 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="exterior.html" aria-label="上一篇">←</a><span class="dim mono">26 / 32</span><a href="connectivity.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#op">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="exterior.html" aria-label="上一篇">←</a><a href="particles-to-volume.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>26</b>　运算</div><h1>SDF 与布尔</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#op" style="color:inherit;text-decoration:none">邻域算子与离散</a></div><h1>SDF 与布尔</h1></div>
 <article>
-<p>VDB 格式的 SDF 其实是 SDF 的离散的网格表达：实际上用网格存了一组标量场。也就是存在离散网格上的 sdf 实际上是一组集合，所以可以做集合运算交并差集，而交并差在距离场上就是逐体素取 min / max。</p>
+<p>VDB 格式的 SDF 是距离场在格点上的离散表示，存储的是一组标量。φ 小于零的体素构成物体占据的集合，因此可以对它做交、并、差等集合运算，而这些运算在距离场上就是逐体素取 min / max。</p>
 <h2 id="离散-sdf-是一组集合">离散 SDF 是一组集合</h2>
-<p>SDF 在每个位置存”到表面的距离”，外正、内负、表面为零。“小于零”的那些体素就是物体占据的集合，所以两个物体的并、交、差，就变成两张数值表逐个体素比大小，不需要像多边形布尔那样求交线、重建拓扑。</p>
-<p>密集网格和稀疏体素八叉树都可以表示离散后的 SDF。SDF 是概念，网格是存储方式，两者分开看；稀疏结构只是省内存，见 <a href="vdb-tree.html">VDB 树结构</a>。</p>
+<p>SDF 在每个位置存储到表面的距离，外正、内负、表面为零。两个物体的并、交、差因此变成两张数值表逐体素比较大小，不需要像多边形布尔那样求交线、重建拓扑。</p>
+<p>稠密格点和稀疏体素树都可以存储离散后的 SDF。SDF 是概念，格点是存储方式，两者应分开看待；稀疏结构只是节省内存，见 <a href="vdb-tree.html">VDB 树结构</a>。</p>
 <h2 id="显式隐式">显式与隐式是另一个维度</h2>
-<p>显式告诉你「表面在哪里」，隐式只告诉你「任意位置在里面还是外面、离表面多远」，表面是函数等于零的那一层。隐式有三种做法：解析表达式、核函数叠加（Metaball）、采样存储（SDF Volume、VDB）。显式还是隐式说的是「形状怎么描述」，网格、VDB、BVH 说的是「怎么存、怎么查」，是两个维度；「解析」也不等于「隐式」，图元球是解析形状，却当显式用。</p>
-<p>Houdini 22 的隐式曲面属于第一种：用带特殊属性的点编码公式，从正无穷开始按点的顺序累积，并集取 min、交集取 max，groupbegin / groupend 当括号嵌套，本质是一棵拍平成一串点的 CSG 树。它不占网格内存、分辨率无限，但布尔之后内部的距离变成低估值，只保证内外判断正确，适合做仿真域、碰撞体、发射源；VEX 里用 implicitsurface() 求值。</p>
+<p>显式表示给出表面所在的位置；隐式表示只给出任意位置在内部还是外部、离表面多远，表面是函数取零的那一层。隐式表示有三种做法：解析表达式、核函数叠加（Metaball）、采样存储（SDF Volume、VDB）。显式与隐式描述的是形状如何表达，格点、VDB、BVH 描述的是如何存储与查询，两者是不同的维度；解析也不等同于隐式，图元球是解析形状，却按显式使用。</p>
+<p>Houdini 22 的隐式曲面属于第一种：用带特殊属性的点编码公式，从正无穷开始按点的顺序累积，并集取 min、交集取 max，groupbegin / groupend 充当括号实现嵌套，本质是一棵展平为点序列的 CSG 树。它不占用格点内存、分辨率无限，但布尔运算之后内部的距离变为低估值，只保证内外判断正确，适合作为仿真域、碰撞体和发射源；VEX 中用 implicitsurface() 求值。</p>
 <h2 id="mesh-转-sdf-的三步">mesh 转 SDF 的三步</h2>
-<p>这是 VDB from Polygons 做的事。第一步定体素大小（voxel size），也就是 VDB 网格的分辨率、每个体素的物理尺寸。第二步给每个体素算一个值：体素中心到多边形 mesh 表面的最近距离，体素在 mesh 外部取正，在内部取负，正好在表面上为零。第三步只算窄带（narrow band）：为了省存储，只在靠近表面的一定范围内精确计算并存储 SDF 值，离表面远的体素不存，用一个恒定的最大值代替（在 VDB 里就是 background 和 tile）。</p>
-<p>第二步里”在里面还是外面”要靠 mesh 闭合才判得准，mesh 有洞或自交时内外会判错，见 <a href="mesh-topology.html">拓扑与 mesh 合法性</a>。</p>
-<p>OpenVDB 存一个 SDF 和你脑子里的「每个体素一个距离」有四处不同。只在零等值面两侧约 3 个体素的窄带里存真实距离，带外用 tile 或背景值 ±3·dx，符号靠内外拓扑区分，开 fill interior 才存深层的距离。存的是世界空间的距离，用中心差分算梯度要除以 2·dx。零等值面几乎总落在两个体素中心之间，要靠插值才找得到。经过布尔、平滑、平流之后 |梯度| = 1 会被破坏，要 renormalize 或 reinitialize 拉回来（为什么非要等于 1，见下文）。</p>
-<p>SDF 和 xyzdist 的取舍：SDF 预先把距离离散到体素，采样 O(1)，但有体素精度误差；xyzdist 每次对原始 mesh 精确求解，要精确的图元编号和 uv 做属性传递只能用它，见 <a href="accel-ray.html">加速结构与射线求交</a>。</p>
+<p>这是 VDB from Polygons 的计算过程。第一步确定体素尺寸（voxel size），即 VDB 的分辨率与每个体素的物理尺寸。第二步为每个体素计算一个值：体素中心到多边形 mesh 表面的最近距离，位于 mesh 外部取正，内部取负，恰在表面上为零。第三步只计算窄带（narrow band）：为节省存储，只在表面附近一定范围内精确计算并存储 SDF 值，远离表面的体素不单独存储，以恒定的最大值代替（在 VDB 中即 background 和 tile）。</p>
+<p>第二步的内外判定要求 mesh 闭合；mesh 有洞或自交时内外会判错，见 <a href="mesh-topology.html">拓扑与 mesh 合法性</a>。</p>
+<p>OpenVDB 存储的 SDF 与每个体素存一个距离的朴素模型有四处不同。第一，只在零等值面两侧约 3 个体素的窄带内存储真实距离，带外使用 tile 或背景值 ±3·dx，符号依靠内外拓扑区分，开启 fill interior 才存储深层的距离。第二，存储的是世界空间距离，用中心差分求梯度时要除以 2·dx。第三，零等值面几乎总是落在两个体素中心之间，必须插值才能定位。第四，经过布尔、平滑、平流之后 |∇φ| = 1 会被破坏，需要 renormalize 或 reinitialize 恢复（原因见下文）。</p>
+<p>SDF 与 xyzdist 的取舍：SDF 预先把距离离散到体素上，采样为 O(1)，但存在体素精度误差；xyzdist 每次在原始 mesh 上精确求解，需要精确的图元编号和参数 uv 做属性传递时只能使用它，见 <a href="accel-ray.html">加速结构与射线求交</a>。</p>
 <h2 id="距离场上的布尔运算">距离场上的布尔运算</h2>
 <div class="tw"><table>
 <colgroup>
@@ -104,7 +104,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <tr class="odd">
 <td>并集</td>
 <td>D = min(D₀, D₁)</td>
-<td>取较小距离：离任一物体更近的位置</td>
+<td>取较小距离：位于任一物体内部即为负</td>
 </tr>
 <tr class="even">
 <td>交集</td>
@@ -118,15 +118,15 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 </tbody>
 </table></div>
-<p>（原表交集一行写作”只有同时靠近两物体的位置才为负”，应是同时在两物体内部才为负，这里改正。）</p>
-<p>VDB Combine 的 SDF Union 最简单的实现就是取最小值。例子：一个 SDF 代表水杯，一个代表流体，new_sdf = min(sdf_cup, sdf_fluid)。</p>
-<p>VDB Combine 里的线性运算（加减、数乘、线性组合）在另一页《Gas Linear Combination &amp; Gas Calculate &amp; Volume Mix》里，不在本库。两个 VDB 的体素大小或变换不一样时，Combine 前要先重采样对齐，见 <a href="vdb-nodes.html">VDB 节点一览</a> 里 Resample 一条。</p>
+<p>VDB Combine 的 SDF Union 最简单的实现就是取最小值。例如一个 SDF 表示水杯，一个表示流体，new_sdf = min(sdf_cup, sdf_fluid)。</p>
+<p>VDB Combine 中的加减、数乘、线性组合是线性运算，见 <a href="../gas/field-ops.html#逐体素运算gas-calculategas-linear-combinationvolume-mix">逐体素运算</a>；SDF 布尔是非线性的。两个 VDB 的体素尺寸或变换不一致时，Combine 之前需先重采样对齐，见 <a href="vdb-nodes.html">VDB 节点一览</a> 中的 Resample。</p>
+<p>Volume Break 用一个 SDF Volume 切开多边形几何，把位于 SDF 内部和外部的部分分成两份，常用于破碎。</p>
 <h2 id="平滑并集">平滑并集</h2>
-<p>min 在两个物体接触处会留下尖锐的折线。想要接触边缘有圆滑的弧度，就把 min 换成平滑最小值 smin，k 是平滑宽度，k 越大，过渡区越宽、弧度越大。常用两种写法。</p>
-<p>开根号的写法（原页用的就是这个，公式在原页已乱码成”21(a+b−(a−b)2+k2)“，这里重写）：</p>
+<p>min 在两物体接触处留下尖锐的折线。要在接触边缘得到圆滑过渡，就把 min 换成平滑最小值 smin，k 为平滑宽度，k 越大，过渡区越宽、圆角越大。常用两种写法。</p>
+<p>开平方写法：</p>
 <p>smin(a, b, k) = ½ · (a + b − √((a − b)² + k²))</p>
-<p>多项式写法，只在 |a − b| &lt; k 的范围里起作用，范围外就是普通 min：</p>
-<p>h = clamp(0.5 + 0.5·(b − a)/k, 0, 1) d = mix(b, a, h) − k·h·(1 − h)</p>
+<p>多项式写法，只在 |a − b| &lt; k 的范围内起作用，范围外即普通 min：</p>
+<p>h = clamp(0.5 + 0.5·(b − a)/k, 0, 1)，d = mix(b, a, h) − k·h·(1 − h)</p>
 <p>写成 Volume Wrangle：</p>
 <pre class="c"><code>// 输入 0：水杯 SDF，输入 1：流体 SDF，都叫 surface，体素已对齐
 float a = f@surface;
@@ -135,17 +135,15 @@ float k = chf(&quot;k&quot;);
 
 float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
 f@surface = lerp(b, a, h) - k * h * (1.0 - h);</code></pre>
-<p>VEX 里 mix 就是 lerp。平滑并集得到的已经不是严格的距离场（过渡区里梯度长度不为 1），后面要接 VDB Renormalize SDF 把它修回距离。原笔记说 OpenVDB 的 vdb::tools::sdfUnion() 提供平滑选项（原文写作 sdfUnion；OpenVDB 里对应的函数是 openvdb::tools::csgUnion()，是硬的 min，不带平滑参数，平滑并集要自己写 smin 或之后用 VDB Smooth SDF 磨边，这里改正）。原页这里有一张图，在原笔记里。</p>
-<p>原笔记在 VDB 一览里还留了一个空标题”VDB from Polygon（平滑水杯和流体 mesh 的边缘弧度）“，意思是同一件事的另一条路：先把水杯和流体网格各自转成 SDF，再用平滑并集或 VDB Smooth SDF 磨出交界处的弧度，最后转回 mesh。</p>
+<p>VEX 中 mix 即 lerp。平滑并集的结果已不是严格的距离场（过渡区内梯度长度不为 1），需在后面接 VDB Renormalize SDF 修复。OpenVDB 中对应的函数是 openvdb::tools::csgUnion()，它是硬 min，不带平滑参数；平滑并集需要自行写 smin，或在之后用 VDB Smooth SDF 打磨交界。</p>
+<p>另一条路径是先把水杯和流体 mesh 分别用 VDB from Polygons 转成 SDF，再用平滑并集或 VDB Smooth SDF 磨出交界处的圆角，最后转回 mesh。</p>
 <h2 id="梯度长度为-1">为什么要梯度长度为 1：水平集、SDF 与重初始化</h2>
-<p>逻辑链是这样的：为了自然地处理拓扑变化（水滴合并、分裂），不直接追踪表面上的点，而是在整个网格上存一个函数 φ，表面就是 φ = 0 的那一层（水平集）。任何在表面上为零的函数都能当 φ，SDF 是其中最好用的一种：所有 SDF 都是水平集函数，但并非所有水平集函数都是 SDF。</p>
-<p>SDF 的关键性质是 |∇φ| = 1。直观地看，φ 就是距离，沿垂直于表面的方向走 h，离表面的距离也正好变 h，所以变化率是 1；沿别的方向变化率都小于 1。它带来两个好处：法线直接就是 ∇φ，曲率算得稳；只需在表面附近的窄带里算准。</p>
-<p>表面随速度场移动以后，φ = 0 那一层还在正确位置，但 φ 本身不再是严格的距离，|∇φ| 偏离 1。所以要隔一段时间重初始化：零层不动，把 φ 拉回距离场，常见写法是在一个伪时间 τ 上推进 ∂φ/∂τ + sign(φ)·(|∇φ| − 1) = 0。上面平滑并集之后接 VDB Renormalize SDF，做的就是这一步。</p>
-<p>|∇φ| = 1 本身是一个一阶方程（梯度模长方程，一般形式 |∇u| = f，描述波前传播和最短距离），SDF 就是 f = 1 时它的解。你在原笔记留了一个待办："SDF 的梯度模长方程是不是理论人'脱裤子放屁'的补充？"我的看法：单看 SDF 的定义，这句确实多余。它有用在于外推、重初始化、从表面一圈圈往外算距离，解的都是同一个方程，所以沿法线外推速度和重建 SDF 是同一类操作，见 <a href="../gas/extrapolate.html">外推与补粒子</a>。</p>
-<h2 id="volume-break">Volume Break</h2>
-<p>volume break：SDF 和几何体做 bool 计算。用一个 SDF Volume 把多边形几何切开，SDF 里面的部分和外面的部分分成两份，常用于破碎。</p>
+<p>为自然地处理拓扑变化（液滴合并、分裂），不直接追踪表面上的点，而是在整个格点上存储函数 φ，表面是 φ = 0 的那一层（水平集）。任何在表面上取零的函数都可以作为 φ，SDF 是其中最好用的一种：所有 SDF 都是水平集函数，但并非所有水平集函数都是 SDF。</p>
+<p>SDF 的关键性质是 |∇φ| = 1。φ 就是距离，沿表面法向移动 h，到表面的距离恰好变化 h，因此变化率为 1；沿其他方向变化率都小于 1。由此带来两个好处：法线直接等于 ∇φ，曲率计算稳定；只需在表面附近的窄带内保持精确。</p>
+<p>表面随速度场移动之后，φ = 0 那一层仍在正确位置，但 φ 本身不再是严格的距离，|∇φ| 偏离 1。因此需要定期重初始化：保持零等值面不动，把 φ 拉回距离场，常见写法是在伪时间 τ 上推进 ∂φ/∂τ + sign(φ)·(|∇φ| − 1) = 0。平滑并集之后接 VDB Renormalize SDF，执行的就是这一步。</p>
+<p>|∇φ| = 1 本身是一个一阶方程，即梯度模长方程，一般形式为 |∇u| = f，描述波前传播和最短距离，SDF 是 f = 1 时的解。单就 SDF 的定义而言，这一方程是冗余的表述；它的价值在于外推、重初始化以及由表面逐层向外计算距离求解的都是同一个方程，因此沿法线外推速度与重建 SDF 属于同一类运算，见 <a href="../gas/extrapolate.html">外推与补粒子</a>。</p>
 </article>
-<nav class="pn"><a href="exterior.html"><span>← 25</span>外微分与旋度</a><a class="n" href="connectivity.html"><span>27 →</span>连通分量与分岛</a></nav>
+<nav class="pn"><a href="exterior.html"><span>←</span>外微分与旋度</a><a class="n" href="particles-to-volume.html"><span>→</span>粒子转 Volume</a></nav>
 </main>
 </body>
 </html>

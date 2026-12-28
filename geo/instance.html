@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>实例与复制 · 几何笔记库</title>
-<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：实例与复制。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
+<title>变换单元：打包与实例 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「存储结构」中的一页：变换单元：打包与实例。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,17 +70,21 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="volume-index.html" aria-label="上一篇">←</a><span class="dim mono">13 / 32</span><a href="attr-cast.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#store">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="volume-index.html" aria-label="上一篇">←</a><a href="attr-cast.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>13</b>　变换单元</div><h1>实例与复制</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#store" style="color:inherit;text-decoration:none">存储结构</a></div><h1>变换单元：打包与实例</h1></div>
 <article>
-<p>变换单元是”引用 + 变换矩阵”：它说的是一份几何体放在哪里、放几份，本身不是第四种几何体。几何体还是 Point Cloud、mesh、曲线、Volume 那几类（见 <a href="structures.html">几何体的三类数据结构</a>），instance 只是在它们外面加了一层”同一份数据，摆 N 次”。</p>
-<p>几何体只存一份顶点/索引缓冲区，所有实例都引用这份数据，只在各自的变换矩阵、材质参数等小量属性上有所区别。渲染时的好处是减少 Draw Call：一次 instanced 绘制就能产生 N 个对象，避免对每个对象单独发起渲染调用。</p>
-<p>在 Copy to Points 里，是否是 instance 取决于 Pack and Instance 选项。独立复制：几何数据全面复制到每个目标点，占用完整内存。instance：先封装为 Packed Geometry primitive，然后复制的是引用 + 变换矩阵，所有复制共享同一几何数据，节约内存。每个 packed prim 的位置就是它那个点的 P，旋转和缩放存在它的 intrinsic transform 里；Copy to Points 从目标点的 orient、N、up、pscale、scale 等属性组出这个矩阵。</p>
-<p>换成线性代数的眼光看：独立复制是”显式表达”，数据冗余，秩（Rank）极高；Instance 是”隐式表达”，利用基（Reference）与系数矩阵（Transform List）的乘积来构造结果。</p>
-<p>名字的来历：在面向对象编程中，“instance” 指的是某个类（class）的一个具体对象。例如 Car 是一个类，而 myCar = new Car() 就是它的一个 instance。</p>
+<p>变换单元是「引用 + 变换矩阵」：它描述一份几何体放在哪里、放几份，本身不是第四种几何体。几何体仍然是 Point Cloud、mesh、Volume 三类（见 <a href="structures.html">几何体的三类数据结构</a>），变换单元只是在外面加了一层「同一份数据，摆放 N 次」。</p>
+<h2 id="打包图元与解析单元">打包图元与解析单元</h2>
+<p>打包图元由一个点、一个图元、一个变换矩阵和对一份几何的引用组成。点给出平移，3×3 变换矩阵给出旋转、缩放和切变。VEX 能读写的只有它的变换和内置属性（intrinsic），看不到内部几何；要修改内部几何，必须先 Unpack。RBD 碎块、实例和群集 agent 都属于这一类。</p>
+<p>解析单元（球、管、圆、metaball）结构上与打包图元相同：一个点（中心）加一个变换矩阵，形状不存储在点上。position（<code>@P</code>）只是中心位置；大小、朝向、形变通过 <code>primintrinsic</code> 和 <code>setprimintrinsic</code> 读写其中的 <code>transform</code>；用 <code>addprim(0, "sphere", pt)</code> 创建。常见用途是碰撞体代理或渲染用的精确球体；需要处理其形状时，通常先转成多边形。</p>
+<p>两者的区别只在形状引用指向哪里：解析单元指向内置的数学形状（如单位球），打包图元指向一份外部几何。点和矩阵是数据主体，形状引用只是一个句柄，所以从数据本质看两者是同一种东西。Volume 图元本身也带一个点和一个变换矩阵，用来定位整个格子的位置和方向，但它的数据主体是体素数组，所以仍归 Volume。</p>
+<h2 id="实例共享一份数据">实例：共享一份数据</h2>
+<p>实例化时几何体只存一份顶点和索引缓冲区，所有实例引用这份数据，只在各自的变换矩阵、材质参数等少量属性上不同。渲染时的收益是减少绘制调用：一次实例化绘制产生 N 个对象，不必对每个对象单独发起一次调用。</p>
+<p>Copy to Points 是否实例化取决于 Pack and Instance 选项。不开时是独立复制，几何数据完整复制到每个目标点，占用完整内存；开启后先封装为 Packed Geometry 图元，复制的只是引用加变换矩阵，所有副本共享同一份几何数据。每个 packed 图元的位置就是它所在点的 position，旋转和缩放存在 intrinsic transform 里；Copy to Points 从目标点的 orient、normal、up、particle scale、scale 等属性组出这个矩阵。</p>
+<p>从线性代数看，独立复制是显式表达，数据冗余；实例是隐式表达，结果由一份基几何（引用）与一组系数矩阵（变换列表）的乘积构造。instance 一词取自面向对象编程：类的一个具体对象称为它的一个 instance。</p>
 </article>
-<nav class="pn"><a href="volume-index.html"><span>← 12</span>Volume 的索引坐标与 VEX</a><a class="n" href="attr-cast.html"><span>14 →</span>属性存储精度</a></nav>
+<nav class="pn"><a href="volume-index.html"><span>←</span>Volume 的索引坐标与 VEX</a><a class="n" href="attr-cast.html"><span>→</span>属性存储精度</a></nav>
 </main>
 </body>
 </html>

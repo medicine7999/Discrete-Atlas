@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DOP 数据树 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>DOP 数据树 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「存储结构」中的一页：DOP 数据树。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,11 +80,11 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="breaking.html" aria-label="上一篇">←</a><span class="dim mono">10 / 13</span><a href="rod.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#store">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="build-graph.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>10</b>　约束图与断裂　·　引用 6 篇笔记</div><h1>DOP 数据树</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#store" style="color:inherit;text-decoration:none">存储结构</a></div><h1>DOP 数据树</h1></div>
 <article>
-<p>DOP 的模拟数据是一棵树：Object 是树上的节点，Data 挂在 Object 下面，每个 Data 内部再用 record 表存具体的值；Solver 做的事就是遍历 Object、读写它自己名下的 Data。碰撞冲击（Impacts）、约束几何（ConstraintGeometry）、求解器参数（Options）都只是挂在这棵树上的不同 Data，看懂这棵树，就知道去哪里读、往哪里挂。</p><figure class="f-dop box"><span class="tag">图 · DOP 数据树</span>
+<p>DOP 的模拟数据是一棵树：Object 是树上的节点，Data 挂在 Object 下面，每个 Data 内部再用 record 表存储具体的值；Solver 遍历 Object，读写它名下的 Data。碰撞冲击（Impacts）、约束几何（ConstraintGeometry）、求解器参数（Options）都只是挂在这棵树上的不同 Data，理解这棵树，就知道去哪里读、往哪里挂。</p><figure class="f-dop box"><span class="tag">图 · DOP 数据树</span>
 <style>
 .f-dop{margin:2.2em 0;padding:34px 20px 18px}
 .f-dop svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
@@ -129,7 +129,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button id="f-dop-step" class="main">下一步 ▸</button>
 </div>
 <p class="ro" id="f-dop-ro"></p>
-<figcaption>左边是一个 DOP Object 的数据树：圆点是节点，Object 是父节点，Geometry、Position、Impacts 这些 Data 挂在它下面。点一个 Data，右上画出它内部的表（一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field），点表里的格子看 dopfield 怎么一层层寻址到它；右下是 DOP Import Records 把整张表按行变成点。按"下一步"看 Impacts 每步重新生成；切换挂法看约束是挂在对象树上，还是作为独立的 Relationship 连两个 Object。Impacts 的位置字段名以 Details View 为准（笔记里写 impactpos，待核对）。</figcaption>
+<figcaption>左边是一个 DOP Object 的数据树：圆点是节点，Object 是父节点，Geometry、Position、Impacts 这些 Data 挂在它下面。点一个 Data，右上画出它内部的表（一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field），点表里的格子看 dopfield 怎么一层层寻址到它；右下是 DOP Import Records 把整张表按行变成点。按"下一步"看 Impacts 每步重新生成；切换挂法看约束是挂在对象树上，还是作为独立的 Relationship 连两个 Object。图中把 Impacts 的位置字段标作 impactpos，实际列名以 Details View 为准。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-dop');
@@ -179,9 +179,9 @@ function table(name) {
     return { kind: 'record', rt: 'Impacts', cols: ['#', 'position', 'normal', 'impulse', 'otherobjid'], w: [18, 86, 70, 52, 70],
       rows: rows.map((r, i) => [String(i), v3(r.pos), v3(r.nrm), String(r.imp), String(r.other)]), raw: rows };
   }
-  if (name === 'Position') return { kind: 'record', rt: '（待查）', cols: ['#', 'position', 'orientation'], w: [22, 110, 128],
+  if (name === 'Position') return { kind: 'record', rt: '（未核实）', cols: ['#', 'position', 'orientation'], w: [22, 110, 128],
       rows: [['0', '(1.9,.42,.6)', '(0,.38,0,.92)']], note: '状态也存成 record：只有一行' };
-  if (name === 'Gravity') return { kind: 'record', rt: '（待查）', cols: ['#', 'force'], w: [22, 120],
+  if (name === 'Gravity') return { kind: 'record', rt: '（未核实）', cols: ['#', 'force'], w: [22, 120],
       rows: [['0', '(0,-9.81,0)']], note: '路径 Forces/Gravity 走到这里' };
   if (name === 'Solver') return { kind: 'record', rt: 'Basic', dn: 'Options', cols: ['#', '参数₁', '参数₂', '参数₃', '…'], w: [22, 64, 64, 64, 30],
       rows: [['0', '·', '·', '·', '']], note: '参数存在 Options 的 Basic record' };
@@ -358,9 +358,8 @@ draw();
 }
 </script>
 </figure>
-
 <h2 id="object-拥有-data">Object 拥有 Data</h2>
-<p>在 Geometry Spreadsheet 的 DOP 视图（Details View）里选中一个对象，会看到类似 rbdpackedobject3 后面写着 datatype = SIM_Object。DOP 的 Object 在底层就是一个 SIM_Object：它是数据树里的一个节点，下面可以挂 Data。展开它，能看到挂在下面的 RigidBody、Position、BulletData 等等。</p>
+<p>在 Geometry Spreadsheet 的 DOP 视图（Details View）里选中一个对象，可以看到 rbdpackedobject3 这类对象标有 datatype = SIM_Object。DOP 的 Object 在底层就是一个 SIM_Object：它是数据树里的一个节点，下面挂 Data。展开它，能看到挂在下面的 RigidBody、Position、BulletData 等。</p>
 <pre class="txt"><code>rbdpackedobject3            (SIM_Object)
     ├── Geometry
     ├── RigidBody
@@ -373,37 +372,33 @@ draw();
 <pre class="txt"><code>for obj in SIM_Objects:
     data = obj 下面的 Data
     读 data → 计算 → 改 data</code></pre>
-<p>Solver 不会让 Object A 直接改 Object B 的 Data，除非通过 Relationship Data。Details View 里的 affectors 列表（比如 groundplane2、rbdpackedobject3、rbdpackedobject11）说明对象之间通过关系矩阵（Affector Matrix）建立影响，但 Data 仍然归属各自的 Object。原笔记的结论：“SIM_Object owns SIM_Data”——这不是语义问题，是树结构问题。在 DOP 里，作用域就是 SIM_Data 所属的那个 SIM_Object 节点：Object 是数据树节点，Data 是子节点，Solver 是遍历系统。</p>
-<p>Geometry Spreadsheet 的 DOP 面板直接对应 HDK 里 sim object → sim data 的引用关系，所以从 DOP 读缓存、选中 pop object 之类的路径时，实际读的是 sim object 下面的 sim data。之所以这样设计，用户的直觉是：“一份 sim data 可被多个 sim object 引用，为了复用数据”以节约内存。用户在这页的评论把底层机制也点出来了：“GU_DetailHandle 的引用计数与深浅拷贝；一份 sim data 被多个 sim object 引用以节约内存。”</p>
-<p>你在 Vellum 属性那篇问过："无论 SOP 如何设置属性，到 DOP 都是由 DOP 读取，那么我如何用 DOP 的 data view 去查看呢？"就用上面这个视图：Geometry Spreadsheet 切到 DOP 节点，选中 Vellum 对象，展开 Geometry 看粒子属性（质量、粒子尺寸、速度等），展开 ConstraintGeometry 看约束属性（刚度、静止长度等）。这里看到的是解算中的当前值，和 SOP 里设的初值可以不一样。</p>
+<p>Solver 不会让 Object A 直接修改 Object B 的 Data，除非通过 Relationship Data。Details View 里的 affectors 列表（例如 groundplane2、rbdpackedobject3、rbdpackedobject11）说明对象之间通过关系矩阵（Affector Matrix）建立影响，但 Data 仍归属各自的 Object。SIM_Object owns SIM_Data，这是树结构关系而不是语义约定：作用域就是 SIM_Data 所属的那个 SIM_Object 节点；Object 是数据树节点，Data 是子节点，Solver 是遍历系统。</p>
+<p>Geometry Spreadsheet 的 DOP 面板直接对应 HDK 里 sim object → sim data 的引用关系，所以从 DOP 读缓存、选取 pop object 之类的路径时，实际读的是 sim object 下面的 sim data。这样设计是为了复用：一份 sim data 可以被多个 sim object 引用以节约内存，底层机制是 GU_DetailHandle 的引用计数与深浅拷贝。</p>
+<p>SOP 里设置的属性进入 DOP 后由 DOP 读取，查看解算中的值也用这个视图：Geometry Spreadsheet 切到 DOP 节点，选中 Vellum 对象，展开 Geometry 看粒子属性（质量、粒子尺寸、速度等），展开 ConstraintGeometry 看约束属性（刚度、静止长度等）。这里显示的是解算中的当前值，可以与 SOP 里设置的初值不同。</p>
+<p>FLIP Object 里的 vel、surface、density、collision 等节点只是建立容器、开辟存储，计算都在 FLIP Solver 里完成；Physical 页的 density 是流体的物理密度，与 density 场无关。FLIP 的精度由 FLIP Object 的 Particle Separation 决定：体素尺寸 = Particle Separation × Grid Scale。Volume Source 撒粒子时从目标对象读取这个值，而不是由 fetch 进来的 SOP 几何决定；在 SOP 里用 FLIP Source 的 points 模式直接生成点时，separation 要与 Object 一致，否则粒子过密或过疏。</p>
 <h2 id="recorddata-内部的通用存储格式">record：Data 内部的通用存储格式</h2>
-<p>record 是 DOP 数据的通用存储格式，不是”事件”，也不和”状态数据”对立。每个 Data 内部的值以表格存放：一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field。Details View 里看到的就是这些表。例如求解器节点的参数存在它的 Options data 的 Basic record 里；老式 RBD 对象的位置、朝向、速度存在 Position data 的 record 里。</p>
-<p>Notion AI 曾说 record 是”事件记录、区别于状态数据”——错在把 Impacts 这个特例当成了定义。Impacts 只是恰好像事件日志：每次碰撞多一行，字段有位置、法线、冲量、对方的 objid / primnum 等。用户在 DOP Import Records 页上对”记录型（record）数据”这几个字的疑问”temp临时数据？“，答案就在这里：不是临时数据，record 只是存储格式，状态（Position、Options）和事件（Impacts）都用它存。</p>
+<p>record 是 DOP 数据的通用存储格式，它既不是事件，也不与状态数据相对立，更不是临时数据。每个 Data 内部的值以表格存放：一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field。Details View 里看到的就是这些表。例如求解器节点的参数存在它的 Options data 的 Basic record 里；老式 RBD 对象的位置、朝向、速度存在 Position data 的 record 里。Impacts 只是恰好像事件日志：每次碰撞多一行，字段有位置、法线、冲量、对方的 objid / primnum 等。状态（Position、Options）和事件（Impacts）都用 record 存储。</p>
 <h2 id="impacts-是-data不是属性">Impacts 是 data，不是属性</h2>
-<p>Impacts 不是几何属性，而是一个 data，和 Geometry 平级挂在对象下，不在 Geometry 里面。DOP Import 或直接取几何体只读 Geometry 这个子数据，所以看不到 Impacts，需要 DOP Import Records 把那张表按行转成点。Bullet 要先在求解器上开 Add Impact Data，否则这张表是空的。</p>
-<p>用法：在 RBD 模拟里，DOP Import Records 选 Record = Impacts、Fields = impulse normal impactpos，就能在每次碰撞的位置生成一个点，并把冲击方向和强度带到 SOP。位置字段的名字待核对：笔记里写的是 impactpos，印象中实际叫 position，以 Details View 里 Impacts 的列名为准（待查）。</p>
-<p>Impacts 每个时间步重新生成，DOP Import Records 在第 N 帧只拿到当帧（当步）的碰撞。要整段模拟的全部碰撞点，可以逐帧导出后缓存再合并，或在 SOP 里用 Solver SOP 逐帧累加。也可以在 VEX 里用 dopnumrecords / dopfield 按对象、data 名、record 类型、字段直接读，但一般导成点后接 wrangle 最直接。冲量正是 Glue 断裂的判据，读 Impacts 常常就是为了看哪里撞得狠（见 <a href="breaking.html">断裂与阈值</a>）。</p>
-<p>DOP Import Records 本身是通用节点，任何以 record 存储的 DOP 数据都能导：老式 RBD 的 Position，Wire / 老 RBD / 布料等求解器的 Impacts 或 Feedback，甚至 Options。只是现在 FLIP、Pyro、POP、Vellum 以及 Bullet packed 的状态和碰撞信息都直接是几何属性，所以实际工作流里它的主要用途缩小到读 Bullet 的 Impacts。要写成”主要用于读 Bullet 的 Impacts”，不要写成”只用于 Bullet”。</p>
+<p>Impacts 不是几何属性，而是一个 data，与 Geometry 平级挂在对象下，不在 Geometry 里面。DOP Import 或直接取几何体只读取 Geometry 这个子数据，所以看不到 Impacts，需要用 DOP Import Records 把那张表按行转成点。Bullet 要先在求解器上开 Add Impact Data，否则这张表是空的。</p>
+<p>在 RBD 模拟里，DOP Import Records 选 Record = Impacts、Fields 填 impulse、normal 和位置字段，就能在每次碰撞的位置生成一个点，并把冲击方向和强度带到 SOP。位置字段在 Details View 里 Impacts 表的列名为 position（未核实）。</p>
+<p>Impacts 每个时间步重新生成，DOP Import Records 在第 N 帧只拿到当帧（当步）的碰撞。要得到整段模拟的全部碰撞点，可以逐帧导出后缓存再合并，或在 SOP 里用 Solver SOP 逐帧累加。也可以在 VEX 里用 dopnumrecords / dopfield 按对象、data 名、record 类型、字段直接读取，但一般导成点后接 wrangle 最直接。冲量正是 Glue 断裂的判据，读 Impacts 常常就是为了看哪里撞击最强（见 <a href="breaking.html">断裂与阈值</a>）。</p>
+<p>DOP Import Records 本身是通用节点，任何以 record 存储的 DOP 数据都能导出：老式 RBD 的 Position，Wire、老式 RBD、布料等求解器的 Impacts 或 Feedback，甚至 Options。只是现在 FLIP、Pyro、POP、Vellum 以及 Bullet packed 的状态和碰撞信息都直接是几何属性，所以实际工作流里它主要用于读取 Bullet 的 Impacts，而不是只能用于 Bullet。</p>
 <h2 id="路径-表-行-列dopfield-和-dop-import-records-怎么寻址">路径 + 表 + 行 + 列：dopfield 和 DOP Import Records 怎么寻址</h2>
-<p>在 dopfield 里写的那串路径，比如 Forces/Gravity 这种一层层往下的写法，就是在 DOP 数据树里定位：从 object 出发，找到下面的某个子数据，再往下找它的子子数据。路径走到的那个 data 节点，就是拥有那张 record 表的 data。</p>
-<p>路径只负责找到这个节点，后面还要给 record type 来选表，给 record 编号来选行，给 field 名来选列，这样才定位到一个具体的值。dopfield 读的是一个格子，DOP Import Records 读的是整张表、每一行变成一个点，两者寻址的方式完全一样。</p>
+<p>dopfield 里那串路径，例如 Forces/Gravity 这种逐层向下的写法，是在 DOP 数据树里定位：从 object 出发，找到下面的某个子数据，再往下找它的子数据。路径走到的 data 节点，就是拥有那张 record 表的 data。</p>
+<p>路径只负责找到节点，之后还要给 record type 选表、给 record 编号选行、给 field 名选列，才定位到一个具体的值。dopfield 读一个格子，DOP Import Records 读整张表、每一行变成一个点，两者的寻址方式完全相同。</p>
 <pre class="txt"><code>object → data 路径 (如 Forces/Gravity) → record type (选表) → record 编号 (选行) → field (选列)
 dopfield            : 取到一个格子
 DOP Import Records  : 取整张表，一行一个点</code></pre>
 <h2 id="约束怎么挂到树上">约束怎么挂到树上</h2>
-<p>Constraint Network 节点内部有一个 Switch，按参数决定用哪种机制建约束：是把约束建成独立的关系连接，还是把约束数据打包挂到对象上，名字叫 ConstraintGeometry。原页的节点网络截图放在这段后面，内容就是下面两条分支。</p>
-<figure class="ixg box"><span class="tag">原页配图 · constraint network两种模式</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/4013d2854726812fa2dcf648f13fc7f3/fd0b487b-7e25-4436-ae36-473236de7c2f.png" alt="原页配图 1" loading="lazy"></div></figure>
-
-<p>左分支基于关系（Relationship）：输入 2 → SOP Geometry（data 名 geometry）→ Constraint Network Relationship → Switch 左侧。它把约束线段读进 DOP，再由 relationship 节点在 DOP 层面创建明确的”关系实体”，约束作为独立实体存在于动力学世界中，连接不同的模拟对象。这里约束线被当作一份名为 Geometry 的普通几何数据读进来，再交给 relationship 解析。</p>
-<p>右分支基于附加数据（Data）：输入 2 → SOP Geometry（constraint_geo）→ Modify Data（set_parms）→ Switch 右侧。它不创建独立的关系实体，而是把约束几何体（线段和点属性）直接作为一个数据包挂（attach）到正在模拟的对象的数据树上。这是现在处理 RBD packed 碎片约束的主流方式。ConstraintGeometry 对 Bullet 解算器是一个保留的 Data Name：数据以这个名字挂在对象上，Bullet 每一帧都会去对象下面找它，找到后读里面的多边形线和 name（如 glue、soft）、stiffness 等属性，转成底层的刚性连接或弹簧（约束线的属性怎么分层、怎么选种类见 <a href="bullet-types.html">Bullet 约束种类与参数</a>，约束线怎么生成见 <a href="build-graph.html">约束图怎么建</a>）。</p>
-<p>用户在 attach 页的观察：rbdbulletsolver 淘汰了 constraint relationship network 这个节点而改用 attach 方式，所以 DOP 的 Geometry Spreadsheet 里不会出现约束的 sim object，约束附着在 geometry 上——用户的原话是”等价于创建了邻接矩阵以存储约束属性”。补一句：约束线是一条条两点 polyline，每条记下两端是谁，结构上更像邻接表（边表），而不是一张稠密的矩阵。</p>
+<p>Constraint Network 节点内部有一个 Switch，按参数决定用哪种机制建立约束：把约束建成独立的关系连接，或者把约束数据打包挂到对象上，名为 ConstraintGeometry。</p>
+<figure class="ixg box"><span class="tag">截图 · Constraint Network 的两种挂法</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/4013d2854726812fa2dcf648f13fc7f3/fd0b487b-7e25-4436-ae36-473236de7c2f.png" alt="配图 1" loading="lazy"></div></figure>
+<p>左分支基于关系（Relationship）：输入 2 → SOP Geometry（data 名 geometry）→ Constraint Network Relationship → Switch 左侧。约束线段作为一份名为 Geometry 的普通几何数据读入 DOP，再由 relationship 节点在 DOP 层面创建明确的关系实体；约束作为独立实体存在于动力学世界中，连接不同的模拟对象。</p>
+<p>右分支基于附加数据（Data）：输入 2 → SOP Geometry（constraint_geo）→ Modify Data（set_parms）→ Switch 右侧。它不创建独立的关系实体，而是把约束几何（线段和点属性）作为一个数据包直接挂到正在模拟的对象的数据树上，这是现在处理 RBD packed 碎片约束的主流方式。ConstraintGeometry 对 Bullet 解算器是一个保留的 Data Name：数据以这个名字挂在对象上，Bullet 每一帧到对象下面查找它，读取其中的多边形线和 name（如 glue、soft）、stiffness 等属性，转成底层的刚性连接或弹簧（约束线属性的分层和种类见 <a href="bullet-types.html">Bullet 约束种类与参数</a>，约束线的生成见 <a href="build-graph.html">约束图怎么建</a>）。</p>
+<p>RBD Bullet Solver 不再使用 constraint relationship network，改用 attach 方式，所以 DOP 的 Geometry Spreadsheet 里不会出现约束的 sim object，约束附着在 geometry 上，相当于在对象上存了一张记录约束属性的邻接结构。约束线是一条条两点 polyline，每条记下两端是谁，结构上是邻接表（边表），而不是一张稠密的邻接矩阵。</p>
 <h2 id="让-packed-刚体也吃-pop-节点">让 packed 刚体也吃 POP 节点</h2>
-<p>RBD Packed Object 里的 SOP geometry / data name 可以对应识别，在 simdata 里能找到 geometry。用户的判断：“Bullet solver 的 data 本身就是带点的对象，所以 POP 系列节点都能用”——RBD Packed Object 在 DOP 里也是一种带有点级别运动属性的 DOP Object，因此 POP 的 operator 能操作它。DOP 流程：在 bulletsolver 上用 Multiple Solver 串联 pop wind / pop wrangle。注意直接写 force 属性和用 POP Drag 在 Bullet 上表现不同，这个坑记在 <a href="pop-step.html">POP 一步的流程</a> 的阻力一节。</p>
-<blockquote class="src"><p>原笔记（6 篇）：DOP 的 record 与 Impacts 数据、DOP Import Records &amp; Impulse、DOP Details View、对rbd packed object使用pop wrangle/pop wind等、constraint network两种模式、关于constraints attach</p>
-</blockquote>
-<p>FLIP Object 里的 vel、surface、density、collision 这些节点只是「建容器」、开辟存储，真正的计算都在 FLIP Solver 里；Physical 页的 density 是流体的物理密度，和 density 场不是一回事。FLIP 的精度由 FLIP Object 的 Particle Separation 决定：体素尺寸 = Particle Separation × Grid Scale，Volume Source 撒粒子时从目标对象读这个值，而不是由 fetch 进来的 SOP 几何决定；在 SOP 里用 FLIP Source 的 points 模式直接生成点时，separation 要和 Object 一致，否则过密或过疏。</p>
+<p>RBD Packed Object 的 SOP geometry 和 data name 可以对应识别，在 simdata 里能找到 geometry。Bullet 解算器的 data 本身是带点的对象：RBD Packed Object 在 DOP 里是一种带有点级运动属性的 DOP Object，所以 POP 的算子可以作用在它上面。做法是在 bulletsolver 上用 Multiple Solver 串联 POP Wind、POP Wrangle。直接写 force 属性与用 POP Drag 在 Bullet 上表现不同，见 <a href="pop-step.html">POP 一步的流程</a> 的阻力一节。</p>
 </article>
-<nav class="pn"><a href="breaking.html"><span>← 09</span>断裂与阈值</a><a class="n" href="rod.html"><span>11 →</span>带朝向的杆</a></nav>
+<nav class="pn"><a href="build-graph.html"><span>←</span>约束图怎么建</a></nav>
 </main>
 </body>
 </html>

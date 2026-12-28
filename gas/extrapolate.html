@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>外推与补粒子：Extrapolate、reseed、droplet · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>外推与补粒子：Extrapolate、reseed、droplet · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「子步推进」中的一页：外推与补粒子：Extrapolate、reseed、droplet。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,11 +828,11 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="p2g.html" aria-label="上一篇">←</a><span class="dim mono">07 / 19</span><a href="diffuse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="flip-mpm.html" aria-label="上一篇">←</a><a href="boundary.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>07</b>　粒子与网格　·　引用 3 篇笔记</div><h1>外推与补粒子：Extrapolate、reseed、droplet</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>外推与补粒子：Extrapolate、reseed、droplet</h1></div>
 <article>
-<p>液体的速度只在液体内部有定义。Gas Extrapolate 把表面上的值沿着 SDF 法线方向原样”抄”到外面几格，这样插值和搬运跑到液面外时才有数可用。补粒子是另一件靠同一种”液体有多满”的信息驱动的事：reseed 给格子调粒子数，droplet 给孤立粒子贴标签，两者读同一个密度场，是平行的两个用户。</p>
+<p>液体的速度只在液体内部有定义。Gas Extrapolate 把液面上的值沿 SDF 法线方向原样延拓到外部若干格，使插值和平流越出液面时仍有值可用。补粒子是另一件由“格子有多满”这一信息驱动的事：reseed 调整每个格子的粒子数，droplet 给孤立粒子贴标签，两者是同一类密度信息的平行使用者。</p>
 <h2 id="一个子步里的位置">一个子步里的位置</h2>
 <pre class="txt"><code>vel       = project(vel)                          # 投影只保证液体内部无散
 vel       = extrapolate(vel, surface, valid)      # 只从有效样本出发，沿 SDF 法线向外抄 max_cells 格
@@ -841,15 +841,15 @@ particles = move(particles, vel, dt)              # 走 v·Δt 的路上也要�
 count     = particle_count(particles)             # 每个格子&quot;有多满&quot;
 particles = droplet_detect(particles, count)      # 粒子视角：贴 droplet 标签
 particles = reseed(particles, count)              # 体素视角：少了补、多了删</code></pre>
-<p>这里只表示数据依赖，FLIP Solver 内部各步的确切顺序没核实（待查）。</p>
+<p>此处只表示数据依赖，FLIP Solver 内部的确切执行顺序未核实。</p>
 <h2 id="gas-extrapolate沿法线的常值延拓">Gas Extrapolate：沿法线的常值延拓</h2>
-<p>旧笔记校正：旧版把 FLIP Solver 碰撞页签上的 Surface Extrapolation 当成了本节点的封装，这不对，它们是两件事。Surface Extrapolation（Collisions 页签）的意思是液面离碰撞体在这个体素距离以内时，求解器把它当作碰撞体的一部分，它处理的是液面与碰撞体之间的缝隙，对应压力投影节点里的同名选项（见 <a href="project.html">压力投影</a> 的工程补丁）。Gas Extrapolate 对应的是 Solver 页签的 Max Cells to Extrapolate / Extrapolation Mode / Automatic Extrapolation By Speed，它处理的是把速度延拓到液体外面。旧笔记里”用 Gas Extrapolate 把 surface 沿 collision 扩张、Distance 引用 extrapdist”的搭法没有文档依据，已删除。Surface Extrapolation 的调参经验仍然成立，放在本页后面。</p>
-<p>设 φ 是液体的 SDF（内部为负），法线 n = ∇φ / |∇φ|。外推就是在一个伪时间 τ 里解沿法线的输运方程，它的稳态就是我们要的结果：</p>
+<p>Gas Extrapolate 对应 FLIP Solver 的 Solver 页签中的 Max Cells to Extrapolate / Extrapolation Mode / Automatic Extrapolation By Speed，负责把速度延拓到液体外部。Collisions 页签上的 Surface Extrapolation 是另一件事：液面距碰撞体在该体素距离以内时，求解器把它视作碰撞体的一部分，处理的是液面与碰撞体之间的缝隙，对应压力投影节点中的同名选项（见 <a href="project.html">压力投影</a>）。</p>
+<p>设 φ 是液体的 SDF（内部为负），法线 n = ∇φ / |∇φ|。外推就是在伪时间 τ 中解沿法线的输运方程，其稳态即所求结果：</p>
 <pre class="txt"><code>∂q/∂τ + n·∇q = 0        # 伪时间里一层层往外推
 n·∇q = 0                # 稳态：q 沿每一条法线不变
 q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面上最近点的值</code></pre>
-<p>几何含义：q 沿每一条法线保持不变，所以液面外某一点的值，就等于它在液面上最近点的值。这是和 |∇φ| = 1 同类的一阶方程（SDF 本身就满足 |∇φ| = 1），水平集和 SDF 的理论在库外笔记里。它不是物理方程，没有对应的真实过程，纯粹是为了数值方法而造的”延拓”。</p>
-<p>同一个方程，文档描述了两种算法，结果在理想情况下相同：</p>
+<p>几何含义：q 沿每一条法线保持不变，所以液面外某点的值等于它在液面上最近点的值。这是与梯度模长方程 |∇φ| = 1 同类的一阶方程（SDF 本身满足 |∇φ| = 1，见 <a href="../geo/sdf-boolean.html">SDF 与布尔</a>）。它不是物理方程，没有对应的真实过程，纯粹是为数值方法构造的延拓。</p>
+<p>同一个方程有两种算法，理想情况下结果相同：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -886,7 +886,7 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </tr>
 </tbody>
 </table></div>
-<p>具体用的是 fast marching 还是 fast sweeping，文档没有写。</p>
+<p>沿 SDF 传播一路具体采用快速推进法还是快速扫描法未公开。</p>
 <figure class="f-extrapolate box"><span class="tag">图 · 把速度抄到液面外</span>
 <div class="f-extrapolate-lab"></div>
 <figcaption>液体的速度只在液体格有定义（蓝格）。G2P 之前先外推：把液面上的速度一圈一圈抄到外面的空气格面上，左边面板上的小短线就是被外推出来的面，颜色越淡离液面越远。把“外推圈数”调到 0，贴着液面的粒子插值时会读到空气里的 0，飞溅被拖慢、像粘在一起；圈数够了，粒子在液面附近取到的仍是液体的速度。</figcaption>
@@ -905,8 +905,8 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </script>
 </figure>
 <h2 id="为什么-flip-离不开它">为什么 FLIP 离不开它</h2>
-<p>第一，插值模板会越界：G2P 和回溯取值都要用周围 8 个格点做插值，粒子在液面附近时，有几个格点在空气里，空气里的速度没有定义。第二，粒子一个子步会跑出液面：走 v·Δt 那么远，沿途都需要速度，外推带宽必须盖住这段距离。这就是 Use Max Speed 按最大速度加宽带宽的原因，和 <a href="advect.html">搬运：回溯取值</a> 里每步最多走几格控制路径误差是同一回事。第三，投影只保证液体内部无散：液体外的速度是外推出来的，不受压力约束，所以外推必须在投影之后做。</p>
-<p>FLIP 有自由液面，速度只在液体里有意义，必须外推；Pyro 的烟在整个域里都有速度，没有”液体外面”，主流程不需要外推。这和 <a href="p2g.html">P2G / G2P</a>、Variational 投影一样，都是”有没有自由表面”带来的分歧。P2G 的 Extrapolated 选项是”从粒子外推”，本节点是”沿 SDF 外推”。</p>
+<p>第一，插值模板会越界：G2P 和回溯取值都要用周围 8 个格点插值，粒子在液面附近时，有几个格点位于空气中，那里的速度没有定义。第二，粒子在一个子步中会跑出液面：沿途走 v·Δt 的距离都需要速度，外推带宽必须覆盖这段距离；这就是 Use Max Speed 按最大速度加宽带宽的原因，与 <a href="advect.html">搬运：回溯取值</a> 中以每步最多走几格控制路径误差是同一回事。第三，投影只保证液体内部无散：液体外的速度是外推得到的，不受压力约束，所以外推必须在投影之后进行。</p>
+<p>FLIP 有自由液面，速度只在液体中有意义，必须外推；Pyro 的烟在整个域中都有速度，不存在“液体外面”，主流程不需要外推。这与 <a href="p2g.html">P2G / G2P</a>、Variational 投影一样，都是“有无自由表面”带来的分歧。P2G 的 Extrapolated 选项是从粒子外推，本节点是沿 SDF 外推。</p>
 <h2 id="参数-方法选项">参数 ↔︎ 方法选项</h2>
 <div class="tw"><table>
 <colgroup>
@@ -974,7 +974,7 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </tr>
 </tbody>
 </table></div>
-<p>在 FLIP Solver 上：Max Cells to Extrapolate 对应 Max Cells；Automatic Extrapolation By Speed 对应 Use Max Speed（最终带宽取两者较大值）；Extrapolation Mode 的 Normal / Fast-moving Colliders 是两种外推策略，具体对应上面哪一种算法，文档没写。同一个 Max Cells to Extrapolate 还被另外两处复用：Dynamically Resize Fields 按它给场加边距；Under-Resolved Particles 的 Use Extrapolated Velocity 用它判断粒子是否还在有效外推范围内。</p>
+<p>在 FLIP Solver 上：Max Cells to Extrapolate 对应 Max Cells；Automatic Extrapolation By Speed 对应 Use Max Speed（最终带宽取两者较大值）；Extrapolation Mode 的 Normal / Fast-moving Colliders 是两种外推策略，各自对应上面哪一种算法未核实。同一个 Max Cells to Extrapolate 还被两处复用：Dynamically Resize Fields 按它给场加边距；Under-Resolved Particles 的 Use Extrapolated Velocity 用它判断粒子是否仍在有效外推范围内。</p>
 <h2 id="under-resolved-particles出了带的粒子怎么办">Under-Resolved Particles：出了带的粒子怎么办</h2>
 <p>Particle Motion 面板下的 Under-Resolved Particles 控制两类粒子：一类是离开窄带的粒子，另一类是在速度网格上采样不到有效速度的粒子。五个模式：</p>
 <div class="tw"><table>
@@ -1011,21 +1011,19 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </tr>
 </tbody>
 </table></div>
-<h2 id="工程补丁">工程补丁</h2>
-<p>Valid 场防止外推垃圾：投影只更新了真正属于液体的面，如果把没被更新的旧值也当种子，会把错误速度扩散出去，所以 Variational 投影写出 Valid 场，外推只从有效样本出发。</p>
-<p>最近点先推出碰撞体：贴着碰撞体的粒子，最近点可能落在碰撞体内部，那里的速度是碰撞速度而非流体速度，所以先投影到碰撞体外再采样。</p>
-<p>带宽按速度自适应：快速流体一个子步跑得远，固定格数不够，按速度加宽可以免去手调 Max Cells。</p>
-<p>Clamp 换内存：带宽外设成常数，稀疏场的 tile 就能压缩成常值 tile，这是纯性能考虑（见 <a href="sparse.html">稀疏与存储</a>）。</p>
-<p>外推太窄的症状：飞溅粒子突然减速或拉丝。Use Extrapolated Velocity 正是为减少拉丝而设计的，它依赖外推带宽足够。</p>
-<p>SDF 是存储离散、使用连续：任意位置的值由周围 8 个采样点三线性插值得到（VEX 的 volumesample），所以零等值面的精度不被格点限制。纯 level set 的 φ 被不均匀的速度平流后，等值线会被挤密、拉稀，|grad φ| 偏离 1，所以要重初始化：Houdini 22 里 Gas Reinitialize SDF 没有官方解算器把它当子节点用，老的纯 level set Fluid Solver 有 Reinitialize SDF 开关（默认关，Rate、Iterations），FLIP Solver 有 surfacereinit（标签 Smooth Surface，默认开）。</p>
-
+<h2 id="工程补丁">实现细节</h2>
+<p>Valid 场防止错误值外推：投影只更新了真正属于液体的面，若把未更新的旧值也当作种子，会把错误速度扩散出去；因此 Variational 投影写出 Valid 场，外推只从有效样本出发。</p>
+<p>最近点先推出碰撞体：贴着碰撞体的粒子，其最近点可能落在碰撞体内部，那里的速度是碰撞速度而非流体速度，所以先投影到碰撞体外再采样。</p>
+<p>带宽按速度自适应：快速流体一个子步走得远，固定格数不够，按速度加宽可免去手调 Max Cells。</p>
+<p>Clamp 换内存：带宽外设为常数，稀疏场的 tile 即可压缩为常值 tile，这是纯性能考虑（见 <a href="sparse.html">稀疏与存储</a>）。</p>
+<p>外推过窄的症状：飞溅粒子突然减速或拉丝。Use Extrapolated Velocity 正是为减少拉丝而设计，它依赖外推带宽足够。</p>
 <h2 id="reseed-与-droplet">reseed 与 droplet</h2>
-<p>reseeding 和 droplet 都读同一个密度场，是平行的两个用户，不是上下游关系。密度场就是把粒子数（或质量）splat 到体素上，得到每个格子”有多满”。</p>
-<p>Droplet Detection 是粒子视角：每个粒子在自己的连续位置上对密度场插值采样（通常是三线性），低于 Droplet Threshold 就标成 droplet（孤立粒子）。droplet 的运动更接近弹道，不再完全受压力投影约束，从而避免孤立粒子被压力场”吸回去”或抖动。因为是插值，同一个格子里的两个粒子，靠近满格子那侧的采样值高，靠近空格子那侧的低，可能一个是 droplet、一个不是，按体素计数做不到这种区分。</p>
-<p>Reseeding 是体素视角：逐个看液体内部、表面附近（Oversampling Bandwidth）的体素，统计里面有几个粒子，少于 Birth Threshold 就补，多于 Death Threshold 就删，目标是让每个格子的粒子数维持在 oversampling 附近，防止流体内部出现空洞或粒子堆积。</p>
-<p>容易误解的地方：droplet 本身就是”密度低”的结果，reseed 看到的是同一个低密度，但它不会”给 droplet 补粒子”。droplet 所在区域一般被视为表面以外或稀疏区，reseed 不会去填它，否则飞溅的水滴会凭空长胖。一句话记忆：密度场是”尺子”，droplet 用它给粒子贴标签，reseed 用它给格子调粒子数。</p>
-<p>原笔记里有一处张力：前面说两者读”同一个密度场”，后面又说 reseed 是”每个体素里落了几个点”的硬计数、不需要核函数，而 droplet 是”半径内有多少邻居、按距离加权”的核密度估计。两种说法不能同时完全成立。能确定的是两者都从”粒子 → 网格”建一个计数或密度场出发；它们是不是读同一个场、droplet 用的是哪个 microsolver 和数据结构，HDK 头文件里看不出来（待查）。droplet 是否计入 reseed 的计数、在表面带内怎么处理，不同版本的 FLIP Solver 也可能有差异（待查）。</p>
-<p>reseeding 在 FLIP Solver 内部是两个 microsolver 串起来的：Gas Particle Count 统计每个体素里的粒子数，存进一个标量场；Gas Seed Fluid Particles 读这个场，和目标密度、阈值比较，在稀疏的体素里创建新粒子，在过密的体素里删掉多余粒子。Gas Seed Fluid Particles 的主要参数：</p>
+<p>reseed 和 droplet 都从“粒子 → 网格”建立的计数或密度场出发，即每个格子“有多满”，是平行的两个使用者，而非上下游关系。</p>
+<p>Droplet Detection 是粒子视角：每个粒子在自身的连续位置上对密度场插值采样（通常为三线性），低于 Droplet Threshold 就标记为 droplet（孤立粒子）。droplet 的运动更接近弹道，不再完全受压力投影约束，从而避免孤立粒子被压力场吸回或抖动。由于是插值，同一格子中的两个粒子，靠近满格一侧的采样值高、靠近空格一侧的低，可能一个是 droplet、一个不是，按体素计数无法做出这种区分。</p>
+<p>Reseeding 是体素视角：逐个检查液体内部和表面附近（Oversampling Bandwidth）的体素，统计其中的粒子数，少于 Birth Threshold 就补，多于 Death Threshold 就删，使每个格子的粒子数维持在 oversampling 附近，防止流体内部出现空洞或粒子堆积。</p>
+<p>droplet 本身就是低密度的结果，reseed 看到的是同样的低密度，但它不会给 droplet 补粒子：droplet 所在区域一般视为表面以外或稀疏区，reseed 不填充它，否则飞溅的水滴会凭空变大。密度场是标尺，droplet 用它给粒子贴标签，reseed 用它调整格子的粒子数。</p>
+<p>reseed 用的是逐体素的硬计数，不需要核函数；droplet 判定是否读同一个场、是否是“半径内按距离加权”的核密度估计、用哪个微解算器与数据结构，均未核实。droplet 是否计入 reseed 的计数、在表面带内如何处理，不同版本的 FLIP Solver 也可能不同（未核实）。</p>
+<p>reseeding 在 FLIP Solver 内部是两个微解算器串联：Gas Particle Count 统计每个体素中的粒子数，存入一个标量场；Gas Seed Fluid Particles 读取这个场，与目标密度和阈值比较，在稀疏体素中创建新粒子，在过密体素中删除多余粒子。Gas Seed Fluid Particles 的主要参数：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -1064,13 +1062,11 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </tr>
 </tbody>
 </table></div>
-<p>Narrowband 会强制打开 reseeding：narrowband 会算出窄带的 field（nb_field），再由 Gas Seed Fluid Particles 在其中撒点；启用窄带就意味着必须重新撒点，所以 reseeding 会强制保持开启。窄带本身见 <a href="surface.html">自由液面与窄带</a>。原来的啤酒模拟笔记（工程档案）里也记过一句，那个效果”属于 reseeding 的逻辑”。</p>
-<p>这两个 microsolver 用的空间结构，原笔记对照本机 HDK 22.0.368 头文件核实过：用的不是哈希表，而是 OpenVDB 的 openvdb::tools::PointIndexGrid，FLIP 里”粒子 → 场”的这一族（Particle To SDF、Particle To Field 等）基本都走这套结构。PointIndexGrid 的原理、它和空间哈希的关系、HDK 里几种点邻域结构的对照表，迁到 Memories 的空间数据结构笔记（“空间哈希”“点云半径查询”旁边），这里不再展开。</p>
-<figure class="ixg box"><span class="tag">原页配图 · Gas Particle Count & Gas Seed Fluid Particles</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d28547268079bc16e9747ba1aad9/image.png" alt="原页配图 1" loading="lazy"></div></figure>
-<blockquote class="src"><p>原笔记（3 篇）：Gas Extrapolate（速度外推：沿法线的常值延拓）、Under-Resolved Particles、Gas Particle Count &amp; Gas Seed Fluid Particles</p>
-</blockquote>
+<p>Narrowband 会强制开启 reseeding：narrowband 计算出窄带的场（nb_field），再由 Gas Seed Fluid Particles 在其中撒点；启用窄带就意味着必须重新撒点，所以 reseeding 被强制保持开启。窄带本身见 <a href="surface.html">自由液面与窄带</a>。</p>
+<p>这两个微解算器使用的空间结构不是哈希表，而是 OpenVDB 的 openvdb::tools::PointIndexGrid（HDK 22.0.368 头文件可见）；FLIP 中“粒子 → 场”这一族（Particle To SDF、Particle To Field 等）基本都使用这套结构。PointIndexGrid 的原理及其与空间哈希的关系见 <a href="../geo/spatial-hash.html">空间哈希</a>。</p>
+<figure class="ixg box"><span class="tag">图 · Gas Particle Count 与 Gas Seed Fluid Particles</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d28547268079bc16e9747ba1aad9/image.png" alt="配图 1" loading="lazy"></div></figure>
 </article>
-<nav class="pn"><a href="p2g.html"><span>← 06</span>粒子与网格之间搬速度：PIC / FLIP / APIC</a><a class="n" href="diffuse.html"><span>08 →</span>扩散：Diffuse、Viscosity、Blur</a></nav>
+<nav class="pn"><a href="flip-mpm.html"><span>←</span>FLIP、APIC 与 MPM：同一套粒子网格框架</a><a class="n" href="boundary.html"><span>→</span>碰撞与边界：直接改格点值</a></nav>
 </main>
 </body>
 </html>

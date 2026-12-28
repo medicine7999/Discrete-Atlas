@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>矩阵分解 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>矩阵分解 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：矩阵分解。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,14 +70,14 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="diag-dominant.html" aria-label="上一篇">←</a><span class="dim mono">20 / 22</span><a href="step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="diag-dominant.html" aria-label="上一篇">←</a><a href="fem.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>20</b>　求解　·　引用 2 篇笔记</div><h1>矩阵分解</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>矩阵分解</h1></div>
 <article>
-<p>直接拆分法把一个矩阵拆成几个好对付的矩阵的乘积：三角的（逐个回代就能解）、正交的（只转不拉）、对角的（只沿轴伸缩）。按拆出来的零件分三类：三角类用来直接解 Ax = b，正交类用来求最小二乘，谱类（特征分解、SVD）用来看几何和降维；SVD 是任意矩阵的”旋转 - 伸缩 - 旋转”三部曲。</p>
-<p>我自己的一句话放在最前面：SVD 本质上是利用特征分解构造出来的。推导上这句成立：AᵀA = V Σ² Vᵀ 正是对称矩阵 AᵀA 的特征分解，V 是它的特征向量，奇异值 σᵢ 是它特征值的平方根，再由 U = A V Σ⁻¹ 得到 U。但数值上不这么算，因为先算 AᵀA 会把条件数平方（cond(AᵀA) = cond(A)²），小奇异值会被舍入误差吃掉；库里是先用镜面反射变换把 A 压成只有主对角线和它上面一条对角线的形状（双对角），再迭代求奇异值（补写：库里的算法这半句是补的）。</p>
+<p>直接拆分法把一个矩阵拆成几个好对付的矩阵的乘积：三角的（逐个回代就能解）、正交的（只转不拉）、对角的（只沿轴伸缩）。按拆出来的零件分三类：三角类用来直接解 Ax = b，正交类用来求最小二乘，谱类（特征分解、SVD）用来看几何和降维；SVD 把任意矩阵写成“旋转、伸缩、再旋转”三步。</p>
+<p>SVD 可以由特征分解构造出来：AᵀA = V Σ² Vᵀ 正是对称矩阵 AᵀA 的特征分解，V 是它的特征向量，奇异值 σᵢ 是它特征值的平方根，再由 U = A V Σ⁻¹ 得到 U。但数值上不这样计算，因为先算 AᵀA 会把条件数平方（cond(AᵀA) = cond(A)²），小奇异值会被舍入误差淹没；数值库先用镜面反射变换把 A 化成只有主对角线和其上一条对角线的双对角形，再迭代求奇异值。</p>
 <h2 id="先看拆完怎么用">先看拆完怎么用</h2>
-<p>在求解流水线里，拆分属于 x = solve(A, b) 那一步的”直接法”。拆一次很贵，拆完以后每来一个新的 b 都很便宜（补写：下面三段是把原文”用途”一栏写成步骤）：</p>
+<p>在求解流程中，拆分属于 x = solve(A, b) 那一步的直接法。拆分一次代价高，拆完之后每个新的右端 b 都只需廉价的回代：</p>
 <pre class="txt"><code># 上下三角拆分解 Ax = b
 P, L, U = lu(A)            # 一次，约 ⅔n³ 次运算；P 是选主元的行交换
 y = forward(L, P·b)        # 从上往下逐行代入（下三角）
@@ -91,11 +91,11 @@ x = backward(R, Qᵀ·b)
 U, Σ, V = svd(A)
 x = V · Σ⁺ · Uᵀ · b        # Σ⁺：非零 σ 取倒数，零（或太小的）留 0</code></pre>
 <h2 id="三角类逐行消元的产物">三角类：逐行消元的产物</h2>
-<p>上下三角拆分（LU）：A = LU，或带选主元的 PA = LU。条件是 A 为方阵，且所有顺序主子式非零；PA = LU 适用于任意方阵。P 为置换矩阵，L 为下三角矩阵（主对角线全为 1），U 为上三角矩阵。用途是高效求解线性方程组 Ax = b、计算行列式及求逆矩阵。它就是逐行消元的记账：把复杂的计算拆成”先从上往下做消元（下三角），再从下往上回填（上三角）“。</p>
+<p>上下三角拆分：A = LU，或带选主元的 PA = LU。条件是 A 为方阵，且所有顺序主子式非零；PA = LU 适用于任意方阵。P 为置换矩阵，L 为下三角矩阵（主对角线全为 1），U 为上三角矩阵。用途是高效求解线性方程组 Ax = b、计算行列式及求逆矩阵。它是逐行消元过程的记录：先自上而下消元（下三角），再自下而上回代（上三角）。</p>
 <p>LDU 分解：A = LDU，L 与 U 为单位下 / 上三角矩阵，D 为对角矩阵，就是把 U 的对角线单独提出来。</p>
-<p>对称三角拆分（Cholesky）：A = LLᵀ 或 A = LDLᵀ。条件是 A 为对称正定矩阵（复数时是共轭对称正定，原文写作 Hermite 正定）。L 为下三角矩阵，数值稳定性高，计算量为上下三角拆分的一半。直觉是对称矩阵的”开平方”：类似把一个正数 a 拆成 √a × √a，把正定矩阵拆成”下三角 × 下三角的转置”。<a href="fem.html">有限元刚度矩阵</a>和压力投影的矩阵都是对称正定的，所以都能这么拆；压力投影里常用的近似对称三角预条件（MIC）就是只保留稀疏结构的粗糙版对称三角拆分，见<a href="local-iter.html">局部迭代</a>。</p>
+<p>对称三角拆分：A = LLᵀ 或 A = LDLᵀ。条件是 A 为对称正定矩阵（复数时为共轭对称正定）。L 为下三角矩阵，数值稳定性高，计算量为上下三角拆分的一半。它是正定矩阵的平方根分解：与正数 a = √a · √a 对应，正定矩阵写成下三角与其转置之积。<a href="fem.html">有限元刚度矩阵</a>和压力投影的矩阵都是对称正定的，所以都能这么拆；压力投影里常用的近似对称三角预条件（MIC）就是只保留稀疏结构的粗糙版对称三角拆分，见<a href="local-iter.html">局部迭代</a>。</p>
 <h2 id="正交类先摆正再挤压">正交类：先摆正，再挤压</h2>
-<p>QR 分解：A = QR，A 是 m×n（m ≥ n），Q 为正交矩阵（QᵀQ = I），R 为上三角矩阵。实现方法有三种：逐个正交化、镜面反射变换、平面旋转变换。用途是求解超定方程组的最小二乘解、QR 迭代求特征值。直觉是把一组倾斜坐标轴”先旋转摆正（Q），再按比例挤压变形（R）“。LQ / RQ / QL 分解是它的变体，用于不同形状矩阵的投影计算。</p>
+<p>QR 分解：A = QR，A 是 m×n（m ≥ n），Q 为正交矩阵（QᵀQ = I），R 为上三角矩阵。实现方法有三种：逐个正交化、镜面反射变换、平面旋转变换。用途是求解超定方程组的最小二乘解、QR 迭代求特征值。几何上，Q 把一组倾斜的坐标轴旋转摆正，R 再按比例做剪切与伸缩。LQ / RQ / QL 分解是它的变体，用于不同形状矩阵的投影计算。</p>
 <figure class="f-na-decomp box"><span class="tag">图 · SVD 三步</span>
 <style>
 .f-na-decomp{margin:2.2em 0;padding:34px 20px 18px}
@@ -308,9 +308,9 @@ staticLayer(); draw();
 </script>
 </figure>
 <h2 id="谱类特征分解与-svd">谱类：特征分解与 SVD</h2>
-<p>特征分解（谱分解）：A = V Λ V⁻¹，对称矩阵为 A = V Λ Vᵀ。条件是 A 为 n×n 方阵，且具备 n 个线性无关的特征向量。V 是特征向量组成的矩阵，Λ 是特征值对角矩阵。直觉是沿主轴拉伸：找出一组最特殊的坐标轴，在这个方向上，矩阵的作用只有纯粹的伸缩，没有旋转。<a href="jacobian.html">局部曲率矩阵</a>的主曲率方向和弯曲程度就是它的特征向量和特征值。</p>
-<p>奇异值分解（SVD）：A = U Σ Vᵀ，适用于任意 m×n 矩阵。U（m×m）与 V（n×n）为正交矩阵，Σ（m×n）为非负对角矩阵，对角线上是奇异值 σᵢ。几何意义是将任意线性映射分解为旋转（Vᵀ）、缩放（Σ）和再次旋转（U）：任何弯曲拉伸变换，都可以拆解为”先旋转一下，再沿轴拉伸，最后再旋转一下”。用途是伪逆、低秩逼近（PCA）、数据压缩、噪声过滤。</p>
-<p>和特征分解的区别用下面的图最好看：特征分解要求输入和输出用同一组轴（V 和 V⁻¹），所以只有可对角化的方阵才行，而且一般矩阵的特征向量互相不垂直；SVD 允许输入一组轴（V 的列）、输出另一组轴（U 的列），两组都正交，所以任何矩阵都能拆。对称矩阵两者重合（补写）。</p>
+<p>特征分解（谱分解）：A = V Λ V⁻¹，对称矩阵为 A = V Λ Vᵀ。条件是 A 为 n×n 方阵，且具备 n 个线性无关的特征向量。V 是特征向量组成的矩阵，Λ 是特征值对角矩阵。几何上，特征向量是一组特殊的轴，矩阵在这些方向上只有纯伸缩，没有旋转。<a href="jacobian.html">局部曲率矩阵</a>的主曲率方向和弯曲程度就是它的特征向量和特征值。</p>
+<p>奇异值分解（SVD）：A = U Σ Vᵀ，适用于任意 m×n 矩阵。U（m×m）与 V（n×n）为正交矩阵，Σ（m×n）为非负对角矩阵，对角线上是奇异值 σᵢ。几何意义是将任意线性映射分解为旋转（Vᵀ）、缩放（Σ）和再次旋转（U）：任何线性变换都可以拆解为先旋转、再沿轴伸缩、最后再旋转。用途是伪逆、低秩逼近（PCA）、数据压缩、噪声过滤。</p>
+<p>与特征分解的区别见上图：特征分解要求输入和输出用同一组轴（V 和 V⁻¹），所以只有可对角化的方阵才行，而且一般矩阵的特征向量互相不垂直；SVD 允许输入一组轴（V 的列）、输出另一组轴（U 的列），两组都正交，所以任何矩阵都能拆。对称（半正定）矩阵两者重合。</p>
 <p>主成分分析（PCA）的实质是协方差矩阵的特征分解，或中心化数据矩阵的 SVD，两条路得到同一组主方向。</p>
 <h2 id="对比">对比</h2>
 <div class="tw"><table>
@@ -368,15 +368,12 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<p>（原文把常数写进大 O 里，如 O(⅔n³)，大 O 会吃掉常数，这里改成”约多少次运算”。）</p>
 <h2 id="库里怎么实现intel-mkl">库里怎么实现：Intel MKL</h2>
 <p>Intel MKL（包括其中实现的 BLAS 和 LAPACK 接口）里的上下三角拆分、QR 分解、SVD，和上面是同一套分解。对应关系：上下三角拆分对应逐行消元与矩阵因式分解定理（A = LU）；QR 分解对应镜面反射变换或平面旋转变换，通过正交变换将矩阵化为上三角；SVD 对应把任意线性映射分解为两个正交矩阵与一个对角矩阵的乘积。线性代数里的初等行变换、向量内积、矩阵乘加，在底层落到浮点加法、乘法和融合乘加（FMA）指令序列上。</p>
-<p>（原文写作 MKL 的代码逻辑和运算步骤”完全严格对应”数学定义和构造性证明，被”精确映射”为浮点指令，这里改正：数学上是同一个分解，但库里为了缓存和并行会分块、选主元、重排运算顺序，浮点结果不和教科书上的手算步骤逐步一致。）</p>
+<p>数学上是同一个分解，但库为了缓存命中和并行会分块、选主元、重排运算顺序，浮点结果不与教科书上的手算步骤逐步一致。</p>
 <p>为什么”一切都化成 Ax = b”、直接法和迭代法各在什么时候用，见<a href="solve.html">线性求解</a>；矩阵本身作为线性映射的编码、非方阵为什么要用伪逆求最小二乘，见<a href="matrix.html">矩阵：线性映射的编码</a>。</p>
-<blockquote class="src"><p>原笔记（2 篇）：矩阵分解、Intel MKL</p>
-</blockquote>
 </article>
-<nav class="pn"><a href="diag-dominant.html"><span>← 19</span>对角占优与迭代收敛</a><a class="n" href="step.html"><span>21 →</span>时间积分（Gas Integrator）</a></nav>
+<nav class="pn"><a href="diag-dominant.html"><span>←</span>对角占优与迭代收敛</a><a class="n" href="fem.html"><span>→</span>有限元刚度矩阵</a></nav>
 </main>
 </body>
 </html>

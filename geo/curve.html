@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>曲线：参数 u 上的结构与运算 · 几何笔记库</title>
-<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：曲线：参数 u 上的结构与运算。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
+<title>曲线：参数 u 上的结构与运算 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「参数与频谱」中的一页：曲线：参数 u 上的结构与运算。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,48 +70,30 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="group.html" aria-label="上一篇">←</a><span class="dim mono">17 / 32</span><a href="nurbs-brep.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#param">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="nurbs-brep.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>17</b>　曲线</div><h1>曲线：参数 u 上的结构与运算</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#param" style="color:inherit;text-decoration:none">参数与频谱</a></div><h1>曲线：参数 u 上的结构与运算</h1></div>
 <article>
-<p>曲线在存储上只是一种”只有边的 mesh”：点、顶点、图元三层，一个图元按顺序引用一串点。但在运算上它自成一体，所有运算都围绕同一个参数 u：曲线上每一点都有一个 u，邻居就是 u 的前一个和后一个，切线是沿 u 的差分，采样是在 u 上取值，Ramp 是 u 从 0 到 1 的一维查表，曲面是 (u, v) 两个参数，<a href="channel.html">channel</a> 是把 u 当成时间的曲线。</p>
-<h2 id="存储和-mesh-一样只是点的含义不同">存储：和 mesh 一样，只是点的含义不同</h2>
-<p>Bezier 和 NURBS 曲线在存储上和多边形 mesh 是同一种数据结构，所以归到 mesh 这一类，区别只在于点的含义不同。一条 NURBS 曲线就是一个图元，它通过顶点按顺序引用一串点，所以 point()、primpoints()、setpointattrib() 照样能用，用法和多边形没有区别。</p>
-<p>唯一的区别是点不在曲线上。在多边形或 polyline 里，点就在线上，两点之间用直线连接；在 Bezier 或 NURBS 里，点是控制点，真正的曲线是这些控制点经过基函数加权混合计算出来的，一般不经过控制点，只有两端的点除外。曲线和曲面建模的出发点就是把几何视为连续的参数对象，用参数方程或基函数（Bezier、B-spline、NURBS）表示，在 u 或 uv 域上求值、控制连续性。一条这样的曲线由四样东西决定：控制点、节点矢量、次数，以及 NURBS 多出来的权重。</p>
-<p>所以在 VEX 里，读取或移动控制点和多边形一样用 <span class="citation" data-cites="P">@P</span>、point()、setpointattrib()；要取曲线”上”某个位置的值，用 primuv(0, “P”, primnum, set(u, 0, 0))，Houdini 会自动按 NURBS 或 Bezier 的基函数计算；要按弧长均匀取位置而不是按参数 u，先用 primuvconvert 把弧长换算成参数 u 再交给 primuv；要查某个控制点对应的参数 u，用 vertexcurveparam。</p>
-<p>最容易踩的坑：直接对 NURBS 曲线读 <span class="citation" data-cites="P">@P</span>、算切线、算距离，算的其实是控制点组成的折线，不是真正的曲线。这时候不会报错，结果只是偏了一点，很难察觉。实际工作中大多数流程会先用 Resample 或 Convert SOP 把曲线转成 polyline，之后就完全当多边形 mesh 处理；只有在需要精确求值的时候，比如沿光滑曲线放置物体、取连续的切线，才保留 NURBS 并用 primuv 求值。NURBS 自己的结构和它在 CAD 里怎么和拓扑配合，见 <a href="nurbs-brep.html">NURBS 与 B-Rep</a>。</p>
+<p>曲线在存储上是只有边的 mesh：点、顶点、图元三层，一个图元按顺序引用一串点。运算上它自成一体，全部围绕同一个参数 u：曲线上每一点有一个 u，邻居是 u 的前一个和后一个，切线是沿 u 的差分，采样是在 u 上取值，Ramp 是 u 从 0 到 1 的一维查表，曲面是 (u, v) 两个参数，<a href="channel.html">channel</a> 是把 u 当作时间的曲线。</p>
+<h2 id="存储和-mesh-一样只是点的含义不同">存储：和 mesh 相同，点的含义不同</h2>
+<p>Bezier 与 NURBS 曲线在存储上与多边形 mesh 是同一种数据结构：一条 NURBS 曲线是一个图元，通过顶点按顺序引用一串点，point()、primpoints()、setpointattrib() 的用法与多边形完全相同。</p>
+<p>区别在于点不在曲线上。多边形或 polyline 的点就在线上，相邻两点以直线连接；Bezier 与 NURBS 的点是控制点，曲线由控制点经基函数加权混合求出，除两端外一般不经过控制点。曲线与曲面建模把几何视为连续的参数对象，以参数方程或基函数（Bezier、B-spline、NURBS）表示，在 u 或 uv 域上求值并控制连续性。一条这样的曲线由四项决定：控制点、节点矢量、次数，以及 NURBS 特有的权重。</p>
+<p>VEX 中读取或移动控制点与多边形相同，直接读写 position 属性或用 point()、setpointattrib()；取曲线上某参数处的值用 primuv(0, "P", primnum, set(u, 0, 0))，Houdini 按 NURBS 或 Bezier 的基函数求值；按弧长而非参数均匀取位置，先用 primuvconvert 把弧长换算成参数 u 再交给 primuv；查某控制点对应的参数 u 用 vertexcurveparam。</p>
+<p>直接对 NURBS 曲线读 position、求切线、求距离，得到的是控制点折线的结果而非曲线本身的结果；此时不报错，只产生难以察觉的偏差。多数流程先用 Resample 或 Convert SOP 把曲线转成 polyline，之后完全按多边形 mesh 处理；只有需要精确求值时（沿光滑曲线放置物体、取连续切线）才保留 NURBS 并用 primuv 求值。NURBS 的节点矢量、权重与连续性，以及它在 CAD 中如何与拓扑配合，见 <a href="nurbs-brep.html">NURBS 与 B-Rep</a>。</p>
 <h2 id="曲线上的邻居前后-vertex">曲线上的邻居：前后 vertex</h2>
-<p>曲线上一个点的邻居不需要半径查询，也不需要半边遍历，就是同一个图元里 u 的前一个 vertex 和后一个 vertex。首尾怎么接，取决于 primitive intrinsic “closed”：closed = 1 是闭合的 polygon，最后一个 vertex 的下一个回到第一个（取模）；closed = 0 是开放的 polyline，端点只有一侧邻居。</p>
+<p>曲线上一点的邻居不需要半径查询或半边遍历，就是同一图元中 u 的前一个与后一个 vertex。首尾如何衔接由 primitive intrinsic “closed” 决定：closed = 1 为闭合 polygon，最后一个 vertex 的后继回到第一个（取模）；closed = 0 为开放 polyline，端点只有单侧邻居。</p>
 <pre class="c"><code>setprimintrinsic(0, &quot;closed&quot;, @primnum, 1);</code></pre>
-<p>这一点和其他结构的运算是同一个模子：mesh 上的邻域不平衡算子是”邻居加权重”，放到曲线上邻居只有前后两个，权重相等，就是 Lap(f) = f_prev + f_next − 2f，也就是沿 u 的二阶差分。</p>
+<p>这与其他结构上的运算同一模式：mesh 上的邻域不平衡算子是“邻居加权重”，在曲线上邻居只有前后两个、权重相等，即 Lap(f) = f_prev + f_next − 2f，也就是沿 u 的二阶差分。</p>
 <h2 id="切线与标架polyframe">切线与标架：PolyFrame</h2>
-<p>PolyFrame 不访问 point 层级，只按 primitive → vertex 层级遍历来计算 Tangent、Normal；首尾 vertex 的关联方式取决于上面那个 “closed”。切线就是沿 u 对位置的中心差分：T = normalize(P_next − P_prev)，开放曲线的端点退化成单侧差分。法线再由切线和一个参考 up 方向造出来。这就是梯度与法线在曲线上的样子：在 mesh 和 Volume 上，梯度要从一圈邻居或六个方向的体素里拼出来，在曲线上只有一个方向可以求导，导数就是切线本身（更一般的讨论见 <a href="gradient-normal.html">梯度与法线</a>）。</p>
-<pre class="c"><code>// Primitive Wrangle：按 primitive → vertex 遍历，写 vertex 属性
-int Nv   = primvertexcount(0, @primnum);
-int loop = primintrinsic(0, &quot;closed&quot;, @primnum);   // 0 或 1
-
-for (int i = 0; i &lt; Nv; i++)
-{
-    int v_prev = (!loop &amp;&amp; i == 0   ) ? i : (i - 1 + Nv) % Nv;
-    int v_next = (!loop &amp;&amp; i == Nv-1) ? i : (i + 1) % Nv;
-
-    vector P_prev = point(0, &quot;P&quot;, primpoint(0, @primnum, v_prev));
-    vector P_next = point(0, &quot;P&quot;, primpoint(0, @primnum, v_next));
-
-    vector T  = normalize(P_next - P_prev);          // 切线：沿 u 的中心差分
-    vector up = {0, 1, 0};
-    vector N  = normalize(up - dot(up, T) * T);      // 从 up 里减掉沿 T 的分量（逐个减投影的正交化）
-
-    setvertexattrib(0, &quot;tangent&quot;, @primnum, i, T, &quot;set&quot;);
-    setvertexattrib(0, &quot;normal&quot;,  @primnum, i, N, &quot;set&quot;);
-}</code></pre>
-<p>原文这段是伪代码，写的是 <span class="citation" data-cites="P">@P [v_next]</span> 和 build_normal()，VEX 里不能这样按下标取 <span class="citation" data-cites="P">@P</span>，这里改成用 primpoint() 取点号再 point() 读位置，并把 build_normal 展开成一行投影；切线和 up 平行时 N 会退化，需要换一个参考方向。</p>
-<p>建模节点里的”局部坐标系”也是同一件事。Sweep 沿路径移动截面时，要在每个 u 上确定截面的朝向，有两种做法：用曲线自身弯曲方向造标架（切线、主法线、副法线），或者用平行传输，把上一点的标架以最小旋转带到下一点，避免在曲线变直或拐点处翻转。Orient Along Curve 就是单独把这一步做出来，Copy to Curves 等于 Copy to Points 加 Orient Along Curve。</p>
+<p>PolyFrame 不访问 point 层级，只按 primitive → vertex 层级遍历计算 Tangent 与 Normal，首尾 vertex 的关联方式由上述 “closed” 决定。切线是沿 u 对位置的中心差分：T = normalize(P_next − P_prev)，开放曲线的端点退化为单侧差分；法线由切线与一个参考 up 方向构造。这是梯度在曲线上的形式：在 mesh 与 Volume 上，梯度要从一圈邻居或六个方向的体素中拼出，而曲线上只有一个可求导的方向，导数即切线本身（一般讨论见 <a href="gradient-normal.html">梯度与法线</a>）。</p>
+<pre class="c"><code>setprimintrinsic(0, &quot;closed&quot;, @primnum, 1);</code></pre>
+<p>切线与 up 平行时 N 退化，需要改用另一个参考方向。</p>
+<p>建模节点中的局部坐标系是同一问题。Sweep 沿路径移动截面时，需要在每个 u 上确定截面朝向，有两种构造：以曲线自身的弯曲方向构造标架（切线、主法线、副法线），或用平行传输把上一点的标架以最小旋转带到下一点，以避免在曲线变直或拐点处翻转。Orient Along Curve 单独完成这一步，Copy to Curves 等价于 Copy to Points 加 Orient Along Curve。</p>
 <h2 id="沿-u-采样与重采样">沿 u 采样与重采样</h2>
-<p>不管是分段的 polyline 还是连续的 NURBS，都存在一个从 [0, 1] 到空间点的映射 γ(u): [0,1] → R³。采样就是在 u 上取值，重采样（Resample、Refine）就是换一组 u 重新取。Carve 用于裁剪曲线或 NURBS 表面，按曲线参数区间截取出一段，可以裁剪段、保留段或提取特定点，其本质是对参数化曲线和曲面执行区间截取：找到 u1 和 u2 之间的所有几何，并在 u1 与 u2 处插入精确的空间点。对多段 polyline，它先把整条曲线按长度归一化为 [0, 1]，再对每一段判断是否位于裁剪区间内，段头或段尾落在边界处就按比例线性插值出新的点（断点）。</p>
-<p>直接生成或编辑曲线 primitive 的节点，作用都可以读成”在 u 上做什么”：PolyPath 把边清理为连续的多边形曲线；Carve 按 U/V 截取曲线或等参线；Ends 开闭或夹紧曲线端点；Join 把曲线或面连成单一 primitive；Spline Fillet 在两条曲线或曲面间做圆角过渡；Spline Basis 调整 NURBS/Bezier 的基和节点矢量；Refine 增减 CV 而不改形；Spline Fit 把点拟合为样条；Curve Intersect 求曲线交点并分割；Spline Profile 和 Spline Project 在曲面上提取或投射出 profile 曲线；Trace 从图像或高度场追踪出曲线；Find Shortest Path 在 mesh 边上输出最短路径曲线；PolySpline 把多边形拟合成样条的折线近似。</p>
-<h2 id="rampu-当查表输入">Ramp：u 当查表输入</h2>
-<p>Ramp 就是一条定义在 u ∈ [0, 1] 上的曲线，输入一个 u，查出一个值（chramp()）。它是一组逐段多项式插值，Interpolation 里每种类型背后对应不同的基函数：选 Bezier 时，每段用标准的三次 Bezier 多项式插值，由控制点左右手柄决定切线方向；选 B-spline 时，用三次 B 样条基函数和首尾带重数的节点矢量做平滑过渡，段与段之间二阶导数连续（C2）；Catmull-Rom、Monotone Cubic、Hermite 三种都是”给两端值和两端切线的三次样条”，区别只在切线怎么定。</p>
+<p>无论分段的 polyline 还是连续的 NURBS，都存在一个映射 γ(u): [0, 1] → R³。采样是在 u 上取值，重采样（Resample、Refine）是换一组 u 重新取值。Carve 对参数化曲线与曲面执行区间截取：取出 u1 与 u2 之间的全部几何，并在 u1、u2 处插入精确的空间点，可裁去区间、保留区间或只提取端点。对多段 polyline，先把整条曲线按长度归一化到 [0, 1]，再逐段判断是否落在区间内，段端落在边界上时按比例线性插值出断点。</p>
+<p>直接生成或编辑曲线 primitive 的节点，都可以读作“在 u 上做什么”：PolyPath 把边整理为连续的多边形曲线；Carve 按 U/V 截取曲线或等参线；Ends 开闭或夹紧曲线端点；Join 把曲线或面连成单一 primitive；Spline Fillet 在两条曲线或曲面之间做圆角过渡；Spline Basis 调整 NURBS/Bezier 的基与节点矢量；Refine 增减 CV 而不改形；Spline Fit 把点拟合为样条；Curve Intersect 求曲线交点并分割；Spline Profile 与 Spline Project 在曲面上提取或投射 profile 曲线；Trace 从图像或高度场追踪出曲线；Find Shortest Path 在 mesh 边上输出最短路径曲线；PolySpline 把多边形拟合成样条的折线近似。</p>
+<h2 id="rampu-当查表输入">Ramp：u 作查表输入</h2>
+<p>Ramp 是定义在 u ∈ [0, 1] 上的一条曲线，输入 u，查出一个值（chramp()）。它是一组逐段多项式插值，Interpolation 的每种类型对应一组基函数：Bezier 每段用三次 Bezier 多项式，切线方向由控制点的左右手柄决定；B-spline 用三次 B 样条基函数和首尾带重数的节点矢量，段间二阶导数连续（C2）；Catmull-Rom、Monotone Cubic、Hermite 都是“给定两端值与两端切线的三次样条”，区别只在切线如何确定。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -150,21 +132,16 @@ for (int i = 0; i &lt; Nv; i++)
 </tr>
 </tbody>
 </table></div>
-<p>你在原笔记里的几条评论，正好把 Ramp 挂到了实际用法上："从这里也能知道 ramp 这个节点在干什么了，就是在用不同的插值方法去近似一条连续的曲线。"例子是火焰："一说到曲线，我就想到了火焰的颜色。火焰的颜色本质上就是一条曲线，因为它本身的温度属性从内到外是不断下降的，这些数值在 0 到 1 的区间内形成了一条逐渐下降的曲线。这时候我用 Ramp 参数来重新映射、修改这条曲线，让它变成我想要的曲线形态。"然后你的归纳："这个曲线映射它不就是 attribute remap 吗？完全可以用这个作为一个挂载的落脚点。"也就是说 Ramp 不只是界面上的一条曲线，Attribute Remap、颜色映射、Pyro 着色里的温度映射都是"拿一个属性当 u 去查一条插值曲线"。同一处你还写了"难怪 openusd 的点线面关系喜欢用插值来描述"：USD 给属性标插值方式（constant、uniform、vertex、varying、faceVarying），描述的就是数据在点线面之间怎么插值取值。</p>
-<h2 id="从曲线到曲面curve-曲面建模polybridge">从曲线到曲面：Curve 曲面建模、Polybridge</h2>
-<p>曲面是 (u, v) 两个参数：一组截面曲线各自带着 u，再沿 v 方向把它们连起来。用户总结的 Loft/Sweep 的本质是”曲线间插值 + 空间定位映射”，即通过多个轮廓线（截面曲线、剖面曲线、profile）插值生成连续表面。它牵涉四件事：曲面插值（如 B-spline/NURBS 放样）；局部坐标系构造（上一节的标架）；参数映射（U-V 插值空间）；曲线排序与采样一致性，比如 Skin 要求每条曲线点数一致，否则 u 对不上。</p>
-<p>几个具体节点：Revolve 把二维轮廓绕轴旋转成碗、瓶子这类对称体，参数是角度、分段数和轴方向，数学上是把每个点换到圆柱坐标里转一圈，这时 v 就是旋转角。Loft 在多条截面曲线之间生成过渡曲面（管道、船体），截面需要拓扑一致或插值对齐，参数有对齐方式、插值类型和闭合。Skin 把多个截面”蒙皮”成连续表面，常用于角色躯干一类，它是把各截面上序号相同的点连成四边或三角面（原文写作可能依赖空外接圆三角剖分，这里改正：Skin 按截面上的点序一一对应连接，不做三角剖分）。Sweep 沿路径曲线移动、旋转、缩放截面，参数是截面朝向、扭转和缩放。Rails 用两条导轨加一个截面，截面在双轨之间保持比例和方向平滑过渡，比单轨 Sweep 更能控制曲面形态。</p>
-<p>Creep 不是 Ray 那样的射线投射，而是坐标重映射：把整段几何的 XYZ 坐标重新解释为曲面 UV 参数空间里的位置，并随曲面动画稳定跟随。输入 0 是待变形的几何，输入 1 是提供 UV 参数空间的曲面；几何的 X/Y 变成 U/V，Z 变成沿曲面法线的位移，从而把几何贴到目标曲面上。</p>
-<p>Polybridge 是同一思路在多边形边上的版本：根据两组边的点序匹配关系，在它们之间创建四边形 mesh 带（quad strip）或三角形连接面。两组边本质上是两组连续点序列 A = [a₀, a₁, …, aₙ] 和 B = [b₀, b₁, …, bₘ]，点数相等（或插值处理）后，对每对 (aᵢ, aᵢ₊₁) 和 (bᵢ, bᵢ₊₁) 生成一个面片 [aᵢ, aᵢ₊₁, bᵢ₊₁, bᵢ]，四边形，右手顺序；点数不一致时自动重采样或插点。两组序列的下标就是 u，A 到 B 就是 v 从 0 到 1。</p>
-<p>以曲线为主要输入或驱动的其他节点：Sweep 2.0（截面沿脊线扫成面）、Cross Section Surface（围绕截面生成 mesh、管或环面拓扑）、Skin/Loft、PolyLoft（连接边或轮廓生成新面）、Rails、Revolve 2.0、PolyPatch（由边界曲线生成光顺贴片）、Chain（把几何重复到路径上）、Copy to Curves、Path Deform（用路径曲线弯曲已有模型）、Wire Capture/Wire Deform（用曲线捕获并带动几何）、PolyWire（把折线做成可渲染的管）、Orient Along Curve。</p>
-<h2 id="bezier-与-nurbs">Bezier 和 NURBS 的真正区别</h2>
-<p>Bezier 是 NURBS 的特例：n 次 Bezier 就是节点向量只在两端重复、权重全为 1 的 NURBS；NURBS 约等于多段 Bezier 首尾相接，节点向量自动保证接缝处 n − 1 阶连续，加上权重能精确表示圆和圆锥曲线；每个节点插到重数等于次数，就拆成一段段独立的 Bezier。你说过：「虽然叫两个不一样的名字，好像给了不一样的定义，但是好像从操作来看，就是差了三次还是差是两次的问题嘛，然后控制手柄的问题嘛，」手柄的差异是真的，次数不是区别（两者都可以任意次，Houdini 参数写的是阶数 order = degree + 1，Curve SOP 默认 order 4 即三次）。真正的区别是分段之间怎么连：Bezier 段间默认没有约束，光滑要靠手去「维持」；NURBS 把连续性写进了表示，重数 k 的节点处 p 次曲线自动 p − k 阶连续，三次曲线重数 1 就是二阶连续，重复到 3 次就成尖角。NURBS 的尖角是用节点「声明」的，Bezier 的光滑是手动「维持」的，方向正好相反。NURBS 还多出权重（有理形式）和非均匀的节点间距（调参数在曲线上的疏密）。</p>
-<p>你看着 7 个控制点的那张图说：「那图中展示的两段三次和三次四个区间 nerves 相当于是两段 Bezier。」不是，是 4 段三次 Bezier：段数 = 控制点数 − 次数 = 7 − 3 = 4，插节点拆成 4 段需要 3×4 + 1 = 13 个 Bezier 控制点，形状不变。数自由度：2 段 Bezier 每段 4 点共 8，接缝共用减 1 剩 7，接缝只有零阶连续；4 段 NURBS 共 16，3 个接缝各满足零、一、二阶连续减 9，也剩 7。同样 7 个点的预算，Bezier 做少段、接缝自由；NURBS 做多段、接缝锁死二阶连续，所以拖一个点会牵动好几段。你接着说：「哦，它相当于是四个，四个那个，四个三次 bezier 拼起来一条曲线，然后再把这些调控曲线的手柄，呃，加入一些权重设置，这样能去表示一些精确的一些，呃，精确的一个。几何几何表面。」基本对，两处修正：权重加在控制点上，不在手柄上（NURBS 没有手柄），每个点乘权重算出多项式曲线再整体除以权重的加权和，权重大，曲线被吸近；Bezier 也可以加权重（有理 Bezier，R 就是 Rational）。精确的范围只限圆锥曲线（圆、椭圆、抛物线、双曲线）：多项式参数化画不出精确的圆（x² + y² = 1 要用分式），90° 圆弧是二次有理 Bezier，控制点 (1, 0)、(1, 1)、(0, 1)，中间权重 √2/2、两端 1；张量积推到曲面，能精确表示球面、圆柱、圆锥、圆环。NURBS 曲面的等距偏移面、两张 NURBS 的交线一般都不再是 NURBS，这就是接回 B-rep 为什么需要容差、工程难度为什么集中在求交和偏移（见 <a href="nurbs-brep.html">NURBS 与 B-Rep</a>）。</p>
-
+<p>Ramp 的本质是用某种插值方法逼近一条连续曲线。火焰颜色是典型例子：温度从焰心向外单调下降，归一化到 [0, 1] 后是一条递减曲线，用 Ramp 对它重映射，得到所需的颜色分布。Attribute Remap、颜色映射、Pyro 着色中的温度映射都是同一运算：以一个属性为 u 查一条插值曲线，因此 Ramp 是这类重映射的共同落脚点。USD 为属性标注插值方式（constant、uniform、vertex、varying、faceVarying），描述的也是数据在点、边、面之间如何插值取值。</p>
+<h2 id="从曲线到曲面curve-曲面建模polybridge">从曲线到曲面：曲面建模与 Polybridge</h2>
+<p>曲面是 (u, v) 两个参数：一组截面曲线各自带着 u，再沿 v 方向连接起来。Loft 与 Sweep 的本质是曲线间插值加空间定位映射，即由多条轮廓线（截面曲线、profile）插值生成连续表面。其中涉及四件事：曲面插值（B-spline/NURBS 放样）；局部坐标系构造（上一节的标架）；参数映射（U-V 插值空间）；曲线排序与采样一致性，例如 Skin 要求各曲线点数一致，否则 u 无法对应。</p>
+<p>Revolve 把二维轮廓绕轴旋转成碗、瓶一类旋转对称体，参数为角度、分段数与轴方向，数学上是把每个点换到圆柱坐标中转一周，v 即旋转角。Loft 在多条截面曲线之间生成过渡曲面（管道、船体），截面需拓扑一致或经插值对齐，参数有对齐方式、插值类型与闭合。Skin 把多个截面蒙成连续表面，按截面上的点序把序号相同的点一一对应，连成四边形或三角形，不做三角剖分。Sweep 沿路径曲线移动、旋转、缩放截面，参数为截面朝向、扭转与缩放。Rails 用两条导轨加一个截面，截面在双轨之间保持比例与方向平滑过渡，比单轨 Sweep 更能控制曲面形态。</p>
+<p>Creep 不是射线投射，而是坐标重映射：把整段几何的 XYZ 坐标重新解释为曲面 UV 参数空间中的位置，并随曲面动画稳定跟随。输入 0 是待变形的几何，输入 1 是提供 UV 参数空间的曲面；几何的 X/Y 变为 U/V，Z 变为沿曲面法线的位移。</p>
+<p>Polybridge 是同一思路在多边形边上的形式：按两组边的点序匹配关系，在其间生成四边形带（quad strip）或三角形连接面。两组边是两组连续点序列 A = [a₀, a₁, …, aₙ] 与 B = [b₀, b₁, …, bₘ]，点数相等（或经插值处理）后，对每对 (aᵢ, aᵢ₊₁) 与 (bᵢ, bᵢ₊₁) 生成面片 [aᵢ, aᵢ₊₁, bᵢ₊₁, bᵢ]，四边形，右手顺序；点数不一致时自动重采样或插点。序列下标即 u，A 到 B 即 v 从 0 到 1。</p>
 <h2 id="trail点随时间留下的轨迹">Trail：点随时间留下的轨迹</h2>
-<p>Trail 的 Result Type 设为 Connect as Polygons 时，会把每个点在前后各帧的位置连成一条曲线，这时参数 u 就是时间，和 channel 是同一个视角。它的 Velocity Approximation 定义了用有限差分近似 ∂P/∂t 的方式：Backward Difference 是 (P(t) − P(t−Δt)) / Δt，Central Difference 是 (P(t+Δt) − P(t−Δt)) / (2Δt)，Forward Difference 是 (P(t+Δt) − P(t)) / Δt。Central Difference 和 PolyFrame 求切线是同一个公式，只是一个沿时间，一个沿 u：速度就是”时间曲线”的切线。</p>
+<p>Trail 的 Result Type 设为 Connect as Polygons 时，把每个点在前后各帧的位置连成一条曲线，此时参数 u 就是时间，与 channel 同一视角。Velocity Approximation 规定用哪种有限差分近似 ∂P/∂t：Backward Difference 为 (P(t) − P(t−Δt)) / Δt，Central Difference 为 (P(t+Δt) − P(t−Δt)) / (2Δt)，Forward Difference 为 (P(t+Δt) − P(t)) / Δt。Central Difference 与 PolyFrame 求切线是同一公式，一个沿时间、一个沿 u：速度就是时间曲线的切线。</p>
 </article>
-<nav class="pn"><a href="group.html"><span>← 16</span>组就是属性</a><a class="n" href="nurbs-brep.html"><span>18 →</span>NURBS 与 B-Rep</a></nav>
+<nav class="pn"><div></div><a class="n" href="nurbs-brep.html"><span>→</span>NURBS 与 B-Rep</a></nav>
 </main>
 </body>
 </html>

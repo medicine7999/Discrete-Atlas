@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>海面求值：频谱 → 逆快速频率分解 → 位移 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>海面求值：频谱 → 逆快速频率分解 → 位移 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「参数与频谱」中的一页：海面求值：频谱 → 逆快速频率分解 → 位移。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,11 +828,11 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="sparse.html" aria-label="上一篇">←</a><span class="dim mono">16 / 19</span><a href="ocean-guide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#param">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../num/fourier.html" aria-label="上一篇">←</a><a href="ocean-guide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>16</b>　Ocean　·　引用 7 篇笔记</div><h1>海面求值：频谱 → 逆快速频率分解 → 位移</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#param" style="color:inherit;text-decoration:none">参数与频谱</a></div><h1>海面求值：频谱 → 逆快速频率分解 → 位移</h1></div>
 <article>
-<p>海面被看成大量深水重力波在频域里的线性叠加：频谱阶段给每个波数定好振幅、角频率和相位（与时间无关），每帧用 逆快速频率分解 批量把它们变回空间域的位移场，位移场再驱动 mesh 的点；速度是位移对时间的导数，法线和泡沫来自位移的局部拉伸矩阵。你的结论：“理论推导是从高度场到位移场到空间域，工程实现直接生成位移场（频域）到空间域，高度场在工程中是可选不是必须。”</p>
+<p>海面被视为大量深水重力波在频域中的线性叠加：频谱阶段为每个波数确定振幅、角频率与初相（与时间无关），每帧用逆快速频率分解批量变回空间域的位移场，位移场再驱动 mesh 的点；速度是位移对时间的导数，法线与泡沫来自位移的局部拉伸矩阵。推导上的路径是高度场 → 位移场 → 空间域；实现上直接在频域生成位移场再变换到空间域，高度场在工程中是可选项而非必需。</p>
 <figure class="f-ocean-eval box"><span class="tag">图 · 频谱到泡沫</span>
 <style>
 .f-ocean-eval{margin:2.2em 0;padding:34px 20px 18px;--vel:#8fe3f5;--foam:#fff}
@@ -883,7 +883,7 @@ GasLab.pipeStrip = function (box, hl) {
   <button id="f-ocean-eval-rs">频谱复原</button>
 </div>
 <p class="ro" id="f-ocean-eval-ro"></p>
-<figcaption>一维的海面剖面，按笔记的流程从上往下走：频谱柱是每个波数 k 的振幅 A（可以点或拖柱子改振幅，风速滑块按风浪频谱重算），每个波的角频率 ω = √(g·k)（深水色散）和随机初相在频谱阶段定好、不含时间；每帧把它们变回空间域，这里 12 个波直接逐个求和，代替 逆快速频率分解（结果一样，逆快速频率分解 只是批量做得快）。虚线是只有高度的海面，实线再加上水平位移 Dx = λ·Σ A·cos(k·x − ω·t + φ)，chop λ 越大浪尖越尖；下面的曲线是局部拉伸量 1 + ∂Dx/∂x，低于阈值的地方在海面上撒泡沫（白点），小于 0 的地方海面折叠翻卷（红线）。点海面可以挪探针：青色箭头是速度，等于位移对时间的导数；灰色短线是法线，由切向量 (1 + ∂Dx/∂x, ∂Dy/∂x) 转 90° 得到。竖直方向放大 4 倍。海面求值本身在 SOP 侧做，不在求解器的子步里：每帧算好位移和速度后，作为 Ocean 的引导场，在子步的补源这一格喂进求解器，所以上面的流水线条只标补源。</figcaption>
+<figcaption>一维海面剖面，按求值流程从上往下：频谱柱是每个波数 k 的振幅 A（可以点或拖柱子改振幅，风速滑块按风浪频谱重算），每个波的角频率 ω = √(g·k)（深水色散）和随机初相在频谱阶段定好、不含时间；每帧把它们变回空间域，这里 12 个波直接逐个求和，代替逆快速频率分解（结果相同，逆快速频率分解只是批量计算更快）。虚线是只有高度的海面，实线再加上水平位移 Dx = λ·Σ A·cos(k·x − ω·t + φ)，chop λ 越大浪尖越尖；下面的曲线是局部拉伸量 1 + ∂Dx/∂x，低于阈值的地方在海面上撒泡沫（白点），小于 0 的地方海面折叠翻卷（红线）。点击海面可移动探针：青色箭头是速度，等于位移对时间的导数；灰色短线是法线，由切向量 (1 + ∂Dx/∂x, ∂Dy/∂x) 转 90° 得到。竖直方向放大 4 倍。海面求值本身在 SOP 侧做，不在求解器的子步里：每帧算好位移和速度后，作为 Ocean 的引导场，在子步的补源这一格喂进求解器，所以上面的流水线条只标补源。</figcaption>
 <script>
 {
   const root = document.querySelector('.f-ocean-eval');
@@ -1121,7 +1121,7 @@ GasLab.pipeStrip = function (box, hl) {
 }
 </script>
 </figure>
-<h2 id="一步一步怎么算">一步一步怎么算</h2>
+<h2 id="一步一步怎么算">逐步求值</h2>
 <pre class="txt"><code># 频谱阶段（Ocean Spectrum）：每个频域格点 k 算一次，不含时间
 amplitude[k]           = waveamplitude(k, 风速, 风向, 频谱类型, gravity, depth, seed, ...)  # 波有多高
 frequency[k], phase[k] = wavefrequencyphase(k, gravity, depth, seed, loop, loopperiod)     # 色散 ω(k) 和随机初相
@@ -1133,13 +1133,13 @@ J(x, t) = [∂Dx/∂x  ∂Dx/∂z ; ∂Dz/∂x  ∂Dz/∂z]          # 局部拉
 normal  = f(J, ∇Dy)        foam = g(det J)
 position += D(position, t)                          # 位移驱动 mesh 的点
 → Guiding Volume                                    # 转成 velocity / surface 喂给 FLIP</code></pre>
-<p>你问过：「这个 ocean 的这个洋面工具，它有求解压力吧？……还是说它解的是一个直接求解的一个什么泊松呢？……泊松方程是数学方程啊，就是说它这个没有出现压力这个物理量吧？」运行时既不解压力，也不解有源平衡方程：每个波数 k 一列正弦波，振幅按海浪谱随机生成，相位按色散关系 ω² = g·k·tanh(k·h) 推进（深水时 ω = √(g·k)），快速频率分解 叠回网格得到高度和水平位移 chop，没有迭代、没有矩阵、没有压强场。压力藏在推导里：假设不可压加无旋，速度就是一个势 φ 的梯度，φ 满足右边为零的平衡方程；每个正弦模式在纸上可解，φ ∝ e^(k·z)（有限水深用 cosh），越深越弱；压强只在水面当边界条件（伯努利方程，水面压强等于大气压这个常数），代进去就消掉了，剩下的就是色散关系。FLIP、Pyro 的压力投影未知量就是压强；海洋的未知量是速度势，不是压强。</p>
-<p>倒过来看更清楚：周期网格上邻域不平衡矩阵的特征向量正好就是这组正弦波，快速频率分解 换基之后矩阵变成对角的，各个模式互不耦合，解方程退化成逐项乘一个数；5 点模板对波数 k 的特征值是 −(4/dx²)·(sin²(kx·dx/2) + sin²(ky·dx/2))，约等于 −|k|²；在这组基里求导就是乘 i·k。FLIP 有碰撞体和液面，破坏了周期性，没法对角化，只能迭代；海洋去掉了所有边界，解方程等于逐项转相位。唯一的物理只有 ω[k] 一张表（长波慢、短波快，tanh 是浅水修正），振幅是统计出来的，压强被事先「编译」进了 ω 里。所以 Ocean 应该和 FLIP 分开看：它不解 N-S 方程，没有时间步进，也就没有稳定性、耗散、投影这些问题，是谱方法、解析解求值；FLIP 是偏微分方程的时间积分，两者只在 Ocean Guiding Volume 这一层耦合。</p>
-<p>把频谱阶段展开：初始化只跑一次，每个 k 的强度 = 谱函数(|k|, 风速) × 方向权重，h0[k] = 随机复数 × √(强度/2)，ω[k] = √(g·|k|·tanh(|k|·水深))；推进到时刻 t，h[k] = h0[k]·e^(iωt) + 共轭(h0[−k])·e^(−iωt)，成对出现保证逆变换后是实数；再派生出高度 h、位移 −i·k/|k|·h（chop）、斜率 i·k·h（算法线），逆 快速频率分解 回到网格，position.y 加高度，position.xz 加 chop 强度乘位移。</p>
-<p>手工噪波为什么「不像海」：数值分布上，梯度噪波叠 fBm（多个独立量相加）也接近钟形分布，再用 ramp、ridged、乘幂人为改形，「取什么值」差不多；关键在空间结构，手工噪波的频率比例是人设的，没有方向性，也没有色散（长浪短浪一样快），而 快速频率分解 海洋是严格的正态随机场，每个频率的能量由风速风向决定的海浪谱给出，长浪跑得比短浪快。</p>
-<p>模型上，Tessendorf 是这套”频谱 + 快速频率分解”深水海面方法本身的名字；Houdini 里的频谱选项 Phillips 描述只由风速风向决定、已充分成长的风浪，JONSWAP 描述受风区长度（fetch）限制、峰更尖的成长中风浪，TMA 是 JONSWAP 加上有限水深修正、用于浅水（补写）。你原来记的是”Tessendorf 深水模型，TMA 频谱有限水深”。</p>
+<p>运行时既不解压力，也不解有源平衡方程：每个波数 k 对应一列正弦波，振幅按海浪谱随机生成，相位按色散关系 ω² = g·k·tanh(k·h) 推进（深水时 ω = √(g·k)），经快速频率分解叠加回格点，得到高度与水平位移 chop；没有迭代、没有矩阵，也没有压强场。压力只出现在推导中：假设不可压且无旋，速度是势 φ 的梯度，φ 满足零源平衡方程；每个正弦模式可解析求解，φ ∝ e^(k·z)（有限水深用 cosh），随深度衰减；压强只在水面作为边界条件出现（水面压强等于大气压这一常数），代入后消去，剩下的就是色散关系。FLIP 与 Pyro 压力投影的未知量是压强，海面求值的未知量是速度势。</p>
+<p>反向看更清楚：周期格点上邻域不平衡矩阵的特征向量恰好是这组正弦波，经快速频率分解换基后矩阵变为对角，各模式互不耦合，解方程退化为逐项乘一个数；5 点模板对波数 k 的特征值是 −(4/dx²)·(sin²(kx·dx/2) + sin²(ky·dx/2))，约等于 −|k|²；在这组基里求导即乘以 i·k。FLIP 有碰撞体与液面，破坏了周期性，无法对角化，只能迭代；海面去掉了所有边界，解方程等价于逐项转动相位。唯一的物理是 ω[k] 这一张表（长波慢、短波快，tanh 为浅水修正），振幅是统计生成的，压强的作用在推导中已化为色散关系。因此海面求值应与 FLIP 分开看待：它不解黏性流体动量方程，没有时间步进，也就没有稳定性、耗散、投影等问题，是谱方法下的解析解求值；FLIP 是偏微分方程的时间积分，两者只在 Ocean Guiding Volume 这一层耦合。</p>
+<p>频谱阶段展开如下。初始化只执行一次：每个 k 的强度 = 谱函数(|k|, 风速) × 方向权重，h0[k] = 随机复数 × √(强度/2)，ω[k] = √(g·|k|·tanh(|k|·水深))。推进到时刻 t：h[k] = h0[k]·e^(iωt) + conj(h0[−k])·e^(−iωt)，共轭成对保证逆变换结果为实数。再派生出高度 h、水平位移 −i·k/|k|·h（chop）、斜率 i·k·h（用于法线），经逆快速频率分解回到格点，position 的竖直分量加高度，水平分量加 chop 强度乘水平位移。</p>
+<p>手工噪波与频谱海面的差别不在值的分布：梯度噪波叠加 fBm（多个独立量相加）同样接近钟形分布，再经 ramp、ridged、乘幂改形，取值分布相差不大。差别在空间结构：手工噪波的频率比例由人设定，没有方向性，也没有色散（长浪与短浪速度相同）；频谱海面是严格的正态随机场，每个频率的能量由风速与风向决定的海浪谱给出，长浪传播快于短浪。</p>
+<p>这套“频谱 + 快速频率分解”的深水海面方法即频域叠加海浪。Houdini 的频谱类型中，Phillips 描述只由风速、风向决定的充分成长风浪；JONSWAP 描述受风区长度（fetch）限制、谱峰更尖的成长中风浪；TMA 是 JONSWAP 加有限水深修正，用于浅水。</p>
 <h2 id="频谱振幅频率相位">频谱：振幅、频率、相位</h2>
-<p>Ocean Spectrum 里的两段 VEX 为每个频谱格点生成波的角频率 <span class="citation" data-cites="frequency">@frequency</span> 与初始相位 <span class="citation" data-cites="phase">@phase</span>，以及振幅 <span class="citation" data-cites="amplitude">@amplitude</span>。它考虑了网格物理尺寸（决定波向量大小）、重力和水深（影响色散关系）、随机种子（不同相位让海面自然）、循环选项（动画首尾无缝）。这些值随后被 Ocean Evaluate 转换成位移、速度等空间域字段。</p>
+<p>Ocean Spectrum 中的两段 VEX 为每个频谱格点生成角频率 frequency、初相 phase 与振幅 amplitude。计算考虑格点的物理尺寸（决定波矢大小）、重力与水深（影响色散关系）、随机种子（不同初相使海面自然）以及循环选项（动画首尾无缝）。这些值随后由 Ocean Evaluate 转换成位移、速度等空间域场。</p>
 <pre class="c"><code>float gridsize  = chf(&quot;gridsize&quot;);   // 海面网格的物理尺寸
 float gravity   = chf(&quot;gravity&quot;);    // 重力常数
 int   seed      = chi(&quot;seed&quot;);       // 随机种子
@@ -1166,7 +1166,7 @@ wavefrequencyphase(
 );
 @frequency = frequency;
 @phase     = phase;</code></pre>
-<p>plane = 2 表示用 XY 作为频域网格，twod() 把三维下标 <span class="citation" data-cites="ix">@ix</span>、<span class="citation" data-cites="iy">@iy</span>、<span class="citation" data-cites="iz">@iz</span> 投影到这个平面，得到 2D 坐标和该平面的分辨率。</p>
+<p>plane = 2 表示以 XY 为频域格点平面，twod() 把三维下标 (ix, iy, iz) 投影到该平面，得到二维坐标与该平面的分辨率。</p>
 <pre class="c"><code>#include &lt;ocean.h&gt;
 
 // 从 HDA 顶层读取参数
@@ -1205,49 +1205,26 @@ if (chi(&quot;remapamplitude&quot;))
 }
 
 @amplitude = amplitude;</code></pre>
-<p>两个函数多半用同一套参数值，只是用途不同。两者都用的是物理条件：gridsize（Δx，从频域索引算波数 k）、gravity（色散关系和谱幅值都要）、depth（有限水深修正）、seed。只有振幅用的是能量谱形状：ampscale、spectrumtype、windspeed、winddir、fetch、swell、mink、distribution、dirmove、dirbias。只有频率和相位用的是时间与循环控制：loop、loopperiod。直观地说：Amplitude 决定波有多高（能量分布），不随时间变；Frequency 加 Phase 决定波怎么动（相速和初始位置），和时间、循环有关。</p>
-<p>色散关系就是 frequency 那一步：有限水深时 ω² = g·k·tanh(k·h)，深水时 tanh 趋于 1，ω = √(g·k)（补写）。你在评论里写了它为什么放在频谱阶段：</p>
-<blockquote>
-<p>色散关系在频谱阶段的作用：色散关系在频谱阶段就算好，是为了在时间推进时直接查表，避免重复开方、tanh 计算。还能做频率域的裁剪或滤波（例如浅水波、抗 aliasing）。所以频谱阶段”定义”了色散关系，但不会用它立刻去改动幅度或相位——它只是为后续时间演化提供参数。</p>
-</blockquote>
-<p>以及：</p>
-<blockquote>
-<p>快速频率分解 洋面模拟中，频谱是不包含时间的，也就是速度场依靠空间域中，对位移场做时间的微分得速度场。</p>
-</blockquote>
+<p>两个函数大多使用同一套参数值，用途不同。两者都用到物理条件：gridsize（Δx，由频域索引算波数 k）、gravity（色散关系与谱幅值都需要）、depth（有限水深修正）、seed。只有振幅用到能量谱形状：ampscale、spectrumtype、windspeed、winddir、fetch、swell、mink、distribution、dirmove、dirbias。只有频率与相位用到时间与循环控制：loop、loopperiod。Amplitude 决定波有多高（能量分布），不随时间变化；Frequency 与 Phase 决定波如何运动（相速与初始位置），与时间及循环相关。</p>
+<p>色散关系在 frequency 这一步计算：有限水深时 ω² = g·k·tanh(k·h)，深水时 tanh 趋于 1，ω = √(g·k)。它放在频谱阶段算好，是为了时间推进时直接查表，避免重复的开方与 tanh 计算，也便于在频率域做裁剪或滤波（浅水波、抗混叠）。频谱阶段只定义色散关系，不用它改动振幅或相位，只为后续的时间演化提供参数。频谱本身不含时间，速度场在空间域由位移场对时间求导得到。</p>
 <h2 id="振幅遮罩mask-amplitude-与-wave-instancing-points">振幅遮罩：Mask Amplitude 与 Wave Instancing Points</h2>
-<p>Mask 场是 [0, 1] 之间的权重，输入是 volume 或 vdb（density 场）。Contribute 模式把原始振幅乘以 mask，只在 mask 大的地方保留大振幅，mask 为 0 处振幅为 0；Suppress 模式用 (1 − mask) 去缩放原振幅，mask 为 1 时振幅被完全抹掉，mask 为 0 时不受影响。</p>
-<p>Wave Instancing Points 是输入点来标记频谱影响的范围，用这一层再叠加其他层，得到随机的洋面效果；点在 spectrum 内部进 pcfind 限制搜索范围，再转成 volume。你的结论：“两种方式都是对 Amplitude 的 Mask，若同时输入会合并。”</p>
-<p>原页后半推测了 Ocean Evaluate 内部怎么用 mask（用 Blast 把 mask 体素和位移、速度等谱体素分开，mask 分支转成点属性 amp，最后 position += amp × displace，amp 为 0 时保持静止的 rest 形态），这部分没有核对过，先不当事实写（待查）；能确认的是其中提到的 velocityY 在 ocean.h 里确实存在。</p>
-<figure class="ixg box"><span class="tag">原页配图 · Mask Amplitude</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="原页配图 2" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="原页配图 3" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="原页配图 4" loading="lazy"></div></figure>
+<p>Mask 场是 [0, 1] 之间的权重，输入为 Volume 或 VDB（density 场）。Contribute 模式把原始振幅乘以 mask，只在 mask 大的位置保留大振幅，mask 为 0 处振幅为 0；Suppress 模式以 (1 − mask) 缩放原振幅，mask 为 1 时振幅完全抹除，mask 为 0 时不受影响。</p>
+<p>Wave Instancing Points 以输入点标记频谱的作用范围，再与其他层叠加，得到不均匀的海面；点在 spectrum 内部通过 pcfind 限制搜索范围，再转成 Volume。两种方式都是对 Amplitude 的遮罩，同时输入时两者合并。</p>
+<figure class="ixg box"><span class="tag">图 · Mask Amplitude</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="配图 2" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="配图 3" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472680a483e4f73f503ac34b/image.png" alt="配图 4" loading="lazy"></div></figure>
 <h2 id="ifft批量把频域变回空间域">逆快速频率分解：批量把频域变回空间域</h2>
-<p>Volume FFT 对输入的体素做正向或逆向快速频率分解，在频域（spectrum）和空间域（wave field）之间转换数据。直接把 N 个波一个个在每个点上求和是 O(N²)，快速频率分解 把它降到 O(N log N)。原理在库外的”频率分解与球谐函数”页。</p>
-<p>你在局部拉伸矩阵页上的两条评论正好说清 逆快速频率分解 的意义：</p>
-<blockquote>
-<p>逆快速频率分解 的优势是降低了整体合成的复杂度（从 O(N²) 到 O(N log N)），并且让色散关系查表的次数固定为”模式数”而不是”模式数 × 采样点数”。所以它间接减少了查表量，但本质上它的目的是批量高效地把频域结果变成空间域结果。</p>
-</blockquote>
-<p>（这条评论里的两个复杂度公式在 Notion 里丢了，按上下文补成 O(N²) 和 O(N log N)。）</p>
-<blockquote>
-<p>cos / sin 只是 逆快速频率分解 展开的数学工具。</p>
-</blockquote>
+<p>Volume FFT 对输入体素做正向或逆向快速频率分解，在频域（spectrum）与空间域（wave field）之间转换数据，原理见 <a href="../num/fourier.html">频率分解</a>。把 N 个波逐个在每个点上求和是 O(N²)，快速频率分解把它降到 O(N log N)。它的作用是批量、高效地把频域结果变成空间域结果；附带的效果是色散关系的查表次数固定为模式数，而不是模式数 × 采样点数。cos 与 sin 在这里只是逆变换展开式中的基函数。</p>
 <h2 id="位移与速度">位移与速度</h2>
 <p>速度是位移对时间的导数，位移是速度对时间的积分。位移场由一系列正弦叠加而成：</p>
 <pre class="txt"><code>位移  D(x, t) = Σₖ Aₖ · sin(k·x − ωₖ·t + φₖ)
 速度  V(x, t) = ∂D/∂t = −Σₖ Aₖ · ωₖ · cos(k·x − ωₖ·t + φₖ)</code></pre>
-<p>对时间求偏导时，按链式法则 sin 变成 cos，时间项的系数 −ωₖ 被提出来。（原文速度公式写作 +Aₖωₖ cos，漏了负号，这里改正：对 −ωₖt 求导得 −ωₖ。）反过来，把速度里的 cos 对时间积分又回到 sin，回到位移的形式。</p>
-<p>水平位移从哪里来，你的评论：</p>
-<blockquote>
-<p>本质上是利用波动的梯度方向计算水平位移：高度场的梯度就是水平运动方向。在实现上，有时会乘一个比例因子（chop amount）来控制水平位移强度。chop 的来源！</p>
-</blockquote>
-<blockquote>
-<p>而位移场最后再驱动网格的点 displacement。</p>
-</blockquote>
-<p>（这里”网格”指海面 mesh 的点。）</p>
+<p>对时间求偏导时，按链式法则 sin 变为 cos，时间项的系数 −ωₖ 被提出。反过来，把速度中的 cos 对时间积分又回到 sin，即位移的形式。</p>
+<p>水平位移来自波动的梯度方向：高度场的梯度就是水平运动方向，实现上乘一个比例因子（chop amount）控制水平位移强度，这就是 chop 的来源。位移场最终作为 displacement 驱动海面 mesh 的点。</p>
 <h2 id="局部拉伸矩阵法线与泡沫">局部拉伸矩阵：法线与泡沫</h2>
-<p>局部拉伸矩阵发生在 Ocean Evaluate 的 oceanSampleLayers() 里。Ocean Spectrum 只负责在频域生成波高谱、水平位移谱，以及可选的法线谱和梯度频谱；原页说在 Spectrum 节点开了 Compute Normals 或 Compute Foam 时，它会额外存 X、Z 位移的偏导频谱，作为这个矩阵在频域的输入（待查）。逆快速频率分解 转到空间域之后，Ocean Evaluate 在采样位置计算 ∂Dx/∂x、∂Dx/∂z、∂Dz/∂x、∂Dz/∂z 四个值，组成 2×2 的局部拉伸矩阵，直接用于两件事：计算 shading 法线（两条切向量叉积），和计算局部面积变化（泡沫 mask）。</p>
-<p>面积变化的意思是：水平位移后的点 (x + Dx, z + Dz) 对原坐标的拉伸矩阵是单位矩阵加上这四个偏导，它的行列式小于 1 表示这块水面被挤压，小于 0 表示折叠翻卷，也就是浪尖，泡沫就放在这里（补写）。ocean.h 里的 jacobian2d、jacobian3d 和 computeCusp 就是做这件事的函数。</p>
-<p>求值出来的速度、位移和 surface 怎么进 FLIP，见 <a href="ocean-guide.html">引导海面层</a>；这一层在整个子步里的位置见 <a href="substep.html">子步与 DOP 框架</a>。你的海洋工程 Ocean_SOPFLIP 就是这套流程的实例。</p>
-<p>真实的泡沫有四个过程：生成（浪尖卷翻，判据就是水平位移场的局部拉伸矩阵行列式小于 0，浪尖折叠）；输运和汇聚（表面流辐合、散度小于 0 的地方收窄成条纹，顺风汇聚成条带，拉伸把它扯成丝）；短程聚集（气泡之间的毛细吸引，像麦片在牛奶里抱团）；消亡（液膜薄的地方先破，形成蕾丝和孔洞）。线性 快速频率分解 海洋本身几乎没有辐合，汇聚场要人为补。在 rest 平面里解算泡沫再贴回浪面，可以省掉速度体积、泡沫一定贴着海面；代价是没有被浪推着走的平流，只有顺风漂移，要平流就在积分里加上海面的水平速度。</p>
-<h2 id="附录ocean.h-函数目录">附录：ocean.h 函数目录</h2>
+<p>局部拉伸矩阵在 Ocean Evaluate 的 oceanSampleLayers() 中计算。Ocean Spectrum 只在频域生成波高谱、水平位移谱，以及可选的法线谱与梯度谱；开启法线或泡沫计算时，频谱阶段额外存储 X、Z 位移偏导的频谱，作为该矩阵在频域的输入（未核实）。逆快速频率分解转到空间域后，Ocean Evaluate 在采样位置求 ∂Dx/∂x、∂Dx/∂z、∂Dz/∂x、∂Dz/∂z 四个值，组成 2×2 局部拉伸矩阵，用于两件事：计算 shading 法线（两条切向量的叉积），以及计算局部面积变化（泡沫 mask）。</p>
+<p>水平位移后的点 (x + Dx, z + Dz) 对原坐标的局部拉伸矩阵是单位矩阵加上这四个偏导。其行列式小于 1 表示该处水面被压缩，小于 0 表示折叠翻卷，即浪尖，泡沫放在这里。ocean.h 中的 jacobian2d、jacobian3d 与 computeCusp 就是执行这一计算的函数。</p>
+<p>求值得到的速度、位移与 surface 如何进入 FLIP，见 <a href="ocean-guide.html">引导海面层</a>；这一层在子步中的位置见 <a href="substep.html">子步与 DOP 框架</a>。</p>
+<p>真实泡沫有四个过程：生成（浪尖卷翻，判据即水平位移场局部拉伸矩阵的行列式小于 0）；输运与汇聚（表面流辐合、散度小于 0 处收窄成条纹，顺风汇聚成条带，拉伸把它扯成丝状）；短程聚集（气泡间的毛细吸引使其成团）；消亡（液膜薄处先破裂，形成蕾丝状纹理与孔洞）。线性频谱海面本身几乎没有辐合，汇聚场需要另行补充。在静止平面上解算泡沫再贴回浪面，可以省去速度 Volume，泡沫也必然贴合海面；代价是没有随浪推移的平流，只有顺风漂移，需要平流时在积分中加入海面的水平速度。</p>
+<h2 id="附录ocean.h-函数目录">ocean.h 的函数分组</h2>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 50%" />
@@ -1301,7 +1278,7 @@ if (chi(&quot;remapamplitude&quot;))
 <td>primByName、nprimsByName</td>
 </tr>
 <tr class="odd">
-<td>体积累加 / 索引 / 采样</td>
+<td>Volume 累加 / 索引 / 采样</td>
 <td>accumulatevolumes、accumulatevolumesv、volumeindex、volumeindexv、volumesample、volumesamplev</td>
 </tr>
 <tr class="even">
@@ -1322,10 +1299,8 @@ if (chi(&quot;remapamplitude&quot;))
 </tr>
 </tbody>
 </table></div>
-<blockquote class="src"><p>原笔记（7 篇）：流程图、Displacement&amp;Velocity、Jacobian矩阵、Volume FFT、Mask Amplitude、ocean specturm、ocean.h</p>
-</blockquote>
 </article>
-<nav class="pn"><a href="sparse.html"><span>← 15</span>稀疏与存储</a><a class="n" href="ocean-guide.html"><span>17 →</span>引导海面层：Ocean Guiding Volume</a></nav>
+<nav class="pn"><a href="../num/fourier.html"><span>←</span>频率分解与球谐函数</a><a class="n" href="ocean-guide.html"><span>→</span>引导海面层：Ocean Guiding Volume</a></nav>
 </main>
 </body>
 </html>

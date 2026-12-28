@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>碰撞与边界：直接改格点值 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>碰撞与边界：直接改格点值 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「子步推进」中的一页：碰撞与边界：直接改格点值。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,18 +828,18 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="diffuse.html" aria-label="上一篇">←</a><span class="dim mono">09 / 19</span><a href="weights.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="extrapolate.html" aria-label="上一篇">←</a><a href="dissipation.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>09</b>　边界与投影　·　引用 7 篇笔记</div><h1>碰撞与边界：直接改格点值</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>碰撞与边界：直接改格点值</h1></div>
 <article>
-<p>边界条件有两种落地方式：写进方程（投影节点用 collision weights 构建矩阵），或者直接改格点上的值。Gas Enforce Boundary 是后一种，它不解任何方程，只把碰撞体里和域边界上的体素强行设成指定值。所有碰撞参数归根到底只在调两个旋钮：法向管”能不能穿”，切向管”粘不粘”。</p>
+<p>边界条件有两种落地方式：写进方程（投影节点用 collision weights 构建矩阵），或直接修改格点上的值。Gas Enforce Boundary 属于后者：它不解任何方程，只把碰撞体内和域边界上的体素强制设为指定值。所有碰撞参数最终只在调节两个量：法向分量决定能否穿透，切向分量决定是否黏附。</p>
 <h2 id="网格层和粒子层">网格层和粒子层</h2>
-<p>核心思路在 Pyro 和 FLIP 里是相同的，但 FLIP 比 Pyro 多了一层，所以碰撞问题更复杂一些。</p>
-<p>相同的部分在网格层面。FLIP 的压力求解和 Pyro 一样发生在网格上。碰撞体也转成 SDF 加上碰撞速度（<code>collision</code> / <code>collisionvel</code>），在压力投影时作为固体边界：流体的法向速度不能穿进固体，并且会被碰撞体的运动速度带动。所以”SDF 定边界 + 碰撞速度推流体”这个原理完全一样。</p>
-<p>多出来的部分在粒子层面。FLIP 是粒子和网格的混合方法，速度在网格上求解，但真正移动的是粒子。每一步都是：粒子映射到网格、网格上求解、速度传回粒子、粒子移动。问题在最后一步：粒子移动时，网格的边界条件管不到它，粒子可能直接穿进碰撞体里。所以 FLIP Solver 额外有一套针对粒子的碰撞处理：Collision Detection 在粒子穿进 SDF 后把它推回表面（Move Outside Collision），或者按粒子逐个检测；Collision Separation 让粒子和碰撞面保持一小段距离，减少贴面和穿透；Slip on Collision 控制液体沿碰撞面滑动还是被粘住，影响挂壁、流过物体表面的效果。Pyro 在这方面几乎不需要考虑。</p>
-<p>所以漏液比漏烟更常见，原因也更多。网格层：碰撞体比体素还薄，SDF 表达不出来，这点和 Pyro 一样。粒子层：粒子速度快，一个子步里直接跳过了碰撞体的厚度，这时要提高 substeps、降低 单步跨格数（每步最多走几格），或者把碰撞 VDB 加厚（往内部扩展 SDF，不要只做一层薄壳）。运动碰撞体：<code>collisionvel</code> 不准会让液体被”甩穿”，变形或快速运动的碰撞体最好用 Collision Source 生成带正确速度的 VDB，而不是只给一个静态 SDF。</p>
-<p>总结一下：Pyro 的碰撞只是网格上的边界条件；FLIP 则是网格边界条件加上粒子推出、分离和滑移。调 FLIP 碰撞时，要同时检查 SDF 是否够厚够精确，以及粒子在子步里有没有跳过碰撞体。</p>
-<p>把几页的数据流串起来，一个子步里和碰撞有关的部分大致是下面这样（补写，顺序按 Collision Pipleline 和 Static Object 两页的数据流排；Stick on Collision 在子步里的确切位置待查）：</p>
+<p>Pyro 与 FLIP 的碰撞思路相同，但 FLIP 多一层，因此碰撞问题更复杂。</p>
+<p>相同的部分在网格层。FLIP 的压力求解与 Pyro 一样发生在网格上。碰撞体同样转换为 SDF 加碰撞速度（<code>collision</code> / <code>collisionvel</code>），在压力投影时作为固体边界：流体的法向速度不能穿入固体，并被碰撞体的运动速度带动。“SDF 定边界 + 碰撞速度推动流体”这一原理完全相同。</p>
+<p>多出的部分在粒子层。FLIP 是粒子与网格的混合方法，速度在网格上求解，真正移动的是粒子。每一步依次是：粒子映射到网格、网格上求解、速度传回粒子、粒子移动。问题出在最后一步：粒子移动时网格的边界条件约束不到它，粒子可能直接穿入碰撞体。因此 FLIP Solver 另有一套粒子碰撞处理：Collision Detection 在粒子穿入 SDF 后把它推回表面（Move Outside Collision），或按粒子逐个检测；Collision Separation 使粒子与碰撞面保持一小段距离，减少贴面和穿透；Slip on Collision 控制液体沿碰撞面滑动还是被黏住，影响挂壁和流过物体表面的效果。Pyro 基本不涉及这一层。</p>
+<p>因此漏液比漏烟更常见，成因也更多。网格层：碰撞体比体素还薄，SDF 无法表达，这一点与 Pyro 相同。粒子层：粒子速度快，一个子步内直接越过碰撞体的厚度，此时要增加 substeps、降低单步跨格数，或把碰撞 VDB 加厚（向内部扩展 SDF，而不是只做一层薄壳）。运动碰撞体：<code>collisionvel</code> 不准确会使液体被甩穿，变形或快速运动的碰撞体应使用 Collision Source 生成带正确速度的 VDB，而不是只给一个静态 SDF。</p>
+<p>归纳：Pyro 的碰撞只是网格上的边界条件；FLIP 则是网格边界条件加上粒子的推出、分离与滑移。调节 FLIP 碰撞时，需要同时检查 SDF 是否足够厚、足够精确，以及粒子在子步内是否越过碰撞体。</p>
+<p>一个子步中与碰撞相关的数据流大致如下（Stick on Collision 在子步中的确切位置未核实）：</p>
 <pre class="txt"><code>collision, collisionvel = build_collision_mask(static_object)   # Gas Build Collision Mask
 collisionweights        = sdf_to_fog(collision)                 # Gas SDF to Fog，0–1 的面积分数
 vel = enforce_boundary(vel, collision, collisionvel)            # 直接改格点值，不解方程
@@ -848,7 +848,7 @@ vel = project(vel, collisionweights, collisionvel)              # 写进矩阵�
 particles = g2p(vel, particles)                                 # 仅 FLIP
 particles = collision_detect(particles, collision)              # 仅 FLIP：d &lt; 0 的粒子推回表面
 rbd_force += feedback(pressure, collisionweights)               # 可选：Gas Feedback 把压力还给碰撞体</code></pre>
-<p>你在 Collision Pipleline 页的评论是这一页的总纲：“将严格的由散度求压力的方程的边界条件与简单的几何推回相结合，就能让液体既守恒体积又不穿墙。理解权值在压力矩阵中的作用，才能理解 Flip / Pyro / Viscosity 等解算器中’Collisions’页签的参数。”权值怎么进矩阵见 <a href="weights.html">权重进投影矩阵</a>。</p>
+<p>把由散度求压力的方程的严格边界条件与简单的几何推回结合起来，液体才能既守恒体积又不穿墙。理解权重在压力矩阵中的作用，是理解 FLIP / Pyro / Viscosity 等解算器 Collisions 页签参数的前提；权重如何进入矩阵见 <a href="weights.html">权重进投影矩阵</a>。</p>
 <figure class="f-boundary box"><span class="tag">图 · 网格层和粒子层</span>
 <div class="f-boundary-lab"></div>
 <figcaption>中间的圆是固体。边界这一环直接改格点值：贴着固体的面，法向速度设成 0，不解任何方程。点上面的“边界”把它关掉，烟会钻进圆里（固体画成半透明，漏进去看得见）。切到 FLIP，还多一层粒子：网格的边界条件管不到粒子，所以边界这一环里还要把跑进固体格的粒子推出去。</figcaption>
@@ -862,7 +862,7 @@ rbd_force += feedback(pressure, collisionweights)               # 可选：Gas F
 </script>
 </figure>
 <h2 id="两个旋钮法向和切向">两个旋钮：法向和切向</h2>
-<p>设 u_s 是固体表面的速度，n 是固体表面法线。把速度拆成相对固体的法向和切向两部分，所有常见条件就能放在一张表里：</p>
+<p>设 u_s 是固体表面的速度，n 是固体表面法线。把速度拆成相对固体的法向与切向两部分，所有常见条件都可放在一张表中：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -893,8 +893,8 @@ rbd_force += feedback(pressure, collisionweights)               # 可选：Gas F
 </tr>
 </tbody>
 </table></div>
-<p>几何上看：法向条件管”能不能穿”，分为等于 0（不穿透）和大于等于 0（能离开、不能钻进）；切向条件管”粘不粘”，不管就是自由滑（Free-slip），归零就是粘墙（No-slip）。所有碰撞相关参数都只是在调这两个旋钮。</p>
-<p>数学上边界条件分三类（合并自原「Boundry Condition」页，已校正）：</p>
+<p>法向条件决定能否穿透，分为等于 0（不穿透）和大于等于 0（可离开、不可钻入）；切向条件决定是否黏附，不约束即自由滑移（Free-slip），归零即黏附（No-slip）。所有碰撞相关参数都只是在调节这两个分量。</p>
+<p>数学上边界条件分三类：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -915,22 +915,22 @@ rbd_force += feedback(pressure, collisionweights)               # 可选：Gas F
 <td>自由面 p = 0；Enforce Boundary 把碰撞体素设成 Collision Value；固体上 u·n = u_s·n 对速度来说也是定值边界</td>
 </tr>
 <tr class="even">
-<td>定法向导数边界</td>
+<td>定斜率边界</td>
 <td>场的法向导数：∂u/∂n = g</td>
-<td>固体边界上的压力条件（见下）；开放边界上常用的”零梯度”</td>
+<td>固体边界上的压力条件（见下）；开放边界上常用的“零梯度”</td>
 </tr>
 <tr class="odd">
 <td>混合边界</td>
 <td>值与导数的线性组合：α·u + β·∂u/∂n = g</td>
-<td>部分滑移、半透明边界之类；Collisions 页签的 Transparency 在效果上接近，但文档没有这样表述</td>
+<td>部分滑移、半透明边界；Collisions 页签的 Transparency 在效果上接近这一类</td>
 </tr>
 </tbody>
 </table></div>
-<p>两处校正：原页把 Velocity Enforcement 归为定法向导数边界不对，它是一个不等式（≥ 0），三类都装不下，属于”单侧约束”；原页说混合边界由 Pyro 的 Boundary Mask 实现，找不到文档依据，已删除。</p>
-<p>速度条件和压力条件是同一件事的两面。把速度的 u·n = u_s·n 代入压力修正 u_new = u* − (Δt/ρ)·∇p，就变成压力的定法向导数条件：</p>
+<p>Velocity Enforcement 是不等式（≥ 0），不属于这三类中的任何一类，属于单侧约束。</p>
+<p>速度条件与压力条件是同一件事的两面。把速度的 u·n = u_s·n 代入压力修正 u_new = u* − (Δt/ρ)·∇p，就得到压力的定斜率条件：</p>
 <pre class="txt"><code>∂p/∂n = (ρ/Δt) · (u* − u_s)·n</code></pre>
-<p>所以”不穿墙”可以在投影里通过压力实现，也可以在投影前后直接改速度实现。前一半在 <a href="project.html">压力投影</a> 里，后一半就是本页的 Gas Enforce Boundary。</p>
-<p>你在 Enforce Boundary 页的评论一句话点破：“其实就是boundary condition”。另一条已解决的评论把它定位得更细：“Gas Enforce Boundary = 一次显式定值/半定值投影 + 网格域裁剪。它先在欧拉网格层把值改到合法区间，再交给后续压力投影等全局步骤；对应的理论基础就是嵌入式有限差分与一侧投影（free-slip）边界条件。这样既简单高效，又能与任意由散度求压力的求解器或 VOF / FLIP 求解器解耦。”</p>
+<p>因此“不穿墙”既可以在投影中通过压力实现，也可以在投影前后直接修改速度实现。前一种见 <a href="project.html">压力投影</a>，后一种就是 Gas Enforce Boundary。</p>
+<p>Gas Enforce Boundary 就是边界条件的直接实现：一次显式的定值（或单侧定值）投影加网格域裁剪。它先在网格上把值改到合法区间，再交给后续的压力投影等全局步骤；理论基础是嵌入式有限差分与单侧投影（free-slip）边界条件。这样实现简单高效，并与任意由散度求压力的求解器或 VOF / FLIP 求解器解耦。</p>
 <h2 id="谁负责哪一条">谁负责哪一条</h2>
 <div class="tw"><table>
 <colgroup>
@@ -978,16 +978,15 @@ rbd_force += feedback(pressure, collisionweights)               # 可选：Gas F
 </tr>
 </tbody>
 </table></div>
-<p>旧笔记校正：旧版说本节点会”修改压力系数矩阵的边界行”，是”投影前的预处理”。文档里没有这个说法。它只改 Field 里的值；压力矩阵由 Gas Project Non Divergent 根据 Collision Field 和 collision weights 自己构建。两者都在实现边界条件，但分工不同。</p>
-<p>Collision Pipleline 页正文说 Gas Enforce Boundary “将碰撞体内部速度置零以实现 No-Slip / Free-Slip 条件”，和它自己顶部的校正注矛盾，以校正为准：它默认是把碰撞体素直接赋值（接近 No-slip），开 Velocity Enforcement 后是”只拦流入”的单侧条件；Free-slip 主要靠压力投影实现（原文写作”实现 No-Slip / Free-Slip”，这里改正）。同页说投影”在边界产生正确压力梯度 surface pressure，最终将粒子推离碰撞体”也不准：投影改的是网格速度，不直接动粒子，surface pressure 是自由液面一侧的量（见 <a href="tension.html">表面张力</a>），和固体边界无关；粒子推出是后面 Collision Detect 的事（原文写作”最终将粒子推离碰撞体”，这里改正）。</p>
-<p>Enforce Boundary 具体改哪些体素：文档说，紧邻碰撞体内部体素的那些体素也算碰撞，值会被强制。原因是 MAC 网格上速度存在面上，流体格和固体格之间的那个面也需要一个确定的值。</p>
-<p>Velocity Enforcement 为什么重要：如果把碰撞体附近的速度全部固定，液面会被”钉”在碰撞体上，看起来粘。单侧条件只禁止钻进去，不禁止离开，文档明确说这样可以避免被追踪的表面粘在碰撞体上。旧笔记里的伪代码就是这个意思：</p>
+<p>Gas Enforce Boundary 只修改 Field 中的值，不修改压力矩阵；压力矩阵由 Gas Project Non Divergent 根据 Collision Field 和 collision weights 自行构建。两者都实现边界条件，分工不同。它默认把碰撞体素直接赋值（接近 No-slip），开启 Velocity Enforcement 后是只拦流入的单侧条件；Free-slip 主要由压力投影实现。投影修改的是网格速度，不直接移动粒子；surface pressure 是自由液面一侧的量（见 <a href="tension.html">表面张力</a>），与固体边界无关；把粒子推离碰撞体是后面 Collision Detect 及其后节点的工作。</p>
+<p>Enforce Boundary 修改的体素：紧邻碰撞体内部体素的那些体素也算作碰撞，值会被强制。原因是 MAC 网格上速度存在面上，流体格与固体格之间的那个面也需要一个确定的值。</p>
+<p>Velocity Enforcement 的意义：若把碰撞体附近的速度全部固定，液面会被钉在碰撞体上，表现为黏附。单侧条件只禁止钻入，不禁止离开，可以避免被追踪的表面黏在碰撞体上。其逻辑是：</p>
 <pre class="txt"><code>n   = normalize(grad φ_collision)
 rel = u - u_solid
 if dot(rel, n) &lt; 0:          # 正在钻进固体
     u = u - dot(rel, n) * n  # 去掉指向内部的那部分</code></pre>
-<p>常见误区：本节点不负责检测碰撞，也不产生作用在物体上的反作用力。反作用力由 Gas Feedback 负责（见下文）。</p>
-<h2 id="参数和工程补丁">参数和工程补丁</h2>
+<p>本节点不负责检测碰撞，也不产生作用在物体上的反作用力；反作用力由 Gas Feedback 负责（见下文）。</p>
+<h2 id="参数和工程补丁">参数</h2>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 50%" />
@@ -1035,7 +1034,7 @@ if dot(rel, n) &lt; 0:          # 正在钻进固体
 </tbody>
 </table></div>
 <p>边界有两类：侧边界是场创建时就定好的域边界（FLIP Object 上的 Closed Boundaries），本节点用 Boundary Value 维持它；碰撞边界由 Collision Field 指定，每步随碰撞体移动。</p>
-<p>Velocity Type 和 FLIP Solver 碰撞页签上的同名参数是同一套选择。Volume 模式不需要固定拓扑，但测不出切向速度（SDF 只记录距离，旋转的圆柱 SDF 不变），所以旋转物体的切向拖拽会丢失。多个碰撞物体各自有不同运动时，用 Collision Index 区分，避免用一个全局速度。水线开放边界：封闭水槽的边界在水面以上改成开放，粒子可以自然流出，边界反射也会减少；FLIP Solver 的 Use Waterline、<a href="extrapolate.html">Gas Extrapolate</a> 和本节点都有这个选项，外推后的速度也要再过一遍边界。Field 可以是任何场，Pyro 里常用它把碰撞体内部的 density、temperature 清零，避免烟”渗”进物体（这是常见用法，不是文档原文）。用 Volume Source 写入的碰撞场不是真正的 DOP 物体，粒子碰撞只能用 Move Outside Collision。黏度天然带 No-slip，Slip on Collision 用来抵消它（见 <a href="diffuse.html">扩散</a>）。</p>
+<p>Velocity Type 与 FLIP Solver 碰撞页签上的同名参数是同一套选择。Volume 模式不需要固定拓扑，但测不出切向速度（SDF 只记录距离，旋转圆柱的 SDF 不变），因此旋转物体的切向拖拽会丢失。多个碰撞物体各自运动时，用 Collision Index 区分，避免使用一个全局速度。水线开放边界：封闭水槽的边界在水面以上改为开放，粒子可以自然流出，边界反射也减少；FLIP Solver 的 Use Waterline、<a href="extrapolate.html">Gas Extrapolate</a> 和本节点都有这个选项，外推后的速度也要再经过一遍边界。Field 可以是任意场，Pyro 中常用它把碰撞体内部的 density、temperature 清零，避免烟渗入物体。用 Volume Source 写入的碰撞场不是真正的 DOP 物体，粒子碰撞只能使用 Move Outside Collision。黏性天然带 No-slip，Slip on Collision 用来抵消它（见 <a href="diffuse.html">扩散</a>）。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -1068,21 +1067,20 @@ if dot(rel, n) &lt; 0:          # 正在钻进固体
 </tbody>
 </table></div>
 <h2 id="粒子层gas-collision-detect">粒子层：Gas Collision Detect</h2>
-<p>输入是粒子的当前 position、碰撞几何体的 <code>collisionfield</code>（SDF 场），可选 velocity（<code>v</code>）用于预测运动。对每个粒子，在 SDF 场中插值得到它当前位置的有符号距离 d：d &lt; 0 表示已穿透几何体内部，d ≥ 0 表示没有碰撞。法线取 SDF 的梯度，梯度方向指向几何体外侧，单位化后就是法线方向 <code>hitnml</code>：</p>
+<p>输入是粒子的当前 position、碰撞几何体的 <code>collisionfield</code>（SDF 场），可选 velocity 用于预测运动。对每个粒子，在 SDF 场中插值得到其当前位置的有符号距离 d：d &lt; 0 表示已穿入几何体内部，d ≥ 0 表示没有碰撞。法线取 SDF 的梯度，梯度指向几何体外侧，单位化后即法线方向 <code>hitnml</code>：</p>
 <pre class="txt"><code>n = normalize(∇SDF) = normalize(∂d/∂x, ∂d/∂y, ∂d/∂z)</code></pre>
-<p>若 d &lt; 0，把点沿法线推出到表面，修正后的位置就是碰撞点 <code>hitpos</code>：</p>
+<p>若 d &lt; 0，沿法线推出到表面的位置就是记录下来的碰撞点 <code>hitpos</code>：</p>
 <pre class="txt"><code>P_corrected = P − d · n</code></pre>
-<p>你在原页标题上特意注了”这一步不在 gas collision detect 内完成”：Collision Detect 只负责检测和记录，真正把粒子推出去的是后面的节点（如 Move Outside Collision）。</p>
-<p>原页列了一串记录到粒子上的属性：<code>hitnum</code>（0 或 1）、<code>hitpos</code>、<code>hitnml</code>、<code>hituv</code>，以及位置、法线、速度、时间、路径、图元 ID、UV。这份清单很像从 POP Collision Detect 套过来的，Gas Collision Detect 实际写哪些属性待查。“启用 Velocity Based Collision 时会结合速度场预测下一时间步的位置”这句同样待查。</p>
+<p>推出这一步不在 Gas Collision Detect 内完成：Collision Detect 只负责检测与记录，把粒子推出去的是其后的节点（如 Move Outside Collision）。记录到粒子上的属性大致为 <code>hitnum</code>（0 或 1）、<code>hitpos</code>、<code>hitnml</code>、<code>hituv</code> 等，完整清单未核实。</p>
 <h2 id="切向旋钮stick-on-collision">切向旋钮：Stick on Collision</h2>
-<p>你的评论是这一节的结论：“stick on collision 通过逐步降低切线方向的速度，使粒子速度接近表面速度”。它是边界条件里的”切向旋钮”，在 Free-slip 和 No-slip 之间连续调节。Vellum / POP 里有同名但机制不同的 Stick-on-Collision，不要混。</p>
-<p>做法是把相对速度拆成法向和切向，只缩切向，法向不削弱，这样粒子不会持续内穿：</p>
+<p>Stick on Collision 逐步降低切线方向的相对速度，使粒子速度趋近表面速度。它是边界条件中的切向分量控制，在 Free-slip 与 No-slip 之间连续调节。Vellum / POP 中有同名但机制不同的 Stick-on-Collision，不可混淆。</p>
+<p>做法是把相对速度拆成法向与切向，只缩放切向、不削弱法向，粒子因此不会持续内穿：</p>
 <pre class="txt"><code>rel = v − v_surf
 n   = normalize(∇Φ)
 v_N = (rel·n) * n          # 法向分量
 v_T = rel − v_N            # 切向分量
 v   = v_surf + v_N + tangentscale * v_T</code></pre>
-<p>原页拆了内部 VOP 网络：输入是 vel、<code>collisionvel</code>（碰撞体表面速度）、<code>collisiongrad</code>（SDF 梯度，即未归一化法线），节点链 subtract → normalize → dot + multiply 得法向 → subtract 得切向 → 法向乘 normalscale、切向乘 tangentscale → add → 加回 v_surf 写回。“逐步”体现在两处：距离依赖，把到碰撞面的距离经 fit 和 ramp 映射成 0 到 1 的比例；历史递增，twoWay 节点读取上一步缓存的 <code>stickscale</code>，取 min / max，保证粘附比例只会增大不会突然减小，模拟”越贴越黏”。结果随子步累积，多步之后切向相对速度趋于 0，粒子速度和表面速度一致。</p>
+<p>内部 VOP 网络：输入为 vel、<code>collisionvel</code>（碰撞体表面速度）、<code>collisiongrad</code>（SDF 梯度，即未归一化的法线），节点链为 subtract → normalize → dot + multiply 得法向 → subtract 得切向 → 法向乘 normalscale、切向乘 tangentscale → add → 加回 v_surf 写回。“逐步”体现在两处：距离依赖，把到碰撞面的距离经 fit 和 ramp 映射为 0 到 1 的比例；历史递增，twoWay 节点读取上一步缓存的 <code>stickscale</code>，取 min / max，保证黏附比例只增不减，越贴近越黏。结果随子步累积，多步之后切向相对速度趋于 0，粒子速度与表面速度一致。</p>
 <pre class="c"><code>vector rel = v - collisionvel;
 vector n   = normalize(collisiongrad);
 vector vN  = dot(rel, n) * n;
@@ -1094,27 +1092,22 @@ float tScale = lerp(1.0, stickmin, bias) * userparm;
 vector newRel = vN + tScale * vT;
 
 v = collisionvel + newRel;</code></pre>
-<p>原代码里 bias 用 fit(…, 0, 1) 映射，贴近表面时 bias 为 0、tScale 为 1，等于最贴表面的地方最不粘，和”越贴越黏”相反，这里把输出区间改成 1 到 0（原文写作 fit(…, 0, stickmaxdist, 0, 1)，这里改正）。这段 VEX 是示意，变量没有声明。stickmin、stickmaxdist、normalscale、tangentscale 这些参数名和”stickmin 典型值 0–0.2”“作用深度 2–4 voxel”都是 AI 从网络里推断的，待查。原页的排错提示保留一条有用的：穿透或爆跳多半是 <code>collisionvel</code> 不连续或 <code>collisiongrad</code> 太粗糙；想做”黏一会儿再滑走”，就把 tangentscale 先压到 0，再随时间插值回 1。</p>
+<p>这段 VEX 是示意，变量未声明；stickmin、stickmaxdist、normalscale、tangentscale 等参数名，以及 stickmin 典型值 0–0.2、作用深度 2–4 体素，均未核实。穿透或爆跳多半是 <code>collisionvel</code> 不连续或 <code>collisiongrad</code> 过于粗糙；要做“黏一段时间再滑走”，先把 tangentscale 压到 0，再随时间插值回 1。</p>
 <h2 id="边界与外力">边界条件和外力不是一回事</h2>
-<p>在沙滩 FLIP 工程里你连着问过：「这个输出的 v e l o c i t y 也可以直接连到 Flip Solver 的第四个端口吧，就是 Sop Flip Solver。」「这不都是一个导入一个 velocity 场，这有有什么区别啊？」「那这样一个设定成常理的值的话，那我加外力项不就没用了吗？我额外加 velocity 常不会被它给直接设定成常理的值吗？」同一个 velocity 场，放进力项是「往这个方向加速」的持续软推动，和重力同一类；放进边界条件是「边界上的速度就等于这个」的强制设定，力项在那片区域里确实会被覆盖。SOP FLIP 控制流体有两类手段：边界条件类（source、sink、第 4 输入的海面、碰撞体、封闭墙），都是「在某个 SDF 区域里规定有没有水、速度多少、压力多少」，只是区域不同；外力类（重力、POP Drag、wave force）。第 4 输入被强制的区域是「在水里」且「在域边界往里 velocity_band 个体素以内或在域外」。</p>
-<p>你也问过 wave force 是不是可以完全被替换掉：「那个waveforce真的一点价值都没有了吗，是不是可以完全替换掉了呢，我之前还觉得很厉害呢」。两类造浪各有用处：第 4 输入是边界注入，浪从域外流进来，物理自洽，适合大片涌浪，但要开口边界、侧边也会进浪、不好指定主角浪；wave force 像造浪水槽的推板，在封闭水箱里局部持续推，可控、便宜，能量是局部灌进去的，所以要靠阻力驯服。两者可以叠加：边界给背景涌浪，推力塑造主角浪。</p>
-<p>散度定理正好说明「体积里的量由它的边界决定」。你问过：「表面的 mass 它其实是二维的，然后体 mass 三维的……有限元的体积跟那个表面一层的 mass，它是一个二维和三维的映射关系，这对不对？」前半对，后半是「边界」而不是「映射」：表面是体积的边界，每取一次边界降一维（Tet Conform 反过来，把封闭表面填满四面体）；映射指的是 UV 展开那种关系。体积里散度的积分 = 边界上法向通量的积分，离散到每个体素，6 个面就是边界，「出去减进来」就是在边界上求和。</p>
-
+<p>同一个 velocity 场，放进力项是“沿这个方向加速”的持续软推动，与重力同类；放进边界条件是“边界上的速度就等于这个值”的强制设定，在那片区域内力项会被覆盖。SOP FLIP 控制流体有两类手段：边界条件类（source、sink、第 4 输入的海面、碰撞体、封闭墙），都是在某个 SDF 区域内规定有没有水、速度多少、压力多少，只是区域不同；外力类（重力、POP Drag、wave force）。第 4 输入被强制的区域是“在水中”且“在域边界向内 velocity_band 个体素以内或在域外”。</p>
+<p>两类造浪方式各有用途：第 4 输入是边界注入，浪从域外流入，物理自洽，适合大片涌浪，但需要开口边界，侧边也会进浪，难以指定主体浪；wave force 相当于造浪水槽的推板，在封闭水箱中局部持续推动，可控、廉价，但能量是局部注入的，需要靠阻力约束。两者可以叠加：边界给出背景涌浪，推力塑造主体浪。</p>
 <h2 id="碰撞体从哪来反作用力往哪去">碰撞体从哪来，反作用力往哪去</h2>
-<p>Static Object 把一段 SOP 几何加变换加碰撞和物理参数打包成 DOP 对象。它可以输出 Volume SDF（Use Volume Based Collision Detection 打开，先栅格化成 SDF，快而稳，FLIP / Pyro 用这个），也可以直接用多边形表面做碰撞（关掉时，适合薄片、开孔复杂的 mesh）。在 FLIP / Pyro 中，Static Object 是 Gas Build Collision Mask 的输入源；在 Bullet / Cloth / POP 中则直接参与各自的碰撞解算。它附带的子数据有 Geometry、Position / Velocity（由变换或 SOP 形变推出）、Collision（FLIP / Pyro 会被采样成 <code>collision</code> SDF 与 <code>collisionvel</code>）、Physical（Bounce、Friction 等）。在 FLIP / Pyro 里的数据流就是：</p>
+<p>Static Object 把一段 SOP 几何加变换、碰撞与物理参数打包为 DOP 对象。它可以输出 Volume SDF（开启 Use Volume Based Collision Detection，先栅格化为 SDF，快而稳，FLIP / Pyro 使用这一方式），也可以直接用多边形表面做碰撞（关闭时，适合薄片、开孔复杂的 mesh）。在 FLIP / Pyro 中，Static Object 是 Gas Build Collision Mask 的输入源；在 Bullet / Cloth / POP 中则直接参与各自的碰撞解算。它附带的子数据有 Geometry、Position / Velocity（由变换或 SOP 形变推出）、Collision（在 FLIP / Pyro 中被采样为 <code>collision</code> SDF 与 <code>collisionvel</code>）、Physical（Bounce、Friction 等）。在 FLIP / Pyro 中的数据流：</p>
 <pre class="txt"><code>Static Object (SOP 几何)
   → Gas Build Collision Mask    # 生成 collision SDF + collisionvel
   → Gas SDF to Fog              # 生成 collisionweights
   → Gas Enforce Boundary        # 处理壁面速度条件
   → Gas Project Non Divergent   # 压力投影</code></pre>
-<p>所以 Static Object 只负责把几何搬进 DOP、提供初步碰撞参数，真正的 SDF 采样和权值计算由下游 microsolver 完成。关键一点：Static Object 可以带任意世界或对象级动画，甚至逐帧形变，它只是不受其他物体或力场回馈，不被 RBD / Bullet 解算器更新 Position，所以带关键帧或 BlendShape 的几何可以直接当动碰撞体。原页那张 Mode / Division Method / Sign Sweep Threshold / Tolerance 的参数表（含”默认 3”“默认 0.001”）没有出处，已删；Bullet Shape 那几行属于刚体，放到 Constraints Dynamics。</p>
-<p>反方向是 Gas Feedback：涉及刚体与流体的交互，计算逻辑是提取流体在解算不可压缩性时产生的压力场，然后把这个压力转化为物理受力，反向施加给碰撞体。和 Pyro 一样，FLIP 也靠它把力传回 RBD，实现浮力、液体推动物体这类效果，这同样依赖 DOP 那一整套体系。你在原页末尾只记了一个词”collision weight”，原页那张截图放在下面，原图没有文字说明。</p>
-<figure class="ixg box"><span class="tag">原页配图 · Gas Feedback</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/21e3d28547268033b824c11c9673df04/image.png" alt="原页配图 1" loading="lazy"></div></figure>
-
-<blockquote class="src"><p>原笔记（7 篇）：Gas Enforce Boundary（边界条件：直接改格点值）、碰撞思路、Collision Pipleline、Gas Collision Detect、Stick on collsion（Flip）、Static Object、Gas Feedback</p>
-</blockquote>
+<p>Static Object 只负责把几何带入 DOP、提供初步的碰撞参数，SDF 采样与权重计算由下游微解算器完成。Static Object 可以带任意世界级或对象级动画，甚至逐帧形变；它只是不受其他物体或力场的反馈，不被 RBD / Bullet 解算器更新 Position，因此带关键帧或 BlendShape 的几何可以直接作为运动碰撞体。</p>
+<p>反方向是 Gas Feedback：它提取流体在求解不可压缩性时产生的压力场，结合 collision weights 把压力转化为受力，反向施加给碰撞体。FLIP 与 Pyro 一样依靠它把力传回 RBD，实现浮力、液体推动物体等效果，这同样依赖 DOP 的整套数据体系。</p>
+<figure class="ixg box"><span class="tag">图 · Gas Feedback</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/21e3d28547268033b824c11c9673df04/image.png" alt="配图 1" loading="lazy"></div></figure>
 </article>
-<nav class="pn"><a href="diffuse.html"><span>← 08</span>扩散：Diffuse、Viscosity、Blur</a><a class="n" href="weights.html"><span>10 →</span>权重进投影矩阵：surfaceweights 与 collisionweights</a></nav>
+<nav class="pn"><a href="extrapolate.html"><span>←</span>外推与补粒子：Extrapolate、reseed、droplet</a><a class="n" href="dissipation.html"><span>→</span>耗散与补偿：能量被谁吃掉了</a></nav>
 </main>
 </body>
 </html>

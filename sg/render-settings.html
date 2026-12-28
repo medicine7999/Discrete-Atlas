@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>渲染设置：Render Settings、Render Geometry Settings 与 VEX · 场景与管线</title>
-<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
+<title>渲染设置：Render Settings、Render Geometry Settings 与 VEX · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「场景与管线」中的一页：渲染设置：Render Settings、Render Geometry Settings 与 VEX。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,36 +70,26 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="lop-constraints.html" aria-label="上一篇">←</a><span class="dim mono">03 / 12</span><a href="material-integral.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#scene">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="lop-constraints.html" aria-label="上一篇">←</a><a href="material-integral.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>03</b>　渲染设置　·　引用 3 篇笔记</div><h1>渲染设置：Render Settings、Render Geometry Settings 与 VEX</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#scene" style="color:inherit;text-decoration:none">场景与管线</a></div><h1>渲染设置：Render Settings、Render Geometry Settings 与 VEX</h1></div>
 <article>
-<p>渲染设置这一层归根到底还是在描述场景，不做计算：Render Settings 在 /Render 下写一个 UsdRenderSettings prim，描述整次渲染的配置，也给 Karma 的几何属性提供默认值；Render Geometry Settings 把渲染器专属属性作为 primvar 写到选中的几何 prim 上，是对象级的局部值。真正的计算从 ROP USD Render 把 Stage 交给 Hydra 那一下才开始。</p>
-<p>你在旧的 Render Settings 页上留了三条评论，这一页就按它们当主线：</p>
-<blockquote>
-<p>归根到底还是在做场景的描述，不涉及到计算</p>
-<p>从schema prim角度去理解，参考AI对话，我觉得会非常简单</p>
-<p>USD Stage 构建完成 → ROP USD Render 调用 Hydra API → Hydra Delegate 调用对应渲染器的 C++ 实现（动态库）去执行渲染计算。</p>
-</blockquote>
-<blockquote class="pend"><p><b>按建议先定</b>　Gas Dynamics 的”速度场缩放后如何匹配运动模糊”是否搬来、放在哪；这里先按建议并进本页的运动模糊一节，你要改就说。</p>
-</blockquote>
+<p>渲染设置这一层仍然是场景描述，不涉及计算。Render Settings 在 /Render 下写一个 UsdRenderSettings prim，描述整次渲染的配置，并为 Karma 的几何属性提供默认值；Render Geometry Settings 把渲染器专属属性作为 primvar 写到选中的几何 prim 上，是对象级局部值。两者都应从 schema prim 的角度理解：设置不是节点上的参数，而是 Stage 上某个 prim 的某个属性。计算从 ROP USD Render 把 Stage 交给 Hydra 时才开始：Stage 构建完成 → ROP USD Render 调用 Hydra API → Hydra Delegate 调用对应渲染器的 C++ 实现（动态库）执行渲染计算。</p>
 <h2 id="从-stage-到渲染器">从 Stage 到渲染器</h2>
-<p>整条后端调用写成流水线就是：</p>
 <pre class="txt"><code>Render Settings LOP  →  在 Stage 中写入 UsdRenderSettings Prim
              ↓
-ROP USD Render   →  指定要用哪个 UsdRenderSettings
+ROP USD Render   →  指定使用哪个 UsdRenderSettings
              ↓
 Hydra Render Delegate (Karma XPU/CPU)
              ↓
 调用 C++ 渲染核心 → CPU 线程池 / GPU Kernels</code></pre>
-<p>Render Settings LOP 只是在 USD 里定义一堆变量；ROP USD Render 触发 Hydra 渲染管线，把 USD 的设置传给对应的渲染器，调用后端；Hydra Delegate 才是真正调用光线追踪、采样、降噪的底层实现。所以 Render Settings 是一个 USD Stage 的配置节点，它不直接执行计算，只往当前 LOP Stage 添加或修改参数数据，形成一个带渲染设置的 USD 文件或 Stage，这些设置符合 USD 的 UsdRender schema。写进去的属性大致三类：渲染参数（光线反射 / 折射次数、采样率、噪声阈值等），特性开关（运动模糊、景深、Caustics 等），渲染器特定参数（Karma、Hydra、RenderMan、Arnold 等各自的扩展属性）。</p>
+<p>Render Settings LOP 只在 USD 中定义一组变量；ROP USD Render 触发 Hydra 渲染管线，把 USD 中的设置交给对应渲染器的后端；Hydra Delegate 才是调用光线追踪、采样、降噪的底层实现。Render Settings 不直接执行计算，只向当前 LOP Stage 添加或修改符合 UsdRender schema 的参数数据。写入的属性大致分三类：渲染参数（反射 / 折射次数、采样率、噪声阈值等），特性开关（运动模糊、景深、焦散等），渲染器专属参数（Karma、Hydra、RenderMan、Arnold 等各自的扩展属性）。</p>
 <h2 id="render-settings-与-render-geometry-settings">Render Settings 与 Render Geometry Settings</h2>
-<p>Render Settings 创建或编辑 /Render 下的 UsdRenderSettings prim，描述一次渲染的配置，例如相机、分辨率、输出产品、渲染目的，以及 Karma 等渲染器的设置。Karma 的 Default Geometry Settings 是其中一个子类用途：为对象级几何属性提供默认值。它不等于”所有属性都只是全局几何参数”。（旧页写作”影响对象：所有 Geometry 默认都会按照这里的设置去渲染”，这里按新页改正：Default Geometry Settings 只是 Render Settings 的一个子用途，给出的是可以被对象局部值盖掉的默认值。）</p>
-<p>Render Geometry Settings 针对匹配的几何 prim（某个集合 Collection 或 prim 路径）设置渲染器专属属性。Karma 的对象属性包括采样质量、几何细分、运动模糊，以及 diffuse / reflection / refraction 等 ray limit。它写的是目标 prim 上的对象级属性，不是另一个通用的 UsdRenderSettings schema prim。典型用途：主角角色用更高采样、背景角色低采样；只对流体体积调低步长；某个物体关闭运动模糊。对应地，Render Settings 那边的典型用途是给全场统一开 / 关运动模糊，统一体积步长、Volume Filter、采样质量。</p>
-<p>两者有些属性家族相同，但一个是渲染级 / 默认值，一个是对象级 / 局部值。渲染时先看对象上有没有 Render Geometry Settings 写下的局部值，有就用它，没有就回退到 Render Settings 的默认值。</p>
-<h2 id="同一类属性可以有全局默认和局部值">同一类属性可以有全局默认和局部值</h2>
-<p>例如 Karma 的反射次数：Render Settings 中的 Default Geometry Settings 可以为对象设默认值；Render Geometry Settings 可以只给主角镜面物体设更高的局部 Reflection Limit，其他对象继续用默认值。通常对象上的本地值优先；Karma 的 Override Geometry Settings 可以对指定属性改成由全局值覆盖对象值。</p>
-<p>Reflection Limit / Refraction Limit 控制 ray path 最多继续多少次反射 / 折射，不是材质表面反射率或粗糙度。要让表面更像镜子，应调整材质；要让镜面间的多次反射继续传播，才考虑提高 limit。</p>
+<p>Render Settings 创建或编辑 /Render 下的 UsdRenderSettings prim，描述一次渲染的配置：相机、分辨率、输出产品、渲染目的，以及 Karma 等渲染器的设置。Karma 的 Default Geometry Settings 只是其中一个子用途，为对象级几何属性提供默认值，这些默认值可以被对象上的局部值覆盖。</p>
+<p>Render Geometry Settings 针对匹配的几何 prim（某个 Collection 或 prim 路径）设置渲染器专属属性。Karma 的对象属性包括采样质量、几何细分、运动模糊，以及 diffuse / reflection / refraction 等 ray limit。它写的是目标 prim 上的对象级属性，而不是另一个 UsdRenderSettings prim。典型用途：主角高采样、背景角色低采样；只对流体 Volume 调低步长；对某个物体关闭运动模糊。Render Settings 一侧的典型用途则是全场统一开关运动模糊，统一 Volume 步长、Volume Filter、采样质量。</p>
+<h2 id="同一类属性可以有全局默认和局部值">同一类属性的全局默认与局部值</h2>
+<p>两者的属性家族部分相同，但一个是渲染级默认值，一个是对象级局部值。渲染时先查对象上是否有 Render Geometry Settings 写下的局部值，有则用之，否则回退到 Render Settings 的默认值。以 Karma 的反射次数为例：Default Geometry Settings 为所有对象设默认值；Render Geometry Settings 只给主角镜面物体设更高的局部 Reflection Limit，其他对象沿用默认值。Karma 的 Override Geometry Settings 可以把指定属性改为由全局值覆盖对象值。</p>
+<p>Reflection Limit / Refraction Limit 控制 ray path 最多继续多少次反射 / 折射，与材质表面反射率或粗糙度无关。要让表面更像镜子，应调整材质；要让镜面之间的多次反射继续传播，才提高 limit。</p>
 <h2 id="从-usd-schema-prim-看数据落点">从 USD schema prim 看数据落点</h2>
 <pre class="txt"><code>/Render/MainSettings         UsdRenderSettings prim
   ├─ 渲染相机、分辨率、产品等
@@ -107,7 +97,7 @@ Hydra Render Delegate (Karma XPU/CPU)
 
 /World/Hero                  UsdGeomXform 或 UsdGeomMesh prim
   └─ primvars:karma:object:reflectlimit  （对象级局部值）</code></pre>
-<p>UsdRenderSettings 是 OpenUSD 渲染配置 schema；Karma 的对象属性是渲染器专属约定，Karma 将几何渲染属性作为 primvars 使用。Primvar 可以放在父级 Xform 上并由子级几何继承；如果只想影响一个 Mesh，就把值写在那个 Mesh prim 上。这就是”从 schema prim 角度去理解”落到实处的样子：设置不是飘在节点里的参数，而是 Stage 上某个 prim 的某个属性，看一眼 Scene Graph Tree 就知道它写在哪、谁会继承它（补写）。schema 本身是什么，见 <a href="usd-compose.html">OpenUSD 场景图：数据层、合成运算、语义层</a>。</p>
+<p>UsdRenderSettings 是 OpenUSD 的渲染配置 schema；Karma 的对象属性是渲染器专属约定，以 primvar 形式存储。Primvar 可以放在父级 Xform 上由子级几何继承；只想影响一个 Mesh 时，把值写在该 Mesh prim 上。查看场景树即可确定一个设置写在哪个 prim、被谁继承。schema 的含义见 <a href="usd-compose.html#右边stage贴了标签的场景树">OpenUSD 场景图</a>。</p>
 <figure class="f-sg-render-settings box"><span class="tag">图 · 设置写在哪个 prim 上</span>
 <style>
 .f-sg-render-settings{margin:2.2em 0;padding:34px 20px 18px}
@@ -274,19 +264,15 @@ draw();
 </script>
 </figure>
 <h2 id="用-lop-attribute-wrangle-写一个局部值">用 LOP Attribute Wrangle 写一个局部值</h2>
-<p>在 Attribute Wrangle LOP 的 Primitives 中指定目标 prim，例如 /World/Hero/mesh，VEX 可以直接写：</p>
+<p>在 Attribute Wrangle LOP 的 Primitives 中指定目标 prim，例如 /World/Hero/mesh，VEX 直接写：</p>
 <pre class="c"><code>usd_setprimvar(0, @primpath, &quot;karma:object:reflectlimit&quot;, 4.0);
 usd_setprimvar(0, @primpath, &quot;karma:object:refractlimit&quot;, 6.0);</code></pre>
-<p><span class="citation" data-cites="primpath">@primpath</span> 是当前被处理的 USD prim 路径；0 表示当前 stage。传给 usd_setprimvar() 的名称不带 primvars: 前缀，USD 中最终对应 primvars:karma:object:…。Render Geometry Settings 节点做的也就是这件事，只是多了界面和匹配规则（补写）。</p>
+<p><span class="citation" data-cites="primpath">@primpath</span> 是当前处理的 USD prim 路径，0 表示当前 stage。传给 usd_setprimvar() 的名称不带 primvars: 前缀，在 USD 中最终对应 primvars:karma:object:…。Render Geometry Settings 节点做的也是这件事，只是多了界面和匹配规则。</p>
 <h2 id="运动模糊">运动模糊</h2>
-<p>运动模糊也有不同作用范围：相机快门和全局开关影响整次渲染；几何对象的 transform / deformation / velocity blur 设置控制特定对象如何参与模糊。景深主要由相机参数控制，Render Settings 也可全局关闭景深。快门窗口 shutter:open / shutter:close 写在相机 prim 上，见 <a href="camera.html">USD 相机与 Lens Model</a>。</p>
-<p>体积做速度模糊时有一个容易踩的坑，是你看篝火教程时问的：</p>
-<blockquote>
-<p>教程作者他把它放大到了一米就是一个篝火的发射源他放大了一米左右。很多作者都是固定一米左右来模拟，这样参数确实很省心。但想知道它后面渲染的时候怎么运动模糊重新缩放回来而保持能匹配上原来运动因为这个运动模糊，用到这个速度曲线好像是比例变量的</p>
-</blockquote>
-<p>答案：把体积缩小后，速度场 vel 里的数值不会自动跟着缩小。运动模糊直接读 vel 的数值，所以几何缩小了 10 倍、速度却还是原来的大小，拖尾就会长 10 倍，对不上原来的运动。Karma 做速度模糊时，每个体素的位移大约是</p>
+<p>运动模糊有不同的作用范围：相机快门和全局开关影响整次渲染；几何对象上的 transform / deformation / velocity blur 设置控制特定对象如何参与模糊。景深主要由相机参数控制，Render Settings 也可全局关闭景深。快门窗口 shutter:open / shutter:close 写在相机 prim 上，见 <a href="camera.html">USD 相机与 Lens Model</a>。</p>
+<p>Volume 按固定尺度（常见为发射源约 1 米）模拟、渲染时再整体缩放，是常见做法，此时速度模糊必须单独处理：缩放 Volume 时速度场 vel 中的数值不会随之缩放，而运动模糊直接读取 vel。几何缩小 10 倍、速度保持原值，拖尾就长出 10 倍，与原运动不匹配。Karma 做速度模糊时，每个体素的位移约为</p>
 <pre class="txt"><code>位移 ≈ vel × 快门时长（帧） / fps</code></pre>
-<p>只要 vel 和几何按同一个比例缩放，模糊就和原来的运动匹配。比如按 1 米模拟、渲染时整体缩小到 0.1，就在缩放几何的同时把 vel 也乘 0.1（例如在 Volume Wrangle 里写 <code>v@vel *= 0.1;</code>）（补写）。体积怎么被渲染器采样、velocity blur 在体积上怎么用，见 <a href="volume-shading.html">Volume 着色</a>。</p>
+<p>只要 vel 与几何按同一比例缩放，模糊即与原运动匹配。例如按 1 米模拟、渲染时整体缩小到 0.1，就在缩放几何的同时把 vel 乘 0.1（Volume Wrangle 中写 <code>v@vel *= 0.1;</code>）。Volume 如何被渲染器采样，见 <a href="volume-shading.html">Volume 着色</a>。</p>
 <figure class="f-sg-render-settings-mb box"><span class="tag">图 · 缩放之后的速度模糊</span>
 <style>
 .f-sg-render-settings-mb{margin:2.2em 0;padding:34px 20px 18px}
@@ -325,7 +311,7 @@ usd_setprimvar(0, @primpath, &quot;karma:object:refractlimit&quot;, 6.0);</code>
 <button type="button" data-op="vel">vel 同比缩放：关</button>
 </div>
 <p class="ro" id="f-sg-render-settings-mb-ro"></p>
-<figcaption>上下两行是同一团体积：上行按 1 米模拟，下行是渲染时整体缩放 s 倍后的样子，为了好比较放大到同样大小来画，标尺写着真实尺寸。紫色的一串淡影是速度模糊在快门时间里扫过的位置，位移 ≈ vel × 快门（帧）/ fps。vel 不跟着缩放时下行拖尾比绿色虚线标的应有长度长 1/s 倍；打开"vel 同比缩放"，两行就一样了。vel = 24 m/s、24 fps 是示例值。</figcaption>
+<figcaption>上下两行是同一团 Volume：上行按 1 米模拟，下行是渲染时整体缩放 s 倍后的样子，为了好比较放大到同样大小来画，标尺写着真实尺寸。紫色的一串淡影是速度模糊在快门时间里扫过的位置，位移 ≈ vel × 快门（帧）/ fps。vel 不跟着缩放时下行拖尾比绿色虚线标的应有长度长 1/s 倍；打开"vel 同比缩放"，两行就一样了。vel = 24 m/s、24 fps 是示例值。</figcaption>
 <script>
 {
 /*CORE*/
@@ -400,18 +386,16 @@ draw();
 </script>
 </figure>
 <h2 id="rop-usd-render-做了什么">ROP USD Render 做了什么</h2>
-<p>USD Render ROP 不是另一种设置节点：它读取 LOP Stage、写出 USD，并启动 husk 等渲染进程。本质上在对接 USD 的 Hydra 接口。它负责：</p>
+<p>USD Render ROP 不是另一种设置节点：它读取 LOP Stage、写出 USD，并启动 husk 等渲染进程，本质上是对接 USD 的 Hydra 接口。职责为：</p>
 <ol type="1">
 <li>从指定的 LOP 网络输出（Stage）获取 USD 数据</li>
 <li>确认渲染设置（Render Settings Prim Path）</li>
-<li>调用对应的 Hydra Delegate / 渲染器后端（如 Karma CPU/XPU、HdStorm、Arnold Hydra、RenderMan Hydra 等）</li>
+<li>调用对应的 Hydra Delegate / 渲染器后端（Karma CPU/XPU、HdStorm、Arnold Hydra、RenderMan Hydra 等）</li>
 <li>控制帧范围、输出文件路径、渲染模式（交互 / 离线批量）</li>
 </ol>
-<p>执行时，它解析 Render Settings 里的参数，通过 USD / Hydra API 把这些参数交给渲染器，渲染器再调用自己的 C++ / GPU / CPU 代码去做光线追踪、采样、降噪等实际计算。到这里才离开”描述”进入”计算”。</p>
-<blockquote class="src"><p>原笔记（3 篇）：Solaris 渲染设置：Render Settings、Render Geometry Settings 与 VEX、Render Settings 和 ROP USD Rendering、速度场缩放后如何匹配运动模糊</p>
-</blockquote>
+<p>执行时，它解析 Render Settings 中的参数，经 USD / Hydra API 交给渲染器，渲染器再调用自身的 C++ / GPU / CPU 代码完成光线追踪、采样、降噪等计算。至此才从描述进入计算。</p>
 </article>
-<nav class="pn"><a href="lop-constraints.html"><span>← 02</span>LOP 约束节点的实现：VEX 与 CHOP</a><a class="n" href="material-integral.html"><span>04 →</span>材质在算什么：积分与概率</a></nav>
+<nav class="pn"><a href="lop-constraints.html"><span>←</span>LOP 约束节点的实现：VEX 与 CHOP</a><a class="n" href="material-integral.html"><span>→</span>材质在算什么：积分与概率</a></nav>
 </main>
 </body>
 </html>

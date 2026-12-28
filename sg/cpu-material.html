@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>为什么复杂材质还得回 CPU · 场景与管线</title>
-<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
+<title>为什么复杂材质还得回 CPU · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「场景与管线」中的一页：为什么复杂材质还得回 CPU。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,15 +70,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="openpbr.html" aria-label="上一篇">←</a><span class="dim mono">06 / 12</span><a href="volume-shading.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#scene">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="openpbr.html" aria-label="上一篇">←</a><a href="volume-shading.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>06</b>　材质　·　引用 1 篇笔记</div><h1>为什么复杂材质还得回 CPU</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#scene" style="color:inherit;text-decoration:none">场景与管线</a></div><h1>为什么复杂材质还得回 CPU</h1></div>
 <article>
-<p>你在 ocean材质编译 页留的评论就是这页的结论：“复杂材质的编译和计算还得靠 CPU。”老的 Ocean Surface 是 VEX 材质，着色时现场读波谱、算置换、查泡沫粒子，Karma XPU 不执行 VEX 材质，所以只有两条路：把这段计算挪到渲染之前烘焙成贴图，或者换成渲染器自己会算的 Houdini Procedural: Ocean。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　Gas Dynamics 那 4 篇渲染页是否接收、放在哪；这里先按建议接收，ocean材质编译单独成这一篇短页，你要改就说。</p>
-</blockquote>
-<p>这是 <a href="material-integral.html">材质在算什么</a> 里”描述与计算”那条线的一个实例：材质本该只是交给 Hydra 的参数，但老 Ocean 材质里夹带了一整段波谱求值的计算，这段计算归渲染器执行，而 XPU 执行不了它。CPU 和 GPU 在杂乱材质上各自便宜在哪，见 Computing Language 的 CPU 渲染器页。</p>
-<p>新老流程本质上一样：都是在渲染时、每一帧对海面 mesh 做置换。区别只是新流程把”烘焙置换图”这一步挪进了渲染器里现算。</p>
+<p>复杂材质的编译与计算仍然依赖 CPU。材质本应只是交给 Hydra 的参数，但VEX 版 Ocean Surface 材质中夹带了一整段波谱求值：它是 VEX 材质，着色时现场读取波谱、计算置换、查找泡沫粒子。这段计算归渲染器执行，而 Karma XPU 不执行 VEX 材质。因此只有两条路：把这段计算挪到渲染之前烘焙成贴图，或者换成渲染器自身能够计算的 Houdini Procedural: Ocean。这是 <a href="material-integral.html#描述与计算">描述与计算</a> 分离不彻底的一个实例。CPU 与 GPU 在材质繁杂的路径追踪上各自的代价，见 <a href="../cl/cpu-core.html#渲染里的例子cpu-渲染器为什么还活着">CPU 渲染器为什么还活着</a>。</p>
+<p>新旧流程本质相同：都在渲染时、逐帧对海面 mesh 做置换。区别只在于新流程把“烘焙置换图”这一步挪进渲染器内部现算。</p>
 <figure class="f-sg-cpu-material box"><span class="tag">图 · XPU 能渲 / 不能渲的路</span>
 <style>
 .f-sg-cpu-material{margin:2.2em 0;padding:34px 20px 18px}
@@ -193,8 +190,8 @@ draw();
 }
 </script>
 </figure>
-<h2 id="xpu-为什么读不了老-ocean-材质">XPU 为什么读不了老 Ocean 材质</h2>
-<p>老的 Ocean Surface 是 VEX 材质，着色时实时读取波谱、计算置换，还会去查找泡沫粒子。Karma XPU 只支持 USD Preview Surface、MaterialX 和 Karma 专用节点，VEX 材质一律不支持。所以思路是把 VEX 在着色时做的计算提前算好，材质换成 XPU 能读的 MaterialX。</p>
+<h2 id="xpu-为什么读不了老-ocean-材质">XPU 为什么无法执行 VEX 版 Ocean 材质</h2>
+<p>Karma XPU 只支持 USD Preview Surface、MaterialX 与 Karma 专用节点，不支持任何 VEX 材质。可行的做法是把 VEX 在着色时做的计算提前完成，材质改用 XPU 能读取的 MaterialX。VEX 版 Ocean Surface 的各部分与对应处理：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -230,25 +227,16 @@ draw();
 <td>单独处理</td>
 </tr>
 <tr class="odd">
-<td>水下体积</td>
+<td>水下 Volume</td>
 <td>官方建议配 Uniform Volume，负责衰减和散射</td>
 <td>换成 XPU 支持的体积材质</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="老流程烘焙置换再在合成里拼">老流程：烘焙置换，再在合成里拼</h2>
-<p>你原来记的做法：“ocean 材质是没办法用 xpu 渲染的，这个也是这些镜头最头疼的地方。方法有些考验合成。海水的折射和反射是两种材质分开处理渲染的，最后在合成中在需要的地方添加折射。”</p>
-<ol type="1">
-<li>海水反射用 MaterialX 的 standard 材质，置换图要用海洋工具提前 bake 成序列（SideFX 官方视频讲过怎么 bake，原页有链接）。</li>
-<li>置换图的红绿蓝顺序要调整，要不然置换出来的效果不对（浪的方向不对），这一步在材质里处理。</li>
-<li>折射用 pyro preview 材质单独渲染，渲的是水下的透光和深度衰减，不是泡沫粒子。</li>
-<li>反射、折射两层在合成里叠加；渲反射时带一个 position 层（P），在合成里控制折射出现的区域。</li>
-</ol>
-<p>这套是 Houdini 19.5 加 XPU 时代的做法。烘焙这一步在做什么：波谱是生成海浪的参数（一堆不同频率的波叠加），烘焙就是把每一帧的计算结果存成贴图。Ocean Evaluate SOP 打开 UV Attribute，给 mesh 加采样用的 uv；在 Export to Texture 页设 Channels（置换和 cusp 存进哪些通道）、Raster Depth（16 位浮点就够）、Bake All Displacements to One Layer（把所有层、遮罩、噪波合成一张贴图）；按帧范围输出贴图序列；MaterialX 材质里按 uv 读贴图接到置换上，cusp 通道当白浪遮罩。</p>
-<p>你的类比：“贴图像录好的视频，分辨率和帧数都固定；波谱像公式，代入时间就能算出任意一帧。”烘焙就是把公式提前播成视频，换来 XPU 能读，代价是分辨率和帧数被钉死。</p>
-<h2 id="新流程houdini-procedural-oceanhoudini-20-起">新流程：Houdini Procedural: Ocean（Houdini 20 起）</h2>
-<p>不再烘焙贴图，只缓存两样：波谱模板 bgeo.sc（一帧就够）和泡沫粒子序列（要完整帧数）。渲染时由程序化节点现算置换，支持 Karma CPU、XPU 和第三方渲染器。内置三个材质：Surface（海面）、Interior（水下体积）、Proxy（视口显示），Surface 默认是 MaterialX。老 VEX Ocean 材质在 XPU 下依然不能用。</p>
-<p>用 USD 来看两条流程的差别：</p>
+<h2 id="老流程烘焙置换再在合成里拼">烘焙：把解析函数固化为采样</h2>
+<p>波谱是生成海浪的参数，即一组不同频率的波的叠加，是时间的解析函数，可以在任意一帧求值；烘焙就是把每一帧的求值结果存成贴图序列，分辨率与帧数随之固定。烘焙换来 XPU 可读，代价是分辨率与帧数被钉死。烘焙时置换与 cusp 写入贴图的不同通道，MaterialX 材质按 uv 读取贴图接到置换上，cusp 通道作为白浪遮罩。在这条流程下，海水的反射与折射用两种材质分开渲染（折射一层负责水下透光与深度衰减），在合成中按需要的区域叠加折射。</p>
+<h2 id="新流程houdini-procedural-oceanhoudini-20-起">渲染器内求值：Houdini Procedural: Ocean（Houdini 20 起）</h2>
+<p>不再烘焙贴图，只缓存两样：波谱模板 bgeo.sc（一帧即可）与泡沫粒子序列（需要完整帧数）。渲染时由程序化节点现算置换，支持 Karma CPU、XPU 与第三方渲染器。内置三个材质：Surface（海面）、Interior（水下 Volume）、Proxy（视口显示），Surface 默认为 MaterialX。VEX 版 Ocean 材质在 XPU 下依然不可用。两条流程在 USD 中的差别：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -265,8 +253,8 @@ draw();
 <tbody>
 <tr class="odd">
 <td>几何 prim</td>
-<td>2 个：海面 mesh + 水下体积</td>
-<td>2 个：海面 + 水下均匀体积</td>
+<td>2 个：海面 mesh + 水下 Volume</td>
+<td>2 个：海面 + 水下均匀 Volume</td>
 </tr>
 <tr class="even">
 <td>材质 prim</td>
@@ -290,22 +278,19 @@ draw();
 </tr>
 </tbody>
 </table></div>
-<p>注意新流程的海面在渲染时才细分、置换出来，所以 Scene Graph 里看到的层级和最终渲染的几何不完全对应。</p>
-<h2 id="渲染时置换具体做什么">渲染时置换具体做什么</h2>
+<p>新流程的海面在渲染时才细分、置换，因此场景树中看到的层级与最终渲染的几何并不完全对应。</p>
+<h2 id="渲染时置换具体做什么">渲染时置换的计算</h2>
 <pre class="txt"><code>dice(mesh, camera, dicing_quality)      # 按相机细分低精度 mesh：近处密、远处稀
 for 每个新点:
     offset = spectrum(t).eval(uv)       # 按当前时间的波谱单独算 XYZ 偏移
     position += offset                  # 不只是上下起伏，浪尖会被挤尖
     cusp, foam = ...                    # 同时生成 primvar，给材质画白浪和泡沫</code></pre>
-<p>（上面的流水线写法是按原页三步改写的。）（补写）细分出来的新点本来没有浪的信息，每个点都按当前时间的波谱单独算偏移，大浪和小波都来自同一个波谱。</p>
-<p>cusp 的来历：对水平置换求偏导得到 2×2 的局部拉伸矩阵 J（原文写作局部拉伸矩阵）。det J ≈ 1 是没有变形，det J &lt; 1 是被挤压（接近浪尖），det J &lt; 0 是水面翻折。Houdini 里 cusp 低于 0 表示被拉开、大于 1 表示翻折，和 cusp ≈ 1 − det J 吻合，但具体公式文档没写，属于推断。局部拉伸矩阵怎么从频谱算出来，见 Gas Dynamics 的海面求值页。</p>
+<p>细分出的新点本身没有浪的信息，每个点都按当前时间的波谱单独求偏移，大浪与小波都来自同一个波谱。</p>
+<p>cusp 的来源：对水平置换求偏导得到 2×2 的局部拉伸矩阵 J。det J ≈ 1 表示无变形，det J &lt; 1 表示被挤压（接近浪尖），det J &lt; 0 表示水面翻折。Houdini 中 cusp 低于 0 表示被拉开、大于 1 表示翻折，与 cusp ≈ 1 − det J 吻合；具体公式文档未给出，此关系为推断。局部拉伸矩阵如何由频谱求出，见 <a href="../gas/ocean-eval.html">海面求值</a>。</p>
 <h2 id="为什么不直接输入高精度-mesh">为什么不直接输入高精度 mesh</h2>
-<p>可以直接用。默认用渲染时置换，主要是为了大场景、长镜头。数据量：4096×4096 的 mesh 约 1680 万点，每帧约 700 MB，240 帧上百 GB（粗略估算）。精度分配：渲染时置换按相机自动分配密度。加载：Solaris 视口和 USD 场景更轻。所以小范围、短镜头直接缓存高精度 mesh 更简单；大海面、能看到地平线、长镜头时渲染时置换更划算。</p>
-<p>原页参考了 SideFX 文档的 Houdini Procedural: Ocean（Solaris 与 20.5 的 LOP 节点页）、Karma XPU、Ocean Surface 材质、Ocean Evaluate SOP，以及一篇 Karma XPU and Guided Oceans in Houdini 20 的文章。</p>
-<blockquote class="src"><p>原笔记（1 篇）：ocean材质编译</p>
-</blockquote>
+<p>直接缓存高精度 mesh 是可行的。默认采用渲染时置换，主要服务于大场景、长镜头。数据量：4096×4096 的 mesh 约 1680 万点，每帧约 700 MB，240 帧达上百 GB（粗略估算）。精度分配：渲染时置换按相机自动分配密度。加载：Solaris 视口与 USD 场景更轻。因此小范围、短镜头直接缓存高精度 mesh 更简单；大海面、可见地平线、长镜头时渲染时置换更划算。</p>
 </article>
-<nav class="pn"><a href="openpbr.html"><span>← 05</span>OpenPBR 的参数结构：界面、介质与混合</a><a class="n" href="volume-shading.html"><span>07 →</span>Volume 着色：Standard Volume 与 Whitewater</a></nav>
+<nav class="pn"><a href="openpbr.html"><span>←</span>OpenPBR 的参数结构：界面、介质与混合</a><a class="n" href="volume-shading.html"><span>→</span>Volume 着色：Standard Volume 与 Whitewater</a></nav>
 </main>
 </body>
 </html>

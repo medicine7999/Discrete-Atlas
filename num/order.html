@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>阶数与 Big-O：误差阶 vs 复杂度 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>阶数与 Big-O：误差阶 vs 复杂度 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「子步推进」中的一页：阶数与 Big-O：误差阶 vs 复杂度。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,12 +80,11 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="step.html" aria-label="上一篇">←</a><span class="dim mono">22 / 22</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="step.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>22</b>　时间积分与误差　·　引用 1 篇笔记</div><h1>阶数与 Big-O：误差阶 vs 复杂度</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>阶数与 Big-O：误差阶 vs 复杂度</h1></div>
 <article>
-<p>方程的阶数和格式的阶数，“嗯 一个说问题 一个说解法”。“方程的阶看最高阶导数 决定解的性质 适定性 还有边界条件要几个”；“格式的阶是泰勒展开出来的截断误差 h 的指数 说的是离散近似有多准 收敛有多快”（局部逐阶多项式逼近即局部逐阶多项式逼近）。</p>
-<p>方程的阶数描述问题本身，格式的阶数描述求解方法，两者是不同的概念。</p>
+<p>方程的阶与格式的阶，一个描述问题，一个描述解法。方程的阶看最高阶导数，决定解的性质、适定性以及需要几个边界条件；格式的阶是局部逐阶多项式逼近得到的截断误差中 h 的指数，描述离散近似的精度与收敛速度。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -116,7 +115,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>还有第三种”收敛”别和这两个混：迭代解线性方程组时，误差每轮缩小多少（原页评论”迭代的收敛性”），见 <a href="local-iter.html">局部迭代</a> 和 <a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<p>还有第三种“收敛”不可与这两者混淆：迭代解线性方程组时误差每轮缩小多少，见 <a href="local-iter.html">局部迭代</a> 和 <a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
 <h2 id="阶数怎么算">阶数怎么算</h2>
 <p>k 阶格式的误差约为 O(hᵏ)，h 是网格尺寸或时间步长。步长减半，一阶误差减半，二阶误差变成 1/4，四阶误差变成 1/16。</p>
 <ul>
@@ -214,59 +213,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>节点里的取舍见 <a href="step.html">时间积分（Gas Integrator）</a>，以及 Gas Dynamics 的 Gas Advect Field 页。</p>
-<h2 id="术语约定">术语约定</h2>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>层级</th>
-<th>推荐术语</th>
-<th>备注</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>数值方法层</td>
-<td>截断误差（truncation error）</td>
-<td>来自逐阶逼近的截断，是方法本身的误差</td>
-</tr>
-<tr class="even">
-<td>数值方法层</td>
-<td>舍入误差（round-off error）</td>
-<td>来自机器精度</td>
-</tr>
-<tr class="odd">
-<td>数值方法层</td>
-<td>收敛性、一致性、稳定性</td>
-<td>属于性能与误差分析</td>
-</tr>
-<tr class="even">
-<td>数值方法层</td>
-<td>收敛阶 / 误差阶</td>
-<td>典型输出：O(h²)、O(Δt)</td>
-</tr>
-<tr class="odd">
-<td>数值方法层</td>
-<td>时间离散 / 时间积分方法</td>
-<td>切线一步外推、多点试探积分、多步法都归这层</td>
-</tr>
-<tr class="even">
-<td>数值方法层</td>
-<td>多点试探积分</td>
-<td>只是一类 ODE 时间积分方法，别和特征线法、对流格式混起来</td>
-</tr>
-<tr class="odd">
-<td>数值方法层</td>
-<td>显式 / 隐式方法</td>
-<td>是时间步中的求解策略，和方程类型分开</td>
-</tr>
-</tbody>
-</table></div>
+<p>节点中的取舍见 <a href="step.html">时间积分（Gas Integrator）</a> 与 <a href="../gas/advect.html">搬运：回溯取值</a>。</p>
+<h2 id="术语约定">误差与格式的几组概念</h2>
+<p>截断误差来自逐阶逼近的截断，是方法本身的误差；舍入误差来自机器精度。收敛性、一致性、稳定性是误差分析的三个性质，收敛阶（误差阶）是其典型结论，如 O(h²)、O(Δt)。时间离散方法包括切线一步外推、多点试探积分、多步法等；多点试探积分只是常微分方程时间积分的一类，与特征线法、对流格式不在同一层面。显式与隐式是时间步内的求解策略，与方程类型无关。</p>
 <figure class="f-na-order box"><span class="tag">图 · 同一个 O，两个方向</span>
 <style>
 .f-na-order{margin:2.2em 0;padding:34px 20px 18px}
@@ -405,7 +354,7 @@ staticLayer(); draw();
 </script>
 </figure>
 <h2 id="同一个-o两种用法">同一个 O，两种用法</h2>
-<p>O 读作 order of，本义是「数量级 / 同阶」。上面的 O(hᵏ) 和算法复杂度 O(n²) 用的是同一个记号，但方向相反，别混：</p>
+<p>O 读作 order of，本义是“数量级 / 同阶”。上面的 O(hᵏ) 与算法复杂度 O(n²) 用的是同一个记号，但方向相反：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -432,9 +381,7 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<p>原页这里的配图放在下面。</p>
-<figure class="ixg box"><span class="tag">原页配图 · 阶数与 Big-O：误差阶 vs 复杂度</span><div class="ims"><img src="../notion-raw/numerical-analysis/assets/1df3d28547268178bf52c77b3f4af4ce/v2-be62f08853e749efd83733d9bbbcc7eb_1440w.png" alt="原页配图 1" loading="lazy"></div></figure>
-
+<figure class="ixg box"><span class="tag">图 · 常见复杂度的增长曲线</span><div class="ims"><img src="../notion-raw/numerical-analysis/assets/1df3d28547268178bf52c77b3f4af4ce/v2-be62f08853e749efd83733d9bbbcc7eb_1440w.png" alt="配图 1" loading="lazy"></div></figure>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -476,10 +423,8 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<blockquote class="src"><p>原笔记（1 篇）：阶数与 Big-O：误差阶 vs 复杂度</p>
-</blockquote>
 </article>
-<nav class="pn"><a href="step.html"><span>← 21</span>时间积分（Gas Integrator）</a><div></div></nav>
+<nav class="pn"><a href="step.html"><span>←</span>时间积分（Gas Integrator）</a></nav>
 </main>
 </body>
 </html>

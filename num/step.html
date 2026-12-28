@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>时间积分（Gas Integrator） · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>时间积分（Gas Integrator） · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「子步推进」中的一页：时间积分（Gas Integrator）。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,21 +70,21 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="decomp.html" aria-label="上一篇">←</a><span class="dim mono">21 / 22</span><a href="order.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../gas/dissipation.html" aria-label="上一篇">←</a><a href="order.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>21</b>　时间积分与误差　·　引用 1 篇笔记</div><h1>时间积分（Gas Integrator）</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>时间积分（Gas Integrator）</h1></div>
 <article>
-<p>时间积分就是每个子步把粒子上累积的 force 变成加速度，再积分出新的速度和位置，也就是本库流水线里 u = step(u, dt) 那一步。各种积分方式的差别只在一步之内取几次斜率、怎么加权：取得越多，阶数越高、每步越贵；嵌入式的还能顺手给自己的误差打分，自动决定子步长。</p>
-<p>Gas Integrator 是 SPH 粒子流体（Particle Fluid Solver）的时间积分器，不属于 FLIP 或 Pyro 的主流程。它从 Gas Dynamics 库迁到这里，因为这里正好缺时间积分这一步。</p>
+<p>时间积分在每个子步把粒子上累积的 force 转换为加速度，再积分出新的速度和位置，即子步流水线中 u = step(u, dt) 一步。各种积分格式的差别只在于一步之内取几次斜率、如何加权：取得越多，阶数越高、每步越贵；嵌入式格式还能同时给出自身的误差估计，自动决定子步长。</p>
+<p>Gas Integrator 是 SPH 粒子流体（Particle Fluid Solver）的时间积分器，不属于 FLIP 或 Pyro 的主流程；POP Solver 的位置积分也由它完成（见 <a href="../con/pop-step.html">POP 一步的流程</a>）。</p>
 <h2 id="一步怎么算">一步怎么算</h2>
-<p>每个粒子是一个常微分方程组：dx/dt = v，dv/dt = a = F / s。s 就是 Scale Forces By 指定的量。粒子流体里通常用密度，此时 F 实际上是”单位体积的力”。把状态记成 u = (position, velocity)，斜率 f(u) = (velocity, force / s)，几种积分方式一步之内各做这些事（补写）：</p>
+<p>每个粒子是一个常微分方程组：dx/dt = v，dv/dt = a = F / s。s 由 Scale Forces By 指定；粒子流体中通常取密度，此时 F 实际上是单位体积的力。把状态记为 u = (position, velocity)，斜率 f(u) = (velocity, force / s)，几种格式一步之内分别执行：</p>
 <pre class="txt"><code>切线一步外推      u ← u + dt·f(u)                                        # 采样 1 次
 先速度后位置一步法 v ← v + dt·a(x, v)；x ← x + dt·v                         # 先更新速度，再用新速度推位置
 中点法            k1 = f(u)；k2 = f(u + dt/2·k1)；u ← u + dt·k2          # 采样 2 次
 四点试探积分      k1 = f(u)；k2 = f(u + dt/2·k1)；k3 = f(u + dt/2·k2)；
                   k4 = f(u + dt·k3)；u ← u + dt/6·(k1 + 2k2 + 2k3 + k4)  # 采样 4 次</code></pre>
-<p>和网格方法不同，这里没有压力投影。粒子之间的不可压缩性靠输入的力（SPH 压力项等）来近似，所以时间步长对稳定性的影响比 FLIP 大得多。</p>
-<p>在一根弹簧上看最清楚（补写）：切线一步外推每一步都沿切线往外多走一点，能量一步一步涨，轨迹在相平面上往外绕；先速度后位置一步法的能量来回小幅摆动但不漂走，这就是阶数页说的”保持辛结构”；中点法和四点试探积分的漂移小得多，代价是每步多算几次力。</p>
+<p>与网格方法不同，这里没有压力投影。粒子之间的不可压缩性靠输入的力（SPH 压力项等）近似，所以时间步长对稳定性的影响比 FLIP 大得多。</p>
+<p>以一根弹簧为例：切线一步外推每一步都沿切线向外多走一点，能量逐步增长，轨迹在相平面上向外螺旋；先速度后位置一步法的能量来回小幅振荡但不漂移，即保持辛结构（见 <a href="order.html">误差阶与复杂度</a>）；中点法与四点试探积分的漂移小得多，代价是每步多算几次力。</p>
 <figure class="f-na-step box"><span class="tag">图 · 一根弹簧上的四种积分</span>
 <style>
 .f-na-step{margin:2.2em 0;padding:34px 20px 18px}
@@ -133,7 +133,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button type="button" class="on" data-m="rk4">四点试探积分</button>
 </div>
 <p class="ro" id="f-na-step-ro"></p>
-<figcaption>一根弹簧，加速度 = −位置，从位置 1、速度 0 放手。精确解在相平面上永远走单位圆（虚线），能量不变。红色切线一步外推每步沿切线往外多走一点，轨迹往外绕、能量一路涨；绿色先速度后位置一步法的能量来回摆但不漂走；蓝色中点法、紫色四点试探积分贴着圆走，代价是每步多算几次力。把 dt 拉大，看谁先散。下面的按钮可以单独开关每条线。</figcaption>
+<figcaption>一根弹簧，加速度 = −位置，从位置 1、速度 0 放手。精确解在相平面上永远走单位圆（虚线），能量不变。红色切线一步外推每步沿切线往外多走一点，轨迹往外绕、能量一路涨；绿色先速度后位置一步法的能量来回摆但不漂走；蓝色中点法、紫色四点试探积分贴着圆走，代价是每步多算几次力。增大 dt 可比较各格式发散的先后。下面的按钮可以单独开关每条线。</figcaption>
 <script>
 {
 /*CORE*/
@@ -264,19 +264,19 @@ draw();
 <td>中点法（Midpoint）</td>
 <td>2</td>
 <td>2</td>
-<td>先走半步取中点的导数，再走整步；等价于一种二点试探积分</td>
+<td>先走半步取中点的斜率，再走整步；等价于一种二点试探积分</td>
 </tr>
 <tr class="odd">
 <td>四点试探积分</td>
 <td>4</td>
 <td>4</td>
-<td>标准 四点试探积分，更慢也更稳定</td>
+<td>标准的四阶格式，更慢也更稳定</td>
 </tr>
 <tr class="even">
 <td>嵌入式四五阶试探积分</td>
 <td>4 + 5</td>
 <td>6</td>
-<td>同时算 4 阶和 5 阶，差值当误差估计，自适应决定子步长</td>
+<td>同时算 4 阶和 5 阶，差值作误差估计，自适应决定子步长</td>
 </tr>
 <tr class="odd">
 <td>嵌入式二（一）阶试探积分</td>
@@ -288,15 +288,15 @@ draw();
 <td>嵌入式三（二）阶试探积分</td>
 <td>3 + 2</td>
 <td>3</td>
-<td>精度和成本的折中</td>
+<td>精度与成本的折中</td>
 </tr>
 </tbody>
 </table></div>
-<p>阶数的含义、时间和空间截断误差的区别见 <a href="order.html">阶数与 Big-O</a>。切线一步外推作为导数”率 × 时间 = 量”的直接用法，见 <a href="derivative.html">导数、微分与积分</a>。</p>
-<h2 id="嵌入式试探积分自己给自己打分">嵌入式试探积分：自己给自己打分</h2>
-<p>p(q) 的写法意思是：用 p 阶公式推进，同时顺手用 q 阶公式再算一次，两者之差就是误差估计。</p>
+<p>阶数的含义、时间与空间截断误差的区别见 <a href="order.html">误差阶与复杂度</a>。切线一步外推作为“率 × 时间 = 量”的直接应用，见 <a href="derivative.html">导数、微分与积分</a>。</p>
+<h2 id="嵌入式试探积分自己给自己打分">嵌入式试探积分：自带误差估计</h2>
+<p>p(q) 的写法表示：用 p 阶公式推进，同时用 q 阶公式再算一次，两者之差就是误差估计。</p>
 <pre class="txt"><code>err ≈ | x_p − x_q |</code></pre>
-<p>误差大于 Error Tolerance 就缩短子步重算，误差很小就放大下一个子步。这样在力剧烈变化的地方自动加密，平缓的地方大步跨过。</p>
+<p>误差大于 Error Tolerance 就缩短子步重算，误差很小就放大下一个子步。这样在力剧烈变化处自动加密，平缓处大步跨过。</p>
 <figure class="f-na-step2 box"><span class="tag">图 · 嵌入式积分自己定子步</span>
 <style>
 .f-na-step2{margin:2.2em 0;padding:34px 20px 18px}
@@ -486,7 +486,7 @@ staticLayer(); compute(); draw();
 </tr>
 <tr class="even">
 <td>Integrate Velocity</td>
-<td>只在 切线一步外推 模式下有效</td>
+<td>只在切线一步外推模式下有效</td>
 </tr>
 <tr class="odd">
 <td>Integrate Orientation</td>
@@ -510,11 +510,11 @@ staticLayer(); compute(); draw();
 </tr>
 </tbody>
 </table></div>
-<h2 id="工程补丁">工程补丁</h2>
-<p>XSPH 是一种速度平滑：位置更新用的速度向邻居平均值拉近一点，能抑制粒子之间的穿插和噪声，思路和 FLIP 的 velocitysmooth 插值相近。</p>
-<p>自适应方法要配 Gas Substep：积分器只负责”推荐”下一个子步长，真正切子步的是 Gas Substep。单独用会没有效果。</p>
-<p>子步重算的门槛：Substep Repetition Tolerance 设成 0.75 时，只有新推荐子步短于上一步的 0.75 倍才重算，避免为了一点点误差反复回滚。</p>
-<p>为什么流体里很少用嵌入式四五阶：每步要采样 6 次力场，粒子多的时候代价很高；嵌入式三（二）阶通常是更划算的折中（这是一般经验，不是文档原文）。</p>
+<h2 id="工程补丁">实现细节</h2>
+<p>XSPH 是一种速度平滑：位置更新所用的速度向邻居平均值拉近一点，可抑制粒子间的穿插与噪声，思路与 FLIP 的 velocitysmooth 插值相近。</p>
+<p>自适应方法要配合 Gas Substep：积分器只负责推荐下一个子步长，真正切分子步的是 Gas Substep，单独使用没有效果。</p>
+<p>子步重算的门槛：Substep Repetition Tolerance 设为 0.75 时，只有新推荐的子步短于上一步的 0.75 倍才重算，避免为微小误差反复回滚。</p>
+<p>流体中很少用嵌入式四五阶：每步要对力场采样 6 次，粒子多时代价很高；嵌入式三（二）阶通常是更划算的折中。</p>
 <h2 id="和-flip-pyro-的关系">和 FLIP / Pyro 的关系</h2>
 <div class="tw"><table>
 <colgroup>
@@ -547,40 +547,12 @@ staticLayer(); compute(); draw();
 </tr>
 </tbody>
 </table></div>
-<p>FLIP Solver 文档里也提到这一点：FLIP 每帧只需要很少的时间步，而 SPH 往往需要 7 到 20 步甚至更多才能稳定（待查：步数没有对过文档原文）。</p>
-<p>相关的两页在 Gas Dynamics 库：Gas Advect Field（网格侧的”时间积分”是回溯路径，Trace Method 也有同样的阶数取舍），Gas External Force（给速度场加力的网格版）。</p>
-<p>你说过：「这个应该就是 gas integrator 的一个原理，它其实是对一个常微分方程的一个嗯泰勒展开进行不同截段重排加权组合。」对显式方法成立：真实解一步后 x(t + h) = x + h·x′ + h²/2·x″ + h³/6·x‴ + …；前向一步法截到第一项（一阶）；多点斜率积分不直接算高阶导，而是在路径上几处算 f 再加权，权重选成让展开逐项吻合，吻合到几阶就是几阶（中点法正好多出 h²/2·x″）。另两种不属于这一类：后向一步法要解方程；辛积分保能量，POP 和 Vellum 常用。Gas Integrator 有 切线一步外推、中点、多点试探积分 和自适应 多点试探积分，自适应 两点试探积分(1) 用高低阶两种组合之差估误差、自动调步长。原笔记的标题「Taylor integration」在教材里是另一种具体方法，这里叫「常微分方程时间积分」，都可以从局部多项式展开来理解。</p>
-<p>你还说过：「RK3/4其实就是数值积分，在形式上和辛普森积分形式是一样的」。只在特例成立：y′ = f(t, y) 里 f 不依赖 y（纯求积）时，k2 = k3 = f(t + h/2)，四段试探积分 y += h/6·(k1 + 2k2 + 2k3 + k4) 退化成抛物线求积 h/6·(f0 + 4·f_half + f1)，经典三阶也退化成它。f 依赖 y 时各段串行嵌套（k2 用 k1 推出来的 y），已经是在解常微分方程，不是加权求和。Gas Advect 的 Trace 三点试探积分 / 四点试探积分 沿速度场回溯，速度依赖当前位置，不能看成抛物线求积。</p>
-
-<h2 id="术语约定">术语约定</h2>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>层级</th>
-<th>推荐术语</th>
-<th>常用说法</th>
-<th>用法规则</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>工程实现层</td>
-<td>Gas Integrator（粒子）、Gas Advect Field 的 Trace Method（网格）</td>
-<td>Gas Advect 节点里的积分方式</td>
-<td>写笔记时注明：这是 UI 里对上述数值方法的一种封装，不要给它创造新名字。</td>
-</tr>
-</tbody>
-</table></div>
-<blockquote class="src"><p>原笔记（1 篇）：Gas Integrator（粒子的时间积分：Euler / RK / 自适应 RK）</p>
-</blockquote>
+<p>FLIP 每帧通常只需很少的时间步，SPH 往往需要 7 到 20 步甚至更多才能稳定（步数未核实）。网格一侧的对应物：回溯取样平流的路径积分（Gas Advect Field 的 Trace Method 有同样的阶数取舍，见 <a href="../gas/advect.html">搬运：回溯取值</a>），以及给速度场加力的网格版本 Gas External Force（见 <a href="../gas/forces.html">加力</a>）。</p>
+<h2 id="逐阶逼近">从局部逐阶多项式逼近看积分格式</h2>
+<p>显式积分格式是对常微分方程解的局部逐阶多项式逼近做不同截断、重排与加权组合。真实解一步后为 x(t + h) = x + h·x′ + h²/2·x″ + h³/6·x‴ + …；切线一步外推截到第一项，是一阶；多点试探积分不直接计算高阶导数，而是在路径上几处计算 f 再加权，权重选成使展开逐项吻合，吻合到几阶就是几阶（中点法恰好多匹配出 h²/2·x″ 一项）。另两类不在此列：终点斜率一步法需要解方程；辛积分保持能量，POP 和 Vellum 常用。Gas Integrator 提供切线一步外推、中点法、四点试探积分以及几种嵌入式试探积分，嵌入式格式用高低两阶之差估计误差、自动调整步长。严格意义上的“逐阶多项式积分法”是另一种直接计算高阶导数的具体方法；这里讨论的是常微分方程的时间积分，都可以从局部多项式展开来理解。</p>
+<p>三阶、四阶试探积分与抛物线拼接积分在形式上一致，只在特例下成立：y′ = f(t, y) 中 f 不依赖 y（纯求积）时，k2 = k3 = f(t + h/2)，四点试探积分 y += h/6·(k1 + 2k2 + 2k3 + k4) 退化为抛物线拼接积分 h/6·(f0 + 4·f_half + f1)，经典三阶格式也退化为它。f 依赖 y 时各段串行嵌套（k2 用 k1 推出的 y），已经是在解常微分方程，而不是加权求和。Gas Advect 的 Trace 三点 / 四点试探积分沿速度场回溯，速度依赖当前位置，不能视为抛物线拼接积分。</p>
 </article>
-<nav class="pn"><a href="decomp.html"><span>← 20</span>矩阵分解</a><a class="n" href="order.html"><span>22 →</span>阶数与 Big-O：误差阶 vs 复杂度</a></nav>
+<nav class="pn"><a href="../gas/dissipation.html"><span>←</span>耗散与补偿：能量被谁吃掉了</a><a class="n" href="order.html"><span>→</span>阶数与 Big-O：误差阶 vs 复杂度</a></nav>
 </main>
 </body>
 </html>

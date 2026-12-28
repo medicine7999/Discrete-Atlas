@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>子步与 DOP 框架 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>子步与 DOP 框架 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「子步推进」中的一页：子步与 DOP 框架。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,24 +828,26 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><span class="dim mono">01 / 19</span><a href="field-ops.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="burn.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>01</b>　总纲　·　引用 5 篇笔记</div><h1>子步与 DOP 框架</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>子步与 DOP 框架</h1></div>
 <article>
-<p>整个 Gas 库可以排成一个子步里的一串函数：source → react → forces → advect → p2g → diffuse → enforce_boundary → project → g2p，每篇讲解页落在其中一步。Pyro、FLIP、Ocean 是同一串函数的三种用法，DOP 网络就是这串函数的节点版本，<span class="citation" data-cites="TimeInc">@TimeInc</span> 是每一步拿到的 Δt。</p>
+<p>一个子步可以写成一串作用在场与粒子上的函数：source → react → forces → advect → p2g → diffuse → enforce_boundary → project → g2p。Pyro、FLIP、Ocean 是同一串函数的三种组合；DOP 网络是这串函数的节点形式，<code>@TimeInc</code> 是每一步拿到的 Δt。</p>
+<h2 id="动力学模块">求解器是带状态与时间积分的几何体</h2>
+<p>动力学模块的作用是让几何体随时间演化：求解器本质上是几何体加一层状态与时间积分，计算过程大量调用几何数据结构与几何工具。HDK 的结构与此一致：<code>SIM_Geometry</code> 包装的仍是几何 detail，microsolver 中频繁调用的是以 UT 开头的几何工具类。反过来，SOP 节点并非不含动力学：Trail、Attribute Blur 等节点在一次 cook 内部完成多轮迭代后直接给出结果，性质等同于用 For-Each 循环串起的一组 SOP 运算。</p>
 <h2 id="一个子步就是一串函数">一个子步就是一串函数</h2>
 <pre class="txt"><code>state = (网格上的场, [粒子])
-for 每个子步 dt:                          # 本页：TimeInc、gassubstep、DOP 框架
+for 每个子步 dt:                          # TimeInc、gassubstep、DOP 框架
     fields = source(fields)                # 补源：Volume Source、flame 补充、guiding 场
-    fields = react(fields, dt)             # 标量自己变：Gas Burn、Dissipate、Cooling
+    fields = react(fields, dt)             # 标量自身变化：Gas Burn、Dissipate、Cooling
     vel    = vel + dt * forces(fields)     # 加力：Buoyancy、density gravity、Disturb、External Force
-    fields = advect(fields, vel, dt)       # 搬运：回溯取值（网格）/ 粒子自己走
+    fields = advect(fields, vel, dt)       # 平流：回溯取值（网格）/ 粒子自身移动
     vel    = p2g(particles)                # 仅 FLIP：粒子速度撒到网格
     vel    = diffuse(vel, dt)              # 扩散与黏性：Diffuse、Viscosity、Blur
     vel    = enforce_boundary(vel)         # 边界：Enforce Boundary、collision / surface weights
-    vel    = project(vel)                  # 投影：解压力，减掉有散度的部分
+    vel    = project(vel)                  # 投影：解压力，减去有散度的部分
     particles = g2p(vel, particles)        # 仅 FLIP：增量或整值收回粒子，外推、reseed、droplet</code></pre>
-<p>三列是三种用法：Pyro 只有网格；FLIP 是粒子加网格；Ocean 是 FLIP 再加一层每帧从外面喂进来的引导场。左列的步骤名链到对应的讲解页。</p>
+<p>三列对应三种组合：Pyro 只有网格；FLIP 是粒子加网格；Ocean 是 FLIP 再加一层每帧从外部输入的引导场。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -863,74 +865,74 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 </thead>
 <tbody>
 <tr class="odd">
-<td>时间步与框架（本页）</td>
+<td>时间步与框架</td>
 <td>TimeInc、gassubstep</td>
-<td>加 单步跨格数 自适应子步</td>
+<td>另按单步跨格数自适应切子步</td>
 <td>同 FLIP</td>
 </tr>
 <tr class="even">
-<td><a href="field-ops.html">补源</a></td>
+<td>补源</td>
 <td>Volume Source、flame 补充</td>
 <td>窄带发射、变密度气泡</td>
-<td><a href="ocean-guide.html">Guiding Volume</a></td>
+<td>Guiding Volume</td>
 </tr>
 <tr class="odd">
-<td><a href="burn.html">反应</a></td>
-<td>Gas Burn、<a href="field-ops.html">Dissipate</a></td>
+<td>反应</td>
+<td>Gas Burn、Dissipate</td>
 <td>无</td>
 <td>无</td>
 </tr>
 <tr class="even">
-<td><a href="forces.html">加力</a></td>
+<td>加力</td>
 <td>浮力、扰动</td>
 <td>重力</td>
 <td>guidingvel</td>
 </tr>
 <tr class="odd">
-<td><a href="advect.html">搬运</a></td>
+<td>平流</td>
 <td>回溯取值</td>
-<td>粒子自己走</td>
+<td>粒子自身移动</td>
 <td>同 FLIP</td>
 </tr>
 <tr class="even">
-<td><a href="p2g.html">粒子与网格</a></td>
+<td>粒子与网格</td>
 <td>无</td>
-<td>P2G / G2P、<a href="extrapolate.html">外推与补粒子</a></td>
+<td>P2G / G2P、外推与补粒子</td>
 <td>窄带、sink</td>
 </tr>
 <tr class="odd">
-<td><a href="diffuse.html">扩散</a></td>
+<td>扩散</td>
 <td>Diffuse、Blur</td>
 <td>Viscosity</td>
 <td>无</td>
 </tr>
 <tr class="even">
-<td><a href="boundary.html">边界</a></td>
+<td>边界</td>
 <td>Enforce Boundary</td>
-<td>加 <a href="weights.html">surface weights</a></td>
+<td>另加 surface weights</td>
 <td>guidingcollision</td>
 </tr>
 <tr class="odd">
-<td><a href="project.html">投影</a></td>
+<td>投影</td>
 <td>普通版、Multigrid</td>
-<td>Variational、<a href="tension.html">表面张力</a></td>
+<td>Variational、表面张力</td>
 <td>同 FLIP</td>
 </tr>
 <tr class="even">
-<td><a href="sparse.html">存储</a></td>
+<td>存储</td>
 <td>Sparse tile、leaf</td>
-<td><a href="surface.html">窄带</a>、Fluid Compress</td>
+<td>窄带、Fluid Compress</td>
 <td>薄层</td>
 </tr>
 <tr class="odd">
-<td><a href="ocean-eval.html">海面本身</a></td>
+<td>海面本身</td>
 <td>无</td>
 <td>无</td>
 <td>频谱 → 逆快速频率分解 → 位移</td>
 </tr>
 </tbody>
 </table></div>
-<p>搬运和投影各自会吃掉能量，这部分单独放在 <a href="dissipation.html">耗散与补偿</a>。</p>
+<p>平流和投影各自会损失能量，这部分归在 <a href="dissipation.html">耗散与补偿</a>。</p>
 <figure class="f-substep box"><span class="tag">图 · 一帧切几个子步</span>
 <div class="f-substep-lab"></div>
 <figcaption>上面一排就是本页的那串函数，每个子步从左做到右。滑块“每子步最多走几格”就是 TimeInc 里按速度切子步的那一级：一帧开始时看当前最大速度，算出要切几个子步，每个子步的 Δt = 1/n。把它调小，同样的烟一帧要切更多子步，读数里能看到子步数和 Δt 跟着变。点任意一环可以把它从子步里关掉。</figcaption>
@@ -948,38 +950,36 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 </script>
 </figure>
 <h2 id="三个判断">三个判断</h2>
-<p>第一，Pyro 和 FLIP 的所有分歧都来自”有没有粒子和自由液面”。Extrapolate、P2G / G2P、Variational 投影、surface weights、表面张力都是因为有液面才存在，Pyro 一概不需要。表里 FLIP 那列比 Pyro 多出来的格子就是这句话。</p>
-<p>第二，加力这一格的所有节点都是 u ← u + Δt·f，完全不管散度，统一交给后面的投影清理；而投影只删掉有散度的部分，“动能只会减少”（Gas External Force 页的结论）。所以力场组的每篇都挂在投影前一格，耗散组讲的就是投影和搬运各自吃掉了多少能量。</p>
-<p>第三，场运算这一族其实是 SOP 的 Volume 运算换了个名字。“Volume Source 实际上是打包了 merge field 和 gas calculate / gas linear combination”，“Cooling Rate 实际上是一个 binding 了 temperature 场的 gas dissipate”，“它只是一个数值衰减，完全可以用 linear combination 再加一个 Gaussian blur 解决”；Gas Dissipate 也就是 Wrangle 加 Gas Blur；Blur、Diffuse、Viscosity 都是邻域不平衡算子 ∇²。所以这些节点的理论部分放在 Memories 的”扩散与邻域不平衡算子”“体积的索引坐标与 VEX”，本库只留它们在子步里的位置和参数。这也是 Clay Render 文档里”几何运算在框内框外是同一个节点”的依据。</p>
-<p>Pyro 和 FLIP 共用好几个算子：Gas Advect Field（Pyro 用它平流所有场；FLIP 只平流 surface 以外的附加场，主速度不走这里）；Gas Project Non Divergent（Pyro 是全域流体的标准投影；FLIP 有自由表面，用 Variational，液面是 p = 0 的定值边界）；Gas Enforce Boundary（FLIP 另加 Stick on Collision）；Gas Vortex Confinement（Pyro 用来补被耗散掉的小涡，液体少用）；Gas Viscosity（Pyro 基本不用，是黏性液体的主力）。</p>
-<p>分辨率一变，后面是一串连锁：体素变小，同样的速度一步跨过的格子更多，要提高 单步跨格数 子步，否则快速区出现锯齿拖影；网格越大压力投影要的迭代越多，不够就残留散度、体积膨胀；薄的碰撞体在低精度下会漏烟；Sparse 的 Bounds Padding、活跃阈值是不是按体素计，会影响内存和速度。</p>
-<h2 id="dop-框架画图按照-dop-的节点顺序">DOP 框架：画图按照 DOP 的节点顺序</h2>
-<p>“让自己思维和 dop 统一，画图按照 dop 的节点顺序，也就是树状而非箭头直线。”原页附了一张按这个原则画的图。</p>
-<p>这句原则和上面的函数流水线是同一件事的两种画法：流水线写成一行行函数调用，DOP 网络里这些调用是挂在 Solver 输入上的一棵树，gassubstep 从输入 1 开始依次执行接进来的微解算器，所以树的顺序就是调用顺序（补写）。“框架”页存了两张截图 pyro.png 和 sop_pyro.png，从文件名看分别是 DOP 里 Pyro Solver 的网络和 SOP Pyro 的网络，两张图放在下面。</p>
-<figure class="ixg box"><span class="tag">原页配图 · 框架</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/pyro.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/sop_pyro.png" alt="原页配图 2" loading="lazy"></div></figure>
-
+<p>第一，Pyro 与 FLIP 的全部分歧都源于是否存在粒子与自由液面。Extrapolate、P2G / G2P、Variational 投影、surface weights、表面张力都因液面而存在，Pyro 一概不需要；上表中 FLIP 一列多出的格子即由此而来。</p>
+<p>第二，加力一格的所有节点都执行 u ← u + Δt·f，不处理散度，统一交给后续的投影清理；投影只删除有散度的分量，动能只减不增。因此各类力场节点都位于投影之前，而耗散问题归结为投影与平流各自损失了多少能量。</p>
+<p>第三，场运算节点是 SOP 的 Volume 运算在子步循环里的对应物：Volume Source 是 merge field 加 gas calculate / gas linear combination 的组合；Cooling Rate 是绑定 temperature 场的 Gas Dissipate；Gas Dissipate 是一次数值衰减，可由 Wrangle 或 linear combination 加 Gas Blur 等价实现；Blur、Diffuse、Viscosity 都是邻域不平衡算子 ∇²。这些节点的理论归在 <a href="field-ops.html">逐体素运算、归约与衰减</a> 与 <a href="diffuse.html">扩散</a>，此处只记它们在子步中的位置。这也是 Clay Render 中“几何运算在求解框内外是同一个节点”这一设计的依据。</p>
+<p>Pyro 与 FLIP 共用若干算子：Gas Advect Field（Pyro 用它平流所有场；FLIP 只平流 surface 以外的附加场，主速度不经过它）；Gas Project Non Divergent（Pyro 是全域流体的标准投影；FLIP 有自由表面，用 Variational，液面是 p = 0 的定值边界）；Gas Enforce Boundary（FLIP 另加 Stick on Collision）；Gas Vortex Confinement（Pyro 用来补回被耗散的小涡，液体少用）；Gas Viscosity（Pyro 基本不用，是黏性液体的主力）。</p>
+<p>分辨率改变会引起一串连锁：体素变小，同样的速度一步跨过的格子更多，需要按单步跨格数增加子步，否则快速区出现锯齿拖影；网格越大，压力投影所需迭代越多，迭代不足则残留散度、体积膨胀；薄碰撞体在低分辨率下会漏烟；Sparse 的 Bounds Padding、活跃阈值是否按体素计，影响内存与速度。</p>
+<h2 id="dop-框架画图按照-dop-的节点顺序">DOP 框架：按节点顺序画成树</h2>
+<p>子步的示意图应与 DOP 的节点顺序一致，画成树状，而不是箭头直线。函数流水线与 DOP 网络是同一结构的两种写法：流水线逐行写出函数调用；在 DOP 网络中这些调用是挂在 Solver 输入上的一棵树，gassubstep 从输入 1 开始依次执行接入的微解算器，树的顺序就是调用顺序。下面第一组图分别是 DOP 中 Pyro Solver 的网络与 SOP Pyro 的网络，第二张是按 DOP 节点顺序画出的子步树。</p>
+<figure class="ixg box"><span class="tag">图 · DOP 中的 Pyro Solver 与 SOP Pyro 网络</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/pyro.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/sop_pyro.png" alt="配图 2" loading="lazy"></div></figure>
+<figure class="ixg box"><span class="tag">图 · 按 DOP 节点顺序画出的子步树</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/34f3d285472681569913f8476bad8361/1ef41f9fa51c5d7e317194f00ab4b5b1.png" alt="配图 1" loading="lazy"></div></figure>
 <h2 id="sop-solver每个时间步借一次-sop">SOP Solver：每个时间步借一次 SOP</h2>
-<p>SOP Solver 在 DOP Network 里提供 SOP Context，允许在每个时间步（TimeInc）执行自定义的几何操作。每次算完，SOP Solver 把 SOP Context 的输出写回 DOP 对应的数据字段，最终数据导出到 geometry data 上。</p>
+<p>SOP Solver 在 DOP Network 中提供 SOP Context，在每个时间步（TimeInc）执行自定义的几何操作。每次计算完成后，SOP Solver 把 SOP Context 的输出写回 DOP 中对应的数据字段，最终导出到 geometry data 上。</p>
 <pre class="txt"><code>for 每个时间步:
     geo = 从 DOP 取出这个对象的 Geometry 数据
-    geo = 你的 SOP 网络(geo)
+    geo = 自定义 SOP 网络(geo)
     把 geo 写回 DOP 的 Geometry 数据</code></pre>
-<p>上面这段伪代码是按原页那两句话补写的（补写）。</p>
-<h2 id="timeinctimeinc-是一条流水线">TimeInc：<span class="citation" data-cites="TimeInc">@TimeInc</span> 是一条流水线</h2>
-<p>可以把 <span class="citation" data-cites="TimeInc">@TimeInc</span> 看成一条流水线，每一级在上一级的基础上再乘或除一次。用具体数字走一遍：</p>
+<h2 id="timeinctimeinc-是一条流水线">TimeInc：@TimeInc 是一条流水线</h2>
+<p><code>@TimeInc</code> 是一条逐级相乘或相除的流水线。以具体数字逐级展开：</p>
 <pre class="txt"><code>第 1 级  FPS 决定一帧多长            1 / 24                    = 0.04167 秒
-         （普通 SOP 里，不在任何求解器中，@TimeInc 就停在这一级，永远等于 1/$FPS）
+         （普通 SOP 中，不在任何求解器里，@TimeInc 停在这一级，恒等于 1/$FPS）
 第 2 级  DOP Network 的 Substeps     Timestep 默认表达式 1/($FPS × Substeps)
          Substeps = 2                0.04167 / 2               = 0.02083 秒
 第 3 级  求解器内部再切一次          FLIP 的 Min/Max Substeps（按单步跨格数自适应）、Pyro 的 Substeps、gassubstep
          这一步再切 2 份             0.02083 / 2               = 0.01042 秒
-         （自适应时每一步的长度可能都不一样）
+         （自适应时每一步的长度可能都不同）
 第 4 级  节点上的 Time Scale         Geometry Wrangle、Gas 微解算器（Pyro Solver 的 Time Scale 最终也作用在这一级）
-         Use Timestep 开，0.5        0.01042 × 0.5             = 0.00521 秒   ← 这就是读到的 @TimeInc
-         Use Timestep 关，0.5        @TimeInc = 0.5 秒（前面三级全被忽略）</code></pre>
+         Use Timestep 开，0.5        0.01042 × 0.5             = 0.00521 秒   ← 读到的 @TimeInc
+         Use Timestep 关，0.5        @TimeInc = 0.5 秒（前三级全部被忽略）</code></pre>
 <p>合起来（Use Timestep 开）：</p>
 <pre class="txt"><code>@TimeInc = 1 / ($FPS × DOP Substeps × 求解器内部细分) × Time Scale</code></pre>
-<p>DOP Network 的 Scale Time 不在这个公式里。它不改每一步的长度，改的是每帧要推进多少仿真时间：每帧仿真时间 = Scale Time / FPS。Scale Time = 0.5 时每帧只推进 0.02083 秒的仿真时间，原页的推论是步长不变、每帧要走的步数减半，所以用它做慢动作时通常要加 substeps，才能保持每帧的步数足够（步长和步数的这层关系待查）。</p>
+<p>DOP Network 的 Scale Time 不在此式中。它不改变每一步的长度，只改变每帧推进的仿真时间：每帧仿真时间 = Scale Time / FPS。Scale Time = 0.5 时每帧只推进 0.02083 秒的仿真时间；步长不变，每帧执行的步数随之减半，因此用它做慢动作时通常要增加 substeps 以维持每帧的步数（未核实）。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -1010,22 +1010,19 @@ for 每个子步 dt:                          # 本页：TimeInc、gassubstep、
 </tr>
 </tbody>
 </table></div>
-<p>第 3 级里的 单步跨格数条件说的是”每步最多走几格”：速度越大，一帧要切的子步越多，保证一步之内流体不会穿过太多格子（补写）。</p>
+<p>第 3 级中的单步跨格数条件限定每步最多跨过几个格子：速度越大，一帧切出的子步越多，保证一步之内物质不会越过过多格子。</p>
 <h2 id="gassubstep两层子步">gassubstep：两层子步</h2>
-<p>gassubstep 有两个作用：一是按顺序执行，从输入 1 开始依次执行接进来的微解算器；二是把一帧切成几个子步，每个子步把这一串完整跑一遍。Pyro Solver 里现在有两层 gassubstep：</p>
+<p>gassubstep 有两个作用：一是按顺序执行，从输入 1 开始依次执行接入的微解算器；二是把一帧切成若干子步，每个子步把这一串完整执行一遍。Pyro Solver 中有两层 gassubstep：</p>
 <pre class="txt"><code>substep 层（外层，真正的子步）:
-    子步数 = 由 CONTROLS 上的 substeps 和 cflcond 决定，按 vel 场的&quot;每步最多走几格&quot;算一帧切几步
+    子步数 = 由 CONTROLS 上的 substeps 和 cflcond 决定，按 vel 场的“每步最多走几格”算一帧切几步
     for 每个子步:
         reflection 层（内层）:
             double 模式:  第 1 遍 对流 + 投影
-                          第 2 遍 反射、对流、投影    # 靠 update_pass 翻转一个开关区分第几遍
-            single 模式 / 关闭:  只跑 1 遍</code></pre>
-<p>外层这一层必须保留。内层 reflection 是 SideFX 为 Advection-Reflection 的 double 模式准备的，原理见 <a href="dissipation.html">耗散与补偿</a>。CONTROLS、cflcond、update_pass 这些内部节点名是拆 Pyro Solver 网络时读出来的，还要在网络里再确认一次（待查）。</p>
-<figure class="ixg box"><span class="tag">原页配图 · 画图按照dop的节点顺序</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/34f3d285472681569913f8476bad8361/1ef41f9fa51c5d7e317194f00ab4b5b1.png" alt="原页配图 1" loading="lazy"></div></figure>
-<blockquote class="src"><p>原笔记（5 篇）：画图按照dop的节点顺序、框架、SOP Solver、TimeInc、gassubstep</p>
-</blockquote>
+                          第 2 遍 反射、对流、投影    # 由 update_pass 翻转一个开关区分第几遍
+            single 模式 / 关闭:  只执行 1 遍</code></pre>
+<p>外层必须保留。内层 reflection 是为 Advection-Reflection 的 double 模式准备的，原理见 <a href="dissipation.html">耗散与补偿</a>。CONTROLS、cflcond、update_pass 等内部节点名未核实。</p>
 </article>
-<nav class="pn"><div></div><a class="n" href="field-ops.html"><span>02 →</span>逐体素运算、归约与衰减</a></nav>
+<nav class="pn"><div></div><a class="n" href="burn.html"><span>→</span>燃烧链：flame 的消耗、补充与驱动</a></nav>
 </main>
 </body>
 </html>

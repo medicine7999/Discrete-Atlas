@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>语义元：拆解编程术语 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>语义元：拆解编程术语 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「方法论」中的一页：语义元：拆解编程术语。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,14 +70,13 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="perspective.html" aria-label="上一篇">←</a><span class="dim mono">17 / 24</span><a href="category.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#meth">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="perspective.html" aria-label="上一篇">←</a><a href="category.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>17</b>　方法论　·　引用 1 篇笔记</div><h1>语义元：拆解编程术语</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#meth" style="color:inherit;text-decoration:none">方法论</a></div><h1>语义元：拆解编程术语</h1></div>
 <article>
-<p>语义元是直觉上能直接理解、不可再定义的最基础语义单位。我尝试用语义元来拆解编程中的术语，得到一张 20 行的表；但表里这些词不在同一个层级，而是分属物理 / 内存层、语言与算法逻辑层、架构与设计层三层。</p>
+<p>语义元是直觉上可直接理解、不可再定义的最基础语义单位。用语义元拆解编程术语，可以得到一张 20 项的表；但表中的词并不处于同一层级，而是分属物理 / 内存层、语言与算法逻辑层、架构与设计层三个抽象层。</p>
 <h2 id="什么是语义元">什么是语义元</h2>
-<p>语义元是指人类直觉上可以直接理解、不可再定义，且无法用更简单词汇解释的最基础语义概念单位。它常用于语言学、认知科学及跨文化语义分析中，用来构建所有复杂词汇和思想的基础。</p>
-<p>我尝试用语义元来拆解编程中的术语。</p>
+<p>语义元指人类直觉上可以直接理解、不可再定义、也无法用更简单词汇解释的最基础语义概念单位。它用于语言学、认知科学与跨文化语义分析，作为构建一切复杂词汇和思想的基元。把这一方法用于编程，就是把编程中的术语拆到不可再分的操作单位。</p>
 <h2 id="个编程语义元">20 个编程语义元</h2>
 <div class="tw"><table>
 <thead>
@@ -190,12 +189,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<h2 id="它们不属于同一个层级">它们不属于同一个层级</h2>
-<p>这四个类别不属于同一个层级，它们跨越了从底层系统硬件实现到高层软件工程设计三个不同的抽象层级。</p>
-<p>物理 / 内存层（底层）是存储与绑定，也就是状态管理（Allocate、Reference、Assign、Declare）：直接操作物理 / 虚拟内存地址、堆栈空间分配和数据覆写。</p>
-<p>语言与算法逻辑层（中层）有两类。控制流（Branch、Iterate、Compare、Call）决定 CPU 指令的跳转、条件分支与调用栈管理。数据变换（Map、Filter、Reduce、Sort）属于高阶函数与数据流计算模型（如函数式编程或 SIMD 数据并行），由底层的控制流和内存操作复合实现。</p>
-<p>架构与设计层（高层）是代码组织，也就是结构抽象（Encapsulate、Compose、Define）：属于软件工程的设计范式（如模块化、面向对象），用于组织和约束中底层的代码结构，不直接对应单一的机器执行指令。</p>
-<p>原页给每层点名的只是代表词，表里另外五个没有点名：Group、Combine、Find 属于数据操作，Return、Match 属于控制流，按类别都落在中层（补写）。中层数据变换”由底层的控制流和内存操作复合实现”，拿 Map 举例，大致就是 Iterate 遍历每个元素、Invoke 对它调用那个操作、Assign 把结果写回去（补写）。所以这张表读起来是一座塔：底层四个词管内存，中层用它们拼出控制流和数据变换，高层再把中层的代码组织起来。</p>
+<h2 id="它们不属于同一个层级">三个抽象层</h2>
+<p>表中的四个类别不属于同一层级，它们跨越了从底层硬件实现到高层软件工程设计的三个抽象层。</p>
+<p>物理 / 内存层（底层）是存储与绑定，即状态管理（Allocate、Reference、Assign、Declare）：直接操作物理或虚拟内存地址、栈与堆空间的分配以及数据覆写。</p>
+<p>语言与算法逻辑层（中层）包含两类。控制流（Branch、Iterate、Compare、Call，以及 Return、Match）决定 CPU 指令的跳转、条件分支与调用栈管理。数据变换（Map、Filter、Reduce、Sort，以及 Group、Combine、Find）属于高阶函数与数据流计算模型（函数式编程、SIMD 数据并行），由底层的控制流与内存操作复合实现。以 Map 为例，它在实现上就是 Iterate 遍历每个元素、Invoke 对其调用给定操作、Assign 把结果写回。</p>
+<p>架构与设计层（高层）是代码组织，即结构抽象（Encapsulate、Compose、Define）：属于软件工程的设计范式（模块化、面向对象），用于组织和约束中底层的代码结构，不直接对应单一的机器指令。</p>
+<p>因此这张表实际是一座塔：底层四个词管理内存，中层用它们组合出控制流与数据变换，高层再把中层的代码组织起来。</p>
 <figure class="f-cl-semantic box"><span class="tag">图 · 三层语义元</span>
 <style>
 .f-cl-semantic{margin:2.2em 0;padding:34px 20px 18px}
@@ -241,7 +240,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button type="button" data-l="2">高层 · 架构与设计</button>
 </div>
 <p class="ro" id="f-cl-semantic-ro"></p>
-<figcaption>上面四列就是那张 20 行的表，按类别排；下面三块是原页的三个抽象层。点一层，实心的是原页给这一层点名的语义元，虚线框是原页没点名、按类别归进来的（补写），虚线引线连到它占用的类别。中层同时吃下两个类别，这就是"不属于同一个层级"的意思。点一个语义元看它的描述和所在层。</figcaption>
+<figcaption>上方四列是 20 项语义元按类别排列；下方三块是三个抽象层。点一层，实心框是该层的代表语义元，虚线框是按类别归入该层的其余语义元，虚线引线连到它所属的类别。中层同时包含两个类别，这就是"不属于同一个层级"的含义。点一个语义元查看其描述与所在层。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-cl-semantic');
@@ -306,15 +305,15 @@ function readout() {
     const c = CAT[pick[0]], it = c.items[pick[1]], li = layerOf(pick[0]), L = LAY[li];
     const named = L.named.includes(it[0]);
     ro.innerHTML = `${it[0]}　类别：${c.n}　${it[1]}` +
-      `<span>所在层：${L.s} · ${L.n}（${named ? '原页点名' : '原页没点名，按类别归入，补写'}）</span>` +
-      (COMP[it[0]] ? `<span>由底层的控制流和内存操作复合实现（原页）；大致是 ${COMP[it[0]]}（补写）</span>` : `<span>${L.d}</span>`);
+      `<span>所在层：${L.s} · ${L.n}（${named ? '明确列出' : '按类别归入'}）</span>` +
+      (COMP[it[0]] ? `<span>由底层的控制流和内存操作复合实现；大致是 ${COMP[it[0]]}</span>` : `<span>${L.d}</span>`);
     return;
   }
   const L = LAY[lay];
   const inf = L.cats.flatMap(ci => CAT[ci].items.map(it => it[0])).filter(n => !L.named.includes(n));
   ro.innerHTML = `${L.s} · ${L.n}　占用类别：${L.cats.map(ci => CAT[ci].n).join(' + ')}` +
-    `<span>原页点名：${L.named.join('、')}</span>` +
-    `<span>按类别归入（补写）：${inf.length ? inf.join('、') : '无'}</span>` +
+    `<span>明确列出：${L.named.join('、')}</span>` +
+    `<span>按类别归入：${inf.length ? inf.join('、') : '无'}</span>` +
     `<span>${L.d}</span>`;
 }
 root.querySelector('svg').addEventListener('click', e => {
@@ -331,16 +330,12 @@ draw();
 }
 </script>
 </figure>
-<h2 id="同一组词在别处">同一组词在别处</h2>
-<p><a href="data-stack.html">数据栈</a>第 9 节讲状态时用的那张状态操作表，Allocate / Deallocate、Declare / Bind、Reference、Assign，就是这里底层的同一组词，那边多写了一列”在状态流转中的作用”。编程范式（声明式与命令式）已经并进<a href="compile.html">编译栈</a>：声明式描述”做什么”，对应的正是中层的 Map、Filter、Reduce；命令式描述”怎么做”，落在控制流和状态管理上（补写）。</p>
-<p>Scene Graph 库里”nuke的原子操作”是同一种拆法：把一个工具里的操作拆到不可再分的单位。Clay Render 设计节点的原子操作时，可以拿这张表当清单，逐个对照哪些语义元该有一个独立节点、哪些只是别的节点内部的步骤（补写：这是分拣时的判断，不是原页内容）。</p>
-<blockquote class="src"><p>你问过：「所有的编程语言都在做什么事情呢，解析，注册，传递值」。对应最小模型 λ 演算的三种构造：变量（查名字）、抽象（绑定、注册）、应用（传值），只用这三样就能表达一切可计算的东西。另两件根本的事是改变状态（图灵机的传统，原地改内存）和控制流程。再往上一层都服务于抽象，编程语言的演化史就是「能起名字的东西越来越大」。语言的谱系：ALGOL 60 → CPL → BCPL → B（无类型，全是机器字）→ C（加了类型）；C++ 的前身 C with Classes = C 的性能 + Simula 67 的类和继承。</p>
-<p>同一组词在数据结构上：grid 强调离散化结构（怎么分空间、下标和世界坐标的变换、体素布局），volume / field 强调语义（定义在三维空间里的标量或向量场）。你追问「仅靠这个语义，我们就能把这几种呃算法数据结构的关系都理清楚吗？」可以收成一句：任何表示 = 一组采样点 + 一个邻居关系 + 定义在邻居关系上的运算。三层是采样（值存在哪）、邻居关系、运算，另加「容器之间的转换」和「内存布局与硬件」两层。</p>
-
-<p>原笔记（1 篇）：语义元</p>
-</blockquote>
+<h2 id="同一组词在别处">与状态操作和编程范式的对应</h2>
+<p>底层的 Allocate / Deallocate、Declare / Bind、Reference、Assign，正是模拟状态在内存中流转时的状态操作，见 <a href="data-stack.html#上下文绑定方式与状态">数据栈 · 上下文与状态</a>。编程范式与层级的对应也由此确定：声明式描述“做什么”，对应中层的 Map、Filter、Reduce；命令式描述“怎么做”，落在控制流与状态管理上，见 <a href="compile.html">编译栈</a>。</p>
+<h2 id="编程语言的最小构造">编程语言的最小构造</h2>
+<p>所有编程语言做的事都可以归约为解析名字、注册（绑定）名字、传递值。这对应最小计算模型 λ 演算的三种构造：变量（按名字查找）、抽象（绑定与注册）、应用（传值）；仅用这三种构造就能表达一切可计算的函数。另外两件根本的事是改变状态（纸带读写机模型的传统，原地修改存储）与控制流程。在此之上的一切语言特性都服务于抽象，编程语言的演化史就是可以被命名的单位越来越大的历史。语言谱系：ALGOL 60 → CPL → BCPL → B（无类型，一切都是机器字）→ C（引入类型）；C++ 的前身 C with Classes 是 C 的性能加上 Simula 67 的类与继承。</p>
 </article>
-<nav class="pn"><a href="perspective.html"><span>← 16</span>视角主义</a><a class="n" href="category.html"><span>18 →</span>范畴论与布尔巴基：修正，不是颠覆</a></nav>
+<nav class="pn"><a href="perspective.html"><span>←</span>视角主义</a><a class="n" href="category.html"><span>→</span>范畴论与布尔巴基：修正，不是颠覆</a></nav>
 </main>
 </body>
 </html>

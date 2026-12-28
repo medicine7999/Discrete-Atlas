@@ -88,11 +88,11 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;backgroun
 
 <div class="grid" id="grid"></div>
 
-<h2>开写前的三件事，代码里已经是这样</h2>
+<h2>三条已确定的设计</h2>
 <div class="dec">
-<div class="box"><span class="tag">数据放哪</span><h3>CPU 一份为准，GPU 是按列的镜像</h3><p>属性页只在 CPU 上。<code>GpuMirror</code> 按需把某几列按 ordinal 打包上传，只含存活元素；每列、每个元素索引表带一个 Data ID，没变就不传。GPU 改过的列在 CPU 读之前自动回读。没有用 CUDA 统一内存。</p><p class="q">和规划的推荐一致，不用改。</p></div>
-<div class="box"><span class="tag">元素编号</span><h3>slot 留空洞，ordinal 连续</h3><p>slot 是元素在属性数组里的位置，删别的元素不变，空洞不复用；ordinal 是当前排第几。两者是不能互相隐式转换的两个类型。整理碎片只在节点求值的边界做，<code>.topo</code> 写出时整理，文件里 slot 等于 ordinal。</p><p class="q">稳定 id 目前只是一个普通的点属性 <code>id</code>，不自动分配，这一点要你定。</p></div>
-<div class="box"><span class="tag">元素种类</span><h3>point · corner · face · curve · packed · volume</h3><p>vertex 已经叫 corner，primitive 已经拆成 face、curve、packed、volume 四类，各有自己的元素索引表、属性表和 group 表；另有 geometry（整份几何，恒为一个）和体积内部的 block（8×8×8 体素一块，每页 64 块）。polygon 不单列，就是 face。</p><p class="q">和规划的推荐一致，不用改。</p></div>
+<div class="box"><span class="tag">数据放哪</span><h3>CPU 一份为准，GPU 是按列的镜像</h3><p>属性页只在 CPU 上。<code>GpuMirror</code> 按需把某几列按 ordinal 打包上传，只含存活元素；每列、每个元素索引表带一个 Data ID，没变就不传。GPU 改过的列在 CPU 读之前自动回读。没有用 CUDA 统一内存。</p></div>
+<div class="box"><span class="tag">元素编号</span><h3>slot 留空洞，ordinal 连续</h3><p>slot 是元素在属性数组里的位置，删别的元素不变，空洞不复用；ordinal 是当前排第几。两者是不能互相隐式转换的两个类型。整理碎片只在节点求值的边界做，<code>.topo</code> 写出时整理，文件里 slot 等于 ordinal。</p><p class="q">稳定 id 目前只是一个普通的点属性 <code>id</code>，不自动分配。</p></div>
+<div class="box"><span class="tag">元素种类</span><h3>point · corner · face · curve · packed · volume</h3><p>vertex 已经叫 corner，primitive 已经拆成 face、curve、packed、volume 四类，各有自己的元素索引表、属性表和 group 表；另有 geometry（整份几何，恒为一个）和体积内部的 block（8×8×8 体素一块，每页 64 块）。polygon 不单列，就是 face。</p></div>
 </div>
 <p class="src">数据：<code>layout.json</code>，由 <code>topolink_layout_dump</code> 在 Topolink 当前代码上生成。页大小 1024（block 类 64）。</p>
 </div>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>线性求解：为什么一切都化成 Ax = b · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>线性求解：为什么一切都化成 Ax = b · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：线性求解：为什么一切都化成 Ax = b。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,12 +70,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="fem.html" aria-label="上一篇">←</a><span class="dim mono">17 / 22</span><a href="local-iter.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="overview.html" aria-label="上一篇">←</a><a href="local-iter.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>17</b>　求解　·　引用 4 篇笔记</div><h1>线性求解：为什么一切都化成 Ax = b</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>线性求解：为什么一切都化成 Ax = b</h1></div>
 <article>
-<p>计算机解线性方程组 Ax = b 又快又稳：硬件最擅长成批的乘加，步数、误差、解都能事先预测。非线性问题则靠切线迭代，每一步都在切线上解一个线性方程 J Δx = −f，所以隐式积分、约束求解、压力投影最后都落到 Ax = b 上，线性求解器是整个数值计算的底座。</p>
-<p>先把这一页的内容排成一段流水线（补写：把下面几节的做法串成伪代码）：</p>
+<p>计算机解线性方程组 Ax = b 又快又稳：硬件最擅长成批的乘加，步数、误差和解都能事先预测。非线性问题靠切线迭代求解，每一步都在切线上解一个线性方程 J Δx = −f，因此隐式积分、约束求解、压力投影最终都落到 Ax = b 上，线性求解器是整个数值计算的底座。</p>
+<p>整页的做法串成一段流程：</p>
 <pre class="txt"><code># 线性：一次求解
 x = solve(A, b)                       # 直接拆分：A = L·U → 前代 → 回代，步数固定
                                       # 迭代：x ← M·x + c，直到残差够小（ρ(M) &lt; 1 才会收敛）
@@ -88,18 +88,18 @@ repeat:
     x  = x + α·Δx
 until |f(x)| 足够小</code></pre>
 <h2 id="为什么偏偏是线性">为什么偏偏是线性</h2>
-<p>硬件最擅长的就是它。线性代数拆到底只有一种操作：乘加 a ← a + x·y。矩阵乘向量、点积、消元都是它的循环，而且没有分支，每个元素做的事完全一样，适合 SIMD 和 GPU 上成千上万个线程同时做同一件事；内存访问规整（连续数组、固定步长），缓存和预取效率高；一条 FMA 指令一次完成乘加，CPU 的 AVX-512 一次处理 16 个 float，GPU 的 Tensor Core 一次算一小块矩阵乘加。所以是线性运算的形状正好对上了硬件的形状，吞吐量才这么高。</p>
-<p>要分清两种情况。稠密矩阵乘计算量大、数据复用多，能把 SIMD / Tensor Core 跑满。稀疏矩阵（比如压力的有源平衡方程，每行只有 7 个非零）每读一个数只做一两次乘加，瓶颈在显存 / 内存带宽，而不在算力。稀疏矩阵有成熟的算法：迭代法里的共轭梯度 CG / 带预条件的 PCG（对称正定时用）和多重网格，压力投影用的就是这一类；存储上只存非零元（CSR 等），或者干脆不存矩阵，直接按差分模板算 Ax（matrix-free）。</p>
-<p>步数可预测。直接法（上下三角拆分 LU、对称三角拆分）运算量固定，例如上下三角拆分约 (2/3)n³ 次运算，跑多久事先就知道。共轭梯度在精确算术下 n 步内一定收敛到精确解，实际要几步取决于条件数 κ，预条件的作用就是降低 κ。对比非线性：切线迭代要几步、会不会发散，取决于初值，事先说不准。</p>
-<p>舍入误差可控、可预测。舍入误差不会消失，但它的影响有清楚的上界：</p>
+<p>线性运算的形状与硬件的形状一致。线性代数拆到底只有一种操作：乘加 a ← a + x·y。矩阵乘向量、点积、消元都是它的循环，且没有分支，每个元素执行完全相同的操作，适合 SIMD 和 GPU 上成千上万个线程同时执行；内存访问规整（连续数组、固定步长），缓存和预取效率高；一条 FMA 指令一次完成乘加，CPU 的 AVX-512 一次处理 16 个 float，GPU 的 Tensor Core 一次完成一小块矩阵乘加。</p>
+<p>稠密与稀疏要分开看。稠密矩阵乘计算量大、数据复用多，能把 SIMD 和 Tensor Core 跑满。稀疏矩阵（例如压力的有源平衡方程，每行只有 7 个非零元）每读一个数只做一两次乘加，瓶颈在显存或内存带宽，而不在算力。稀疏矩阵有成熟的算法：迭代法中的共轭梯度 CG、带预条件的 PCG（对称正定时使用）和多重网格，压力投影用的就是这一类；存储上只存非零元（CSR 等），或者完全不存矩阵，直接按差分模板计算 Ax（matrix-free）。</p>
+<p>步数可预测。直接法（上下三角拆分、对称三角拆分）运算量固定，例如上下三角拆分约 (2/3)n³ 次运算，耗时事先可知。共轭梯度在精确算术下 n 步内必收敛到精确解，实际所需步数取决于条件数 κ，预条件的作用就是降低 κ。非线性的切线迭代则不同：需要几步、是否发散取决于初值，无法事先确定。</p>
+<p>舍入误差的影响有明确上界：</p>
 <pre class="txt"><code>‖δx‖ / ‖x‖ ≲ κ(A) · ε_machine</code></pre>
-<p>误差放大倍数由条件数 κ(A) 决定，事先就能估计。带选主元的上下三角拆分、QR 等算法是”向后稳定”的：算出的解恰好是一个和原问题非常接近的问题的精确解。所以说”有效抑制”不准确，准确的说法是：误差被放大多少是可预测的；κ 很大（病态）时照样会被放大很多。</p>
-<p>解是确定的：方阵满秩（非奇异）时解存在且唯一。非线性方程可能多解、掉进局部最优，或者迭代发散、程序崩溃。</p>
-<p>接近奇异时也有成熟的处理手段：选主元（消元时挑绝对值最大的元素当主元，避免除以接近 0 的数）；预条件（把病态矩阵变得好解）；正则化（用 A + λI 代替 A，把接近奇异的矩阵推离奇异）；秩亏或非方阵时用 SVD / 伪逆求最小二乘解（见<a href="decomp.html">矩阵分解</a>）。流体里的例子：全封闭的 Pyro 容器四面都是定斜率边界，压力矩阵奇异，压力只能确定到差一个常数，处理办法是固定一个参考值或去掉常数分量（见<a href="poisson.html">有源平衡方程</a>）。</p>
+<p>误差放大倍数由条件数 κ(A) 决定，事先就能估计。带选主元的上下三角拆分、QR 等算法是向后稳定的：算出的解恰好是一个与原问题非常接近的问题的精确解。舍入误差并不会被消除，可预测的是它被放大多少；κ 很大（病态）时误差照样被大幅放大。</p>
+<p>解是确定的：方阵满秩（非奇异）时解存在且唯一。非线性方程可能多解、陷入局部最优，或迭代发散。</p>
+<p>接近奇异时有成熟的处理手段：选主元（消元时取绝对值最大的元素作主元，避免除以接近 0 的数）；预条件（把病态矩阵变得易解）；正则化（以 A + λI 代替 A，把接近奇异的矩阵推离奇异）；秩亏或非方阵时用 SVD 或伪逆求最小二乘解（见<a href="decomp.html">矩阵分解</a>）。流体中的例子：全封闭的 Pyro 容器四面都是定斜率边界，压力矩阵奇异，压力只能确定到相差一个常数，处理办法是固定一个参考值或去掉常数分量（见<a href="poisson.html">有源平衡方程</a>）。</p>
 <h2 id="线性迭代">线性迭代</h2>
-<p>迭代：不断重复同一个计算，让结果逐步逼近目标。解 Ax = b 时，把方程改写成不动点形式反复代入：</p>
+<p>迭代法把 Ax = b 改写成不动点形式反复代入，使结果逐步逼近解：</p>
 <pre class="txt"><code>x⁽ᵏ⁺¹⁾ = M·x⁽ᵏ⁾ + c          收敛条件：M 的谱半径 ρ(M) &lt; 1</code></pre>
-<p>它不是总能收敛。A 严格对角占优时，冻结旧态式和即时回写式都保证收敛；A 对称正定时，即时回写式保证收敛（原文写作”冻结旧态、归并修正式迭代 / 即时回写式迭代 在 A 对角占优或对称正定时才保证收敛”，这里改正：这两条都是充分条件不是必要条件，而且对称正定只保证即时回写式，冻结旧态式在对称正定矩阵上也可能发散），细节见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<p>迭代并不总是收敛。A 严格对角占优时，冻结旧态式和即时回写式都保证收敛；A 对称正定时只保证即时回写式收敛，冻结旧态式在对称正定矩阵上也可能发散。这两条都是充分条件而非必要条件，细节见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -117,34 +117,34 @@ until |f(x)| 足够小</code></pre>
 <tr class="odd">
 <td>冻结旧态、归并修正式迭代</td>
 <td>拆成对角 + 其余项，每个分量只用上一轮的值独立更新</td>
-<td>简单、容易并行，但慢</td>
+<td>简单、易并行，但慢</td>
 </tr>
 <tr class="even">
 <td>即时回写式迭代</td>
-<td>用本轮已经更新的分量</td>
+<td>使用本轮已更新的分量</td>
 <td>通常比冻结旧态式收敛快，但有顺序依赖</td>
 </tr>
 <tr class="odd">
-<td>超量松弛（SOR）</td>
+<td>超量松弛</td>
 <td>即时回写式加松弛因子 ω</td>
 <td>ω 选得好能明显加速</td>
 </tr>
 <tr class="even">
 <td>共轭梯度 CG</td>
 <td>对称正定矩阵；等价于最小化 ½xᵀAx − bᵀx</td>
-<td>稀疏对称正定矩阵上很高效；加预条件就是 PCG</td>
+<td>稀疏对称正定矩阵上很高效；加预条件即 PCG</td>
 </tr>
 <tr class="odd">
-<td>多重网格 Multigrid</td>
-<td>在粗细网格之间来回</td>
-<td>专治冻结旧态式、即时回写式消不掉的低频误差</td>
+<td>多重网格</td>
+<td>在粗细层级之间往返</td>
+<td>处理冻结旧态式、即时回写式消不掉的低频误差</td>
 </tr>
 </tbody>
 </table></div>
-<p>为什么这几种方法迭代次数差那么多、Vellum 和 Gas Project 的 Iterations 为什么要随尺寸加，见<a href="local-iter.html">局部迭代</a>。</p>
+<p>这几种方法迭代次数相差悬殊的原因，以及 Vellum 与 Gas Project 的 Iterations 为何要随尺寸增加，见<a href="local-iter.html">局部迭代</a>。</p>
 <h2 id="非线性迭代每一步都在切线上解线性方程">非线性迭代：每一步都在切线上解线性方程</h2>
-<p>切线迭代求解非线性方程，每一步都是在切线上求解线性方程 J Δx = −f（原文写作 Ax = b，这里写成它具体解的那个方程）。</p>
-<p>解 f(x) = 0 或 min f(x) 时，每一步在当前点做线性（或二次）近似，解这个近似问题，再挪过去。求根时用局部拉伸矩阵：J Δx = −f(x)。优化时用局部曲率矩阵：H Δx = −∇f。局部曲率矩阵就是梯度的局部拉伸矩阵，所以两者其实是同一个方法用在不同的函数上（见<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
+<p>切线迭代求解非线性方程，每一步都在切线上求解线性方程 J Δx = −f。</p>
+<p>解 f(x) = 0 或 min f(x) 时，每一步在当前点做线性（或二次）近似，解这个近似问题，再移动过去。求根用局部拉伸矩阵：J Δx = −f(x)。优化用局部曲率矩阵：H Δx = −∇f。局部曲率矩阵就是梯度的局部拉伸矩阵，因此两者是同一个方法作用在不同的函数上（见<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -165,7 +165,7 @@ until |f(x)| 足够小</code></pre>
 <td>切线迭代（求根）</td>
 <td>局部拉伸矩阵</td>
 <td>—</td>
-<td>收敛快，但要好的初值</td>
+<td>收敛快，但需要好的初值</td>
 </tr>
 <tr class="even">
 <td>切线迭代（优化）</td>
@@ -189,17 +189,17 @@ until |f(x)| 足够小</code></pre>
 <td>近似拉伸矩阵切线迭代</td>
 <td>近似局部拉伸矩阵</td>
 <td>—</td>
-<td>不显式计算局部拉伸矩阵，省代价</td>
+<td>不显式计算局部拉伸矩阵，节省代价</td>
 </tr>
 <tr class="even">
-<td>梯度下降 Gradient Descent</td>
+<td>梯度下降</td>
 <td>只用梯度</td>
 <td>—</td>
-<td>一阶，步进式收敛</td>
+<td>一阶，逐步收敛</td>
 </tr>
 </tbody>
 </table></div>
-<p>两者的关系：非线性每一步都在解线性方程组。反过来看，线性系统 Ax − b 的局部拉伸矩阵就是 A 本身，切线迭代对它一步就到。把非线性问题拆成一串线性方程组，就能把上一节那些好处全部用上。</p>
+<p>非线性的每一步都在解线性方程组。反过来，线性系统 Ax − b 的局部拉伸矩阵就是 A 本身，切线迭代一步即到。把非线性问题拆成一串线性方程组，上一节列出的全部优点就都能用上。</p>
 <figure class="f-na-solve box"><span class="tag">图 · 每一步都在切线上解线性方程</span>
 <style>
 .f-na-solve{margin:2.2em 0;padding:34px 20px 18px}
@@ -367,8 +367,8 @@ staticLayer(); reset();
 </script>
 </figure>
 <h2 id="线搜索控制步长不是必须的">线搜索：控制步长，不是必须的</h2>
-<p>线搜索（line search）是为了保证数值算法的稳定性和收敛性而对步长进行控制的策略。仅靠局部模型（局部逐阶多项式逼近，或者纯粹的切线迭代一步）算出的步长，不一定能让目标函数值下降；线搜索沿这一步的方向找一个确保函数值下降的步长，换来稳定性和全局收敛。用到它的方法有最速下降、共轭梯度、近似曲率切线迭代、切线迭代。</p>
-<p>原页写”基于梯度的迭代方法每一步都需要调用 line-search 来确定”，你在旁边批了一句：“不是必须的”。照你的批注改：线性共轭梯度的步长有解析式，不用搜；切线迭代在解附近可以直接走全步（α = 1），这时收敛最快；线搜索主要是为了离解远、局部模型不可信时也能收敛。原页”在陡峭区域小步、平缓区域大步”一句删掉（步长大小由下降条件决定，不按陡缓分）；末尾那段残缺的”2. 数值方法层”跨层对照图也删掉，第 1 层缺失，“直接受限于 GPU 无分支架构的强制约束”说得过头：GPU 能分支，只是同一组线程走不同分支时有代价。</p>
+<p>线搜索沿当前一步的方向选取步长 α，使目标函数值确实下降，以换取稳定性和全局收敛。仅凭局部模型（局部逐阶多项式逼近，或单纯的切线迭代一步）算出的步长不一定让函数值下降。最速下降、共轭梯度、近似曲率切线迭代、切线迭代都可以配合线搜索使用。</p>
+<p>线搜索不是必需的：线性共轭梯度的步长有解析式，不需要搜索；切线迭代在解附近直接走全步（α = 1），此时收敛最快。线搜索的用途是在离解较远、局部模型不可信时仍能收敛。步长由下降条件决定，与函数在该处的陡缓无关。</p>
 <h2 id="在模拟里对应什么">在模拟里对应什么</h2>
 <div class="tw"><table>
 <colgroup>
@@ -387,12 +387,12 @@ staticLayer(); reset();
 <tr class="odd">
 <td>冻结旧态 / 即时回写 / PCG / 多重网格</td>
 <td>有源平衡方程</td>
-<td>FLIP / Pyro 压力投影（见<a href="poisson.html">有源平衡方程</a>）</td>
+<td>FLIP / Pyro 压力投影（见<a href="../gas/project.html">压力投影</a>）</td>
 </tr>
 <tr class="even">
 <td>迭代投影</td>
 <td>逐个满足约束</td>
-<td>XPBD 的 constraint solver</td>
+<td>XPBD 的约束求解（见<a href="../con/matrix.html">约束的矩阵形式</a>）</td>
 </tr>
 <tr class="odd">
 <td>隐式时间积分</td>
@@ -402,12 +402,9 @@ staticLayer(); reset();
 </tbody>
 </table></div>
 <h2 id="残差不是误差">残差不是误差</h2>
-<p>残差 r = b − Ax 量”方程差多少”，误差 e = x* − x 量”解差多少”，两者的关系是 r = Ae。残差也不是损失的梯度：最小二乘里梯度 = Jᵀr。同一个量在不同领域的叫法：数值分析叫残差（Residual），图形和物理模拟叫约束违背量（Constraint Violation），机器学习和信号处理里是损失里被平方的那一项（预测误差）。迭代求解器判断停不停，看的是残差，因为 x* 不知道。</p>
-<p>原页按四层给术语归位：条件数、谱半径、复杂度属于数值方法层里的分析子层，不和物理、数学混；直接法 / 迭代法、共轭梯度、GMRES 这些求解方法属于数值方法层（来自数值分析中的”数值线性代数”一章）。</p>
-<blockquote class="src"><p>原笔记（4 篇）：线性方程组解法、迭代Iteration、牛顿迭代法、线性搜索</p>
-</blockquote>
+<p>残差 r = b − Ax 度量方程差多少，误差 e = x* − x 度量解差多少，两者满足 r = Ae。残差也不是损失的梯度：最小二乘中梯度 = Jᵀr。同一个量在不同领域的叫法：数值分析称残差，图形与物理模拟称约束违背量，机器学习与信号处理中是损失里被平方的那一项（预测误差）。迭代求解器以残差作为停止判据，因为精确解 x* 未知。</p>
 </article>
-<nav class="pn"><a href="fem.html"><span>← 16</span>有限元刚度矩阵</a><a class="n" href="local-iter.html"><span>18 →</span>局部迭代：信息传播距离与迭代次数</a></nav>
+<nav class="pn"><a href="overview.html"><span>←</span>数值求解的一条流水线</a><a class="n" href="local-iter.html"><span>→</span>局部迭代：信息传播距离与迭代次数</a></nav>
 </main>
 </body>
 </html>

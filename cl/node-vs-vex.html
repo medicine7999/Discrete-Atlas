@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>节点 vs VEX：什么时候该收进 wrangle · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>节点 vs VEX：什么时候该收进 wrangle · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「方法论」中的一页：节点 vs VEX：什么时候该收进 wrangle。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,11 +70,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="moc.html" aria-label="上一篇">←</a><span class="dim mono">02 / 24</span><a href="compile.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#meth">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="ai-essence.html" aria-label="上一篇">←</a><a href="../geo/vex-lookup.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>02</b>　硬件与底层 · 入口　·　引用 1 篇笔记</div><h1>节点 vs VEX：什么时候该收进 wrangle</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#meth" style="color:inherit;text-decoration:none">方法论</a></div><h1>节点 vs VEX：什么时候该收进 wrangle</h1></div>
 <article>
-<p>这是”一行 VEX 一路走到晶体管”那条线的第一站：写一行 VEX 之前，先决定这件事该不该收进 wrangle（见<a href="moc.html">入口页</a>）。下面四段是原页原文，一字未改；图把第三、四段的”临时属性”信号和整理法画成一条节点链（补写）。</p><figure class="f-cl-node-vs-vex box"><span class="tag">图 · 收进一个 wrangle</span>
+<p>写一行 VEX 之前，先决定这段计算该不该收进 wrangle。划边界的标准是局部性：理解一个意图需要查看的位置数，这个数越少越好。节点数量本身不是问题，问题是一个意图被拆散在多处。</p>
+<figure class="f-cl-node-vs-vex box"><span class="tag">图 · 收进一个 wrangle</span>
 <style>
 .f-cl-node-vs-vex{margin:2.2em 0;padding:34px 20px 18px}
 .f-cl-node-vs-vex svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
@@ -134,7 +135,7 @@ const N = [
 ];
 // 沿连线一次看一个属性：写它的节点、读它的节点、删它的节点
 const W = [
-  { a: 'position', w: 0, r: 8, del: -1, msg: 'position：terrain_noise 给地形加起伏，噪声本身就是这一步的全部目的，你会单独看它、单独调它 → 独立结果，留作节点' },
+  { a: 'position', w: 0, r: 8, del: -1, msg: 'position：terrain_noise 给地形加起伏，噪声本身就是这一步的全部目的，需要单独查看、单独调节 → 独立结果，留作节点' },
   { a: '@noise', w: 1, r: 3, del: 7, msg: '@noise：noise 写，mult 读一次，cleanup 删 → 只为喂给下一步的临时属性' },
   { a: '@mask', w: 2, r: 3, del: 7, msg: '@mask：mask 写，mult 读一次，cleanup 删 → 临时属性' },
   { a: '@masked', w: 3, r: 5, del: 7, msg: '@masked：mult 写，add 读一次，cleanup 删 → 临时属性' },
@@ -206,7 +207,7 @@ function readout() {
   let r = `理解 density 这个意图要看几个地方：${places}${merged ? '（一个 wrangle，四行）' : '（七个节点来回跳）'}` +
     `<span>只读一次就删的临时属性：${temps}　节点总数：${nodes}</span>`;
   if (walk >= 0 && !merged) r += `<span>第 ${walk + 1} / ${W.length} 个属性｜${W[walk].msg}</span>`;
-  else if (merged) r += '<span>剩下的节点：terrain_noise 和 rasterize，都是你确实会去看、会去调的</span>';
+  else if (merged) r += '<span>剩下的节点：terrain_noise 和 rasterize，都是需要单独查看、调节的结果</span>';
   else r += '<span>按"沿连线找"一个一个看属性，或者直接合并</span>';
   ro.innerHTML = r;
 }
@@ -234,15 +235,14 @@ draw();
 }
 </script>
 </figure>
-
-<p>可以落地的原则：理解一个意图，需要看几个地方。这个数越少越好。节点多少不是问题，问题是一件事被拆散在多处。</p>
-<p>拿 attribute noise 来说。如果噪声本身就是这一步的全部目的，比如给地形加起伏，那 attribute noise 是好节点：它把噪声类型、分形层数、curl、remap ramp、mask 都做成了可以直接调的界面，看名字就知道它在干什么，调参也只用在这一个地方调。但如果噪声只是某个公式里的一项，比如 density = mask * noise + falloff，用 attribute noise 先生成一个临时属性，再用别的节点去乘、去加、去 clamp，这个公式就被切成了七八块，读的人要在节点之间来回跳，才能把它拼回脑子里。这时候写成一个 wrangle，三四行就把整个公式摆在眼前，可维护性反而大大提高。</p>
-<p>所以判断标准不是「这个节点能不能被几行 VEX 替代」，而是它输出的东西是不是一个独立的结果。是独立结果，你会单独看它、单独调它，就适合当节点。如果只是某个更大计算的中间零件，就把它收进那个计算所在的 wrangle 里。附加信号：节点之间传递的属性，如果只为了被下一个节点读一次，然后就删掉，那这条边界几乎肯定是多余的。</p>
-<p>整理一百多个节点的乱工程时：沿着连线找那些「只为了喂给下一个节点」的临时属性，凡是出现这种连续链条的地方，都可以考虑合并成一个 wrangle。剩下来的节点，基本上就都是你确实会去看、会去调的那些。</p>
-<blockquote class="src"><p>原笔记（1 篇）：节点 vs VEX：什么时候该收进 wrangle</p>
-</blockquote>
+<h2 id="独立结果与中间零件">独立结果与中间零件</h2>
+<p>以 Attribute Noise 为例。噪声本身就是这一步的全部目的时（例如给地形加起伏），Attribute Noise 是合适的节点：它把噪声类型、分形层数、curl、remap ramp、mask 做成可以直接调节的界面，节点名即说明用途，调参只在一处。噪声只是某个公式中的一项时（例如 density = mask * noise + falloff），先用 Attribute Noise 生成临时属性、再用其他节点相乘、相加、clamp，会把一个公式切成七八段，阅读时必须在节点之间来回跳转才能重建它。此时写成一个 wrangle，三四行即可把整个公式放在同一处，可维护性明显更高。</p>
+<p>因此判断标准不是「这个节点能否被几行 VEX 替代」，而是它的输出是否是一个独立结果：会被单独查看、单独调节的结果适合作为节点；只是某个更大计算的中间零件，就收进该计算所在的 wrangle。</p>
+<h2 id="临时属性信号">临时属性信号</h2>
+<p>节点之间传递的属性如果只为了被下一个节点读取一次、随后即被删除，这条节点边界几乎必然是多余的。</p>
+<p>整理一个上百节点的网络时，沿连线查找这类只为喂给下一个节点而存在的临时属性；凡是出现连续链条的地方，都可以合并成一个 wrangle。合并后剩下的节点，基本就是确实需要查看和调节的那些独立结果。</p>
 </article>
-<nav class="pn"><a href="moc.html"><span>← 01</span>一行 VEX 一路走到晶体管（入口页）</a><a class="n" href="compile.html"><span>03 →</span>编译栈：VEX 表达式 → 执行</a></nav>
+<nav class="pn"><a href="ai-essence.html"><span>←</span>AI 的本质：预测器加验证器</a><a class="n" href="../geo/vex-lookup.html"><span>→</span>VEX 与 VOP 按语义查找</a></nav>
 </main>
 </body>
 </html>

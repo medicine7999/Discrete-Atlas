@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>编译栈：VEX 表达式 → 执行 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>编译栈：VEX 表达式 → 执行 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「到机器」中的一页：编译栈：VEX 表达式 → 执行。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,11 +70,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="node-vs-vex.html" aria-label="上一篇">←</a><span class="dim mono">03 / 24</span><a href="data-stack.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#mach">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="moc.html" aria-label="上一篇">←</a><a href="data-stack.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>03</b>　硬件与底层 · 编译与数据　·　引用 2 篇笔记</div><h1>编译栈：VEX 表达式 → 执行</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#mach" style="color:inherit;text-decoration:none">到机器</a></div><h1>编译栈：VEX 表达式 → 执行</h1></div>
 <article>
-<p>VEX 是一个指令调度器，不是通用编程语言：先有 C++ 写好的函数，再把它们的签名”弹”进一张函数表，VEX 表达式只是按名字去查这张表。整条编译栈是一次”向上弹出、向下解析”，每一级都在把上一级的名字降级成下一级的地址：DSO 注册 → 签名查表 → vcc 出字节码 → LLVM JIT 出本机码 → 按代码内容缓存。</p><figure class="f-cl-compile box"><span class="tag">图 · 一行 VEX 往下走</span>
+<p>VEX 是一个指令调度器，不是通用编程语言：先有 C++ 写好的函数，再把它们的签名登记进一张函数表，VEX 表达式只是按名字查这张表。整条编译栈是一次「向上弹出、向下解析」，每一级都把上一级的名字降级成下一级的地址：DSO 注册 → 签名查表 → vcc 生成字节码 → LLVM JIT 生成本机码 → 按代码内容缓存。</p>
+<figure class="f-cl-compile box"><span class="tag">图 · 一行 VEX 往下走</span>
 <style>
 .f-cl-compile{margin:2.2em 0;padding:34px 20px 18px}
 .f-cl-compile svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
@@ -128,7 +129,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button type="button" data-sc="4">改回原代码</button>
 </div>
 <p class="ro" id="f-cl-compile-ro"></p>
-<figcaption>左边是一行 VEX 往下走经过的七级，每一级右边写着它把什么降级成什么。先选一种情形（第一次 cook、换帧、改一句……），再按单步：紫点走过这次真正要跑的级，虚线的级这次被跳过。JIT 关掉时 LLVM 那一级不跑，字节码直接解释执行。右边是笔记里 100 个点的 wrangle 实测耗时（对数轴，紫色默认、蓝色关掉 JIT），当前情形那一行高亮。特化和 JIT 两级的细节是笔记里标了把握程度的推测。点左边任一级可单独看说明。</figcaption>
+<figcaption>左边是一行 VEX 向下经过的七级，每一级右边写着它把什么降级成什么。先选一种情形（第一次 cook、换帧、改一句……），再按单步：紫点走过这次实际运行的级，虚线的级这次被跳过。JIT 关闭时 LLVM 那一级不运行，字节码直接解释执行。右边是 100 个点的 wrangle 实测耗时（对数轴，紫色为默认、蓝色为关闭 JIT），当前情形那一行高亮。特化与 JIT 两级的细节是标明了把握程度的推测。点左边任一级可单独查看说明。</figcaption>
 <script>
 {
 /*CORE*/
@@ -246,17 +247,13 @@ void reduce;
 }
 </script>
 </figure>
-
 <h2 id="这条栈在做什么">这条栈在做什么</h2>
-<p>VEX 是一个指令调度器，不是通用编程语言。它的 AST 只由 If、While、Assign、Call 这类最基础的语法和逻辑节点构成，不像 Haskell 那样具备接近数学推导的抽象能力，也没有复杂的编译器推导求值能力。</p>
-<p>建立顺序是反过来的：“先用 C++ 构造函数、设计内存模型，再建立散列表，把函数的符号’弹’出去，交给表达式来描述，这才有了 VEX 前端表达式。”</p>
-<p>整条栈是一次”向上弹出、向下解析”：</p>
+<p>VEX 的 AST 只由 If、While、Assign、Call 这类最基础的语法与逻辑节点构成，不具备接近数学推导的抽象能力，也没有复杂的编译期推导求值。它的建立顺序是反向的：先用 C++ 构造函数、设计内存模型，再建立散列表，把函数符号向上弹出，交给表达式去描述，这才有了 VEX 前端表达式。</p>
 <pre class="txt"><code>向上弹出   C++ 回调 ──newVEXOp──▶ 函数表新增一行 &quot;签名 → 函数指针&quot;
 向下解析   VEX 函数名 ─vcc 拼签名查表─▶ 字节码里的调用 ─运行时─▶ 函数指针 ─(可选 LLVM JIT)─▶ 本地码</code></pre>
-<p>每一级都在把上一级的名字降级成下一级的地址。</p>
-<p>拿两种编程范式来对照，能看清 VEX 站在哪里。编程范式的两种流派就是决定了想解决的问题。声明式：Haskell 强调数学函数式的描述和不可变性，采用表达式求值而非命令执行，非常接近数学推导的抽象。“编写 Haskell 就像是在描述一个数学定义”，然后交由编译器去推导、优化和执行。</p>
+<p>对照两种编程范式可以看清 VEX 的位置。声明式以 Haskell 为代表，强调数学函数式的描述与不可变性，采用表达式求值而非命令执行，编写程序接近于给出数学定义，再由编译器推导、优化与执行：</p>
 <pre class="haskell"><code>sumSquares xs = sum (map (^2) xs)</code></pre>
-<p>命令式：C++ 强调对内存布局和生命周期的控制，允许手动管理资源以优化性能，编写的是一步步完成任务的具体命令。编写 C++ “更像是在组装机器”，开发者需要决定零件（指针、引用、对象布局、模板、RAII）的拼接方式。</p>
+<p>命令式以 C++ 为代表，强调对内存布局与生命周期的控制，允许手动管理资源以优化性能，编写的是逐步完成任务的具体指令，开发者决定指针、引用、对象布局、模板、RAII 这些部件如何组合：</p>
 <pre class="cpp"><code>int sumSquares(const std::vector&lt;int&gt;&amp; xs) {
     int s = 0;
     for (auto x : xs) {
@@ -264,18 +261,23 @@ void reduce;
     }
     return s;
 }</code></pre>
-<p>“那么 VEX 两种范式都不是，它其实就是命令式的一种指令发送器，用于调度模板化的特制 C++（HDK）。”这和上面”VEX 是一个指令调度器”是同一个判断，下面各节就是这个调度器从注册到执行的每一级。整条线在库里的位置见入口页 <a href="moc.html">一行 VEX 一路走到晶体管</a>；一段计算该不该收进 wrangle，见 <a href="node-vs-vex.html">节点 vs VEX</a>。</p>
+<p>VEX 两种都不是：它是命令式的指令发送器，用于调度模板化的专用 C++（HDK）。下面各节是这个调度器从注册到执行的每一级。一段计算该不该收进 wrangle，见 <a href="node-vs-vex.html">节点 vs VEX</a>。</p>
+<h2 id="着色器模型">设计来源：着色器模型</h2>
+<p>VEX 前端是命令式语言，后端是 HDK 的 C++ 实现。它继承的是着色器语言的传统，是 RenderMan Shading Language 的直系：前端类似 C，但去掉了指针、手动内存管理与递归（函数全部内联，便于向量化）；pcfind、intersect、volumesample、addpoint 这些函数是通向 HDK C++ 的接口。VEX 有自己的编译器 vcc 与 SIMD 运行时，是建立在 HDK 之上的一层语言，而不是 HDK 的外壳。历史上 VEX 的起点是着色而不是几何：PRISMS（1985 到 1987 年的 C 程序）→ 1988 年 SOP、1990 年 mantra → Houdini 1.0（1996）→ 1997 年 HDK 公开 → 1999 年 Houdini 4.0 引入 VEX 与 vmantra → 2002 年 VOP → 之后 Wrangle 普及。</p>
+<p>执行模型是「内部命令式、外部函数式」：wrangle 的代码体是一个 λ 函数，整个节点是 map(f, 所有元素)；读取的是输入的快照，addpoint、removepoint、setpointattrib 延迟执行、统一合并；元素之间不共享可变状态，所以可以安全并行。SOP 本身也接近纯函数。</p>
+<p>VEX 是 Vector Expression，vector、vector4、matrix3、matrix 是原生类型，但官方的设计意图不是「向量运算空间」，而是着色器模型：只写一个元素的程序，由系统批量并行套用，与 surface shader 对每个着色点运行同构。本元素的属性加上其他几何是输入，ch() 是 uniform 参数，写回 @ 是输出。几何本来就按属性分列存储（所有点的 position 是一列，color diffuse 是另一列）；wrangle 按 Run Over 把 @名字 绑定到对应的列，再把同一个函数逐元素套用并写回，这一步绑定加 Run Over 就是数据从几何到 wrangle 的重映射。向量与矩阵是原生类型，是附属特性。</p>
+<p>wrangle 不会把整个几何当成一个向量去乘矩阵：每次执行只看到一个元素，代码中的向量、矩阵运算发生在这个元素自己的 3 维或 3×3 的小空间里。邻居要用 point()、nearpoints()、neighbours() 主动读取（gather：可以读别人，只写自己）；「邻居平均 − 自身」在整体上等价于稀疏矩阵乘 position 列，但它是逐行隐式计算的，不生成矩阵。读入的数据是本元素的属性，加上用 point()、prim() 从输入 0 到 3 读取的其他元素；参数是 ch()，对所有元素取同一个值，相当于函数中的常量。概括为：wrangle = f(本元素的属性, 统一参数, 对输入几何的只读访问) → 本元素的新属性，由 Houdini 并行套用到整列。</p>
 <h2 id="起点dso-注册向上弹出">起点：DSO 注册（向上弹出）</h2>
 <ol type="1">
 <li>编译期：把包含自定义功能的 C++ 源代码编译成一个独立的动态共享对象（DSO）文件。</li>
-<li>启动注册期：Houdini 启动时会扫描 <code>HOUDINI_DSO_PATH</code> 环境变量中指定的所有路径。发现 DSO 文件后，在其中寻找并执行注册钩子函数，把自定义功能（节点构造器、函数指针）及其元数据（名称、参数类型）登记进全局功能表。VEX 函数的钩子是 <code>newVEXOp(void *)</code>（依据：toolkit/samples/VEX/VEX_Example.C、VEX_Ops.C、VEX_Sort.C），SOP 节点的钩子是 <code>newSopOperator()</code>，自定义图元的钩子是 <code>newGeometryPrim(GA_PrimitiveFactory *)</code>（依据：HDK GA Users Guide）。</li>
-<li>运行时：用户在节点网络或 VEX 代码中使用自定义功能时，VEX 或节点系统按名称和参数查询这张表，找到注册时登记的函数指针，直接调用，执行你的 C++ 代码。</li>
+<li>启动注册期：Houdini 启动时会扫描 <code>HOUDINI_DSO_PATH</code> 环境变量中指定的所有路径。发现 DSO 文件后，在其中寻找并执行注册钩子函数，把自定义功能（节点构造器、函数指针）及其元数据（名称、参数类型）登记进全局功能表。VEX 函数的钩子是 <code>newVEXOp(void *)</code>（toolkit/samples/VEX/VEX_Example.C、VEX_Ops.C、VEX_Sort.C），SOP 节点的钩子是 <code>newSopOperator()</code>，自定义图元的钩子是 <code>newGeometryPrim(GA_PrimitiveFactory *)</code>（HDK GA Users Guide）。</li>
+<li>运行时：用户在节点网络或 VEX 代码中使用自定义功能时，VEX 或节点系统按名称和参数查询这张表，找到注册时登记的函数指针，直接调用，执行注册的 C++ 代码。</li>
 </ol>
-<p>这构成了”DSO + 注册入口 + 静态表”的经典模式。VEX 只负责查询这张已经填好的表，不关心 DSO 是怎么加载的。</p>
+<p>这构成了「DSO + 注册入口 + 静态表」的经典模式。VEX 只负责查询这张已经填好的表，不关心 DSO 是怎么加载的。</p>
 <h2 id="函数签名唯一键">函数签名：唯一键</h2>
 <p>签名字符串是连接 VEX 环境与 C++ 代码的桥梁。以 <code>"mytime@&amp;I"</code> 为例：<code>mytime</code> 是函数在 VEX 中的调用名称，<code>@</code> 是分隔符，<code>&amp;I</code> 是参数与返回类型。</p>
 <p>签名的作用有两个。第一，它是唯一键：完整签名（名称 + 参数 + 返回值）是函数表中的唯一标识，以此支持重载。第二，它是调用准备：VEX 据此解析代码、准备调用堆栈、处理必要的类型转换。</p>
-<p>签名语法（依据：VEX/VEX_VexOp.h 头部注释）：</p>
+<p>签名语法（VEX/VEX_VexOp.h 头部注释）：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -337,7 +339,7 @@ void reduce;
 </tr>
 </tbody>
 </table></div>
-<p>VEX 支持只按返回类型重载，例如 <code>float n = noise(@P)</code> 和 <code>vector m = noise(@P)</code> 查到的是表里不同的两行。这正是签名必须包含返回类型的原因（依据：两句写在同一个 wrangle 里能通过编译，Houdini 22.0.368 实测）。</p>
+<p>VEX 支持只按返回类型重载，例如 <code>float n = noise(@P)</code> 和 <code>vector m = noise(@P)</code> 查到的是表里不同的两行。这正是签名必须包含返回类型的原因（两句写在同一个 wrangle 里能通过编译，Houdini 22.0.368 实测）。</p>
 <h2 id="最小实现hdk-官方演示案例">最小实现（HDK 官方演示案例）</h2>
 <pre class="cpp"><code>#include &lt;VEX/VEX_VexOp.h&gt;
 
@@ -358,14 +360,14 @@ void newVEXOp(void *)
                   VEX_ALL_CONTEXT);    // 允许所有上下文调用
 }</code></pre>
 <p>把 .so / .dll 放进 <code>$HOUDINI_PATH/dso</code> 或 <code>$HOUDINI_DSO_PATH</code>，重启 Houdini，就能在 wrangle 里直接调用 <code>mytime()</code>。</p>
-<p>构建 VEX 函数只接受函数指针：签名 + C 风格回调指针 + 可选的 init / cleanup，回调本质上就是裸函数指针。回调的类型（依据：VEX/VEX_VexOp.h）：</p>
+<p>构建 VEX 函数只接受函数指针：签名 + C 风格回调指针 + 可选的 init / cleanup，回调本质上就是裸函数指针。回调的类型（VEX/VEX_VexOp.h）：</p>
 <ul>
 <li><code>typedef void (*VEX_VexOpCallback)(int argc, void *argv[], void *data);</code></li>
 <li><code>typedef void (*VEX_VexOpTypedCallback)(int argc, VEX_VexOpArg argv[], void *data);</code> 每个参数带有 <code>myArg</code>、<code>myType</code>、<code>myArray</code>；变参函数必须使用这一版。</li>
 <li>另有 <code>VEX_VexOpInit</code>、<code>VEX_VexOpCleanup</code>，以及 <code>VEX_VexOpCompleted</code>（一次着色器调用的全部求值结束时触发）。</li>
-<li>构造函数有四个重载：单精度 / 双精度 × 普通 / 带类型回调。<code>VEXint&lt;PREC&gt;</code> 定义在 VEX/VEX_PodTypes.h（依据：同上）。</li>
+<li>构造函数有四个重载：单精度 / 双精度 × 普通 / 带类型回调。<code>VEXint&lt;PREC&gt;</code> 定义在 VEX/VEX_PodTypes.h。</li>
 </ul>
-<p>注册时还有一个 <code>optimize_level</code> 参数，默认值是 <code>VEX_OPTIMIZE_2</code>，它实际上是”写给编译器的纯度声明”（依据：VEX/VEX_VexOp.h）：</p>
+<p>注册时还有一个 <code>optimize_level</code> 参数，默认值是 <code>VEX_OPTIMIZE_2</code>，它实际上是「写给编译器的纯度声明」（VEX/VEX_VexOp.h）：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -401,8 +403,8 @@ void newVEXOp(void *)
         语义分析 → 遍历 AST，类型检查，拼出签名到函数表里比对
            ↓
         代码生成 → AST 降级为 VEX 字节码，失去树形结构</code></pre>
-<p>vcc 的产物是 VEX 字节码，不是 x86-64 机器码（如 AVX-512 指令），也不是 LLVM IR。LLVM 只出现在运行时，见下面”运行时”一节。实际的指令执行与硬件指令集映射，由运行时的 CVEX 引擎完成，所以某条 SIMD 指令用不上，责任不在 vcc 本身。</p>
-<p>AST 节点清单（依据：程序朋友从二进制中导出，无法复核；公开头文件的 VCC/ 目录下只有 VCC_API.h、VCC_Utils.h）：</p>
+<p>vcc 的产物是 VEX 字节码，不是 x86-64 机器码（如 AVX-512 指令），也不是 LLVM IR。LLVM 只出现在运行时，见下面「运行时」一节。实际的指令执行与硬件指令集映射，由运行时的 CVEX 引擎完成，所以某条 SIMD 指令用不上，责任不在 vcc 本身。</p>
+<p>AST 节点清单（未核实；公开头文件的 VCC/ 目录下只有 VCC_API.h、VCC_Utils.h）：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -519,7 +521,7 @@ void newVEXOp(void *)
 </table></div>
 <p>最后三个节点（Shader、Illuminance、Gather）在 wrangle 里用不到，它们属于 surface、light 等着色上下文。AST 的节点集合是全集，上下文负责裁剪出可用的部分。</p>
 <h2 id="上下文编译期的裁剪">上下文：编译期的裁剪</h2>
-<p>Context 指 VEX 程序的执行环境。它决定四件事：可用的函数、隐式的全局变量、迭代的范围（点 / 面 / 体素），以及输入和数据的绑定方式。前两件在编译期生效：注册时的 <code>ctx_mask</code>（例如 <code>VEX_ALL_CONTEXT</code>）决定一个函数在哪些上下文里可见（依据：VEX/VEX_VexOp.h）；后两件属于数据栈，见 <a href="data-stack.html">数据栈</a> 里 Attribute Wrangle 与 Geometry Wrangle 对照的那一节。</p>
+<p>Context 指 VEX 程序的执行环境。它决定四件事：可用的函数、隐式的全局变量、迭代的范围（点 / 面 / 体素），以及输入和数据的绑定方式。前两件在编译期生效：注册时的 <code>ctx_mask</code>（例如 <code>VEX_ALL_CONTEXT</code>）决定一个函数在哪些上下文里可见（VEX/VEX_VexOp.h）；后两件属于数据栈，见<a href="data-stack.html#上下文绑定方式与状态">数据栈的上下文绑定</a>。</p>
 <h2 id="纯函数约束">纯函数约束</h2>
 <pre class="c"><code>// 无法在函数内部直接访问全局变量 / 属性 @ptnum
 vector test_global() {
@@ -536,19 +538,19 @@ int test_closure() {
 int current_point = @ptnum;
 vector result = test(current_point);</code></pre>
 <p>调用现成的函数（比如 <code>ocean.h</code> 里已定义好的 <code>wavefrequencyphase</code>）不需要加 <code>function</code>，自己写的函数才需要加。</p>
-<p>这条约束和上面的 <code>VEX_OPTIMIZE_2</code> 是”同一个设计的两面”：语言层保证用户代码无副作用，注册层默认内置函数也是纯的。两者合起来，编译器才敢删除、预计算和特化，调度层才敢无锁地按页切块并行。“VEX 禁止闭包和全局访问，不是语言缺陷，而是并行能力的前提。”</p>
-<p>用户自定义函数会被编译器自动内联，所以递归不能用；需要递归算法时，官方建议改用 shader call（依据：SideFX VEX 语言文档 User-defined functions 一节，链接在原页）。</p>
+<p>这条约束和上面的 <code>VEX_OPTIMIZE_2</code> 是同一个设计的两面：语言层保证用户代码无副作用，注册层默认内置函数也是纯的。两者合起来，编译器才敢删除、预计算和特化，调度层才敢无锁地按页切块并行。VEX 禁止闭包和全局访问不是语言缺陷，而是并行能力的前提。</p>
+<p>用户自定义函数会被编译器自动内联，所以递归不能用；需要递归算法时，官方建议改用 shader call（SideFX VEX 语言文档 User-defined functions 一节）。</p>
 <h2 id="运行时从签名到执行向下解析">运行时：从签名到执行（向下解析）</h2>
 <p>VEX 调用 HDK 编译的 DSO，是一个跨越多个阶段的协同过程：AST 决定代码能不能编译通过（签名比对）；字节码决定数据怎么传给 C++（参数打包）；运行时决定去内存的哪里执行（把签名换成函数指针）。HDK 中的自定义 VEX 函数，不像普通的 C/C++ 静态库那样在编译期直接链接。</p>
 <ol type="1">
 <li>预备：Houdini 启动时加载 DSO，注册入口向函数表注入签名和 C++ 回调函数的指针。</li>
 <li>前端：编译器解析到函数名时去表里查找，比对参数类型和注册签名是否一致，把这次调用标记为外部函数调用。</li>
-<li>参数打包：VEX 的参数传递规则和原生 C++ 不同，HDK 回调接收的是一个包含所有参数指针的数组（依据：<code>VEX_VexOpCallback</code> 的签名 <code>(int argc, void *argv[], void *data)</code>）。所以调用前要把当前 VEX 上下文里的变量打包成这个数组。</li>
+<li>参数打包：VEX 的参数传递规则和原生 C++ 不同，HDK 回调接收的是一个包含所有参数指针的数组（回调签名 <code>(int argc, void *argv[], void *data)</code>）。所以调用前要把当前 VEX 上下文里的变量打包成这个数组。</li>
 <li>执行：把签名解析成注册时记录的函数指针，CVEX 遍历几何时通过这个指针调用。</li>
 </ol>
-<p>VEX 运行时有一条基于 LLVM 的 JIT 路径。libVEX.dll 静态链入了 LLVM 4.0.1，bin 目录下没有独立的 LLVM dll（依据：libVEX.dll 中的字符串 “llvm-mc (based on LLVM 4.0.1)”）。它使用的是 ORC 层实现的 MCJIT 兼容引擎（依据：libVEX.dll 中的 <code>llvm::orc::OrcMCJITReplacement</code>、<code>llvm::MCJIT</code>、<code>RuntimeDyld</code>）。VEX 自己的 JIT 类和选项包括 <code>vex_KVexJIT</code>、<code>VEX_JITOptions</code>，以及 jitNativeCode、jitNativeCache、jitLLVMEngine、jitOptimizeNativeCode、jitCodeGenLevel、jitGlobalOptimize、jitSpecializeCache、jitSkylakeBug（依据：同上）。JIT 和”特化”是绑在一起的：公开头文件中有特化标志 <code>VEX_SPECIALIZE_DISABLE_JIT</code>，同组还有 <code>VEX_SPECIALIZE_KARMA</code>、<code>VEX_SPECIALIZE_LPE</code>（依据：VEX/VEX_VexTypes.h）。</p>
-<p>JIT 可以用环境变量关掉：<code>HOUDINI_VEX_DISABLE_JIT</code>，另有 <code>HOUDINI_VEX_JIT_OPTIMIZE</code>（依据：bin/libUT.dll 中的字符串）。实测：一百万点、每点 200 次 sin/cos 的 Attribute Wrangle，设不设这个变量耗时都是约 0.075 秒（依据：Houdini 22.0.368 headless hython，三次运行）。所以至少在普通的 SOP wrangle 里，关掉 JIT 对执行速度没有可测的影响。</p>
-<p>编译发生在代码改动之后的第一次 cook，不是每次 cook 都重新生成。实测（100 个点的 wrangle，只换帧触发重算，单位毫秒；依据：Houdini 22.0.368 headless hython）：</p>
+<p>VEX 运行时有一条基于 LLVM 的 JIT 路径。libVEX.dll 静态链入了 LLVM 4.0.1，bin 目录下没有独立的 LLVM dll（libVEX.dll 中的字符串 “llvm-mc (based on LLVM 4.0.1)”）。它使用的是 ORC 层实现的 MCJIT 兼容引擎（libVEX.dll 中的 <code>llvm::orc::OrcMCJITReplacement</code>、<code>llvm::MCJIT</code>、<code>RuntimeDyld</code>）。VEX 自己的 JIT 类和选项包括 <code>vex_KVexJIT</code>、<code>VEX_JITOptions</code>，以及 jitNativeCode、jitNativeCache、jitLLVMEngine、jitOptimizeNativeCode、jitCodeGenLevel、jitGlobalOptimize、jitSpecializeCache、jitSkylakeBug。JIT 和「特化」是绑在一起的：公开头文件中有特化标志 <code>VEX_SPECIALIZE_DISABLE_JIT</code>，同组还有 <code>VEX_SPECIALIZE_KARMA</code>、<code>VEX_SPECIALIZE_LPE</code>（VEX/VEX_VexTypes.h）。</p>
+<p>JIT 可以用环境变量关掉：<code>HOUDINI_VEX_DISABLE_JIT</code>，另有 <code>HOUDINI_VEX_JIT_OPTIMIZE</code>（bin/libUT.dll 中的字符串）。实测：一百万点、每点 200 次 sin/cos 的 Attribute Wrangle，设不设这个变量耗时都是约 0.075 秒（Houdini 22.0.368 headless hython，三次运行）。所以至少在普通的 SOP wrangle 里，关掉 JIT 对执行速度没有可测的影响。</p>
+<p>编译发生在代码改动之后的第一次 cook，不是每次 cook 都重新生成。实测（100 个点的 wrangle，只换帧触发重算，单位毫秒；Houdini 22.0.368 headless hython）：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -585,9 +587,9 @@ vector result = test(current_point);</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>从这张表能读出三件事。第一，代码不变时重新 cook 只要零点几毫秒，说明没有重新编译，用的是缓存好的结果。第二，改代码后的那次 cook，开着 JIT 比关掉多花约 9 毫秒，这部分就是 JIT 生成本机码的代价，说明默认状态下 JIT 确实在工作。第三，改回原来的代码只要 1 毫秒多，说明编译结果按代码内容缓存，换回来会直接命中。与此对应，环境变量里有 <code>HOUDINI_VEX_MODULECACHESIZE</code>、<code>HOUDINI_VEX_DISABLE_INSTANCE_CACHE</code>，JIT 选项里有 <code>jitNativeCache</code>、<code>jitSpecializeCache</code>（依据：bin/libUT.dll、bin/libVEX.dll 中的字符串）。</p>
-<p>把两组实测合起来看：JIT 的开销花在代码改动后的那一次编译上；对这类以内置函数为主的 wrangle，它没有带来可测的执行加速，因为时间主要花在 sin、cos 这些本来就是编译好的 C++ 里。（这些标量数学函数在 22 起走 libSYS 里内嵌的 CORE-MATH，见 <a href="mathlib.html">Houdini 数学库架构</a>；它们在 VEX 里怎么实现，Numerical Analysis 的「数学函数与高斯函数在 VEX 中的实现」页有一份。）</p>
-<p>推测的完整链条（下面每一步都注明了推理依据和把握程度，但闭源部分无法直接证实）：</p>
+<p>从这张表能读出三件事。第一，代码不变时重新 cook 只要零点几毫秒，说明没有重新编译，用的是缓存好的结果。第二，改代码后的那次 cook，开着 JIT 比关掉多花约 9 毫秒，这部分就是 JIT 生成本机码的代价，说明默认状态下 JIT 确实在工作。第三，改回原来的代码只要 1 毫秒多，说明编译结果按代码内容缓存，换回来会直接命中。与此对应，环境变量里有 <code>HOUDINI_VEX_MODULECACHESIZE</code>、<code>HOUDINI_VEX_DISABLE_INSTANCE_CACHE</code>，JIT 选项里有 <code>jitNativeCache</code>、<code>jitSpecializeCache</code>（bin/libUT.dll、bin/libVEX.dll 中的字符串）。</p>
+<p>把两组实测合起来看：JIT 的开销花在代码改动后的那一次编译上；对这类以内置函数为主的 wrangle，它没有带来可测的执行加速，因为时间主要花在 sin、cos 这些本来就是编译好的 C++ 里。这些标量数学函数在 22 起走 libSYS 内嵌的 CORE-MATH，见 <a href="mathlib.html">Houdini 数学库架构</a>。</p>
+<p>完整链条如下。闭源部分无法直接证实，每一步注明推理依据与把握程度：</p>
 <pre class="txt"><code>改代码
   → vcc：源码 → AST → VEX 字节码
   → 第一次 cook：加载字节码，按这次的绑定情况特化
@@ -597,40 +599,29 @@ vector result = test(current_point);</code></pre>
 之后的 cook：命中缓存，直接执行</code></pre>
 <ol type="1">
 <li>编译只在改代码后发生一次，并按内容缓存：这一步是实测结果，见上表。</li>
-<li>先特化再编译：特化标志里有一个”Disable JIT”，JIT 选项里有 <code>jitSpecializeCache</code>，说明 JIT 处理的是特化后的代码。特化很可能就是把这次绑定里的常量和 uniform 参数代进去做折叠。</li>
+<li>先特化再编译：特化标志里有一个「Disable JIT」，JIT 选项里有 <code>jitSpecializeCache</code>，说明 JIT 处理的是特化后的代码。特化很可能就是把这次绑定里的常量和 uniform 参数代进去做折叠。</li>
 <li>中间是 LLVM IR：LLVM 的 MCJIT 只接受 LLVM IR 模块作为输入，没有别的入口。既然 libVEX.dll 用的是 MCJIT，又确实生成了本机码（上表里那 9 毫秒），从 VEX 字节码到 LLVM IR 这一步就必然存在。这是整条链里最有把握的推断。</li>
 <li>地址在 JIT 时填入：libVEX.dll 里有 <code>JITSymbolResolver</code>、<code>RuntimeDyld</code>，这是 MCJIT 在链接阶段把外部符号换成真实地址的机制。所以内置函数和 DSO 函数的地址，很可能就是在这一步写进本机码的。但对自定义函数来说，调用仍然要走 <code>(argc, argv[], data)</code> 这个回调签名：本机码先把参数打包成数组，再跳到那个地址。</li>
 <li>不走 JIT 时还有一条解释执行的路：用 <code>HOUDINI_VEX_DISABLE_JIT</code> 关掉 JIT 后，wrangle 照样输出正确结果，速度也一样，说明字节码可以直接被执行。这一步是实测结果。</li>
 </ol>
 <p>这条链和 vcc 前端那一节连起来就是完整的编译栈：vcc 是前端，产物是字节码；JIT 是后端，把字节码经 LLVM IR 变成本机码。前端在改代码时跑，后端在改代码后的第一次 cook 时跑，之后两者都不再跑。</p>
+<p>把 vcc、链接、执行、JIT 四段按可信度分开。源码 → vcc 编译（解析、类型检查、展开 include，输出 VEX 汇编，即字节码）→ 加载与链接（每条指令接到 C++ 实现的 VEX op，HDK 的 VEX_VexOp 可以自行添加；sin、pow 接 libSYS 的 CORE-MATH，noise、pcfind 接各自的 C++；<code>@P</code> 这类变量绑定到 position 等属性数组）→ 执行（元素切成批，批之间多线程，批内每条指令一次处理整批；不随元素变化的量标为 uniform 只算一次，随元素变化的是 varying，沿袭 RenderMan）→ LLVM JIT。官方文档确认的是 vcc、VEX 汇编、VEX op、uniform / varying、分批多线程；实测确认的是 LLVM 在 libVEX 中、数学函数走 CORE-MATH 而不走 MKL 与 SVML；尚不清楚的是批的大小、哪些代码 JIT 哪些解释执行、JIT 之后是否再做向量化。验证方法是用三行 wrangle 导出 VEX 汇编查看。</p>
+<p>LLVM 是可嵌入的编译基础设施，Houdini 把它链接进 libVEX 做 JIT。自动向量化只是它众多优化之一（还有常量折叠、内联、删除死代码、循环优化）；VEX 是否开启自动向量化没有确认，并行吞吐更可能来自 VEX 自身的批处理设计。</p>
 <h2 id="执行后端并行与-simd">执行后端：并行与 SIMD</h2>
-<p>并行分两层。第一层是多线程：元素被切成若干块，由 TBB 分配到各个核心上，各自执行同一份代码（依据：libVEX.dll 的导入表中有 tbb12.dll；按页切块的规则见 <a href="data-stack.html">数据栈</a>）。第二层是每个核里的 SIMD lane（补写）。</p>
-<p>用 Run Over Detail 跑算法，等于把隐式的多线程并行和按页切块的处理降级成一段普通的单线程脚本。这正是一些 VEX 高手用 Detail 模式写串行算法（比如自己维护优先队列做边坍缩）的原因：“只有单线程执行，才能边改数据边读改过的结果。”代价是失去了多线程。</p>
-<p>一个具体例子：用 VEX 写稀疏矩阵乘向量时，组装和逐行求值的 Point Wrangle 本身就是隐式并行循环，不写显式 <code>for</code>，这正是 SoA 加分块最擅长的形态；Wrangle 里那层 <code>for (k &lt; len(nb))</code> 是在遍历稀疏行的非零元，任何语言写稀疏矩阵乘向量都要这一层，CSR 格式在 C++ 里也是这么写。另一个版本用 Detail Wrangle 把矩阵整个显式写出来，那才是”全靠循环”的写法，单线程、标量执行，等于把 VEX 当普通脚本语言用，完全绕开了底层的并行结构；那”是为了教学展示矩阵，不是 VEX 该有的写法”。</p>
-<p>“VEX 的函数内部可以是串行算法。”<code>sort()</code>、<code>pcfind</code> 内部都是普通的串行代码，但放在点模式下照样并行，因为一个元素的调用只读共享数据、只写自己。PolyReduce 这类算法进不了点模式，原因不是它串行，而是它每一步都要读前一步改过的共享拓扑。这也是 VEX 不需要互斥锁的原因。并发是交替执行，并行是同时执行；互斥锁的用处是让多个线程都要改的共享数据（临界区）同一时刻只让一个线程进。"只读快照、只写自己、写别人排队到最后统一应用"之后，根本没有两个线程同时改的那块数据，也就没有需要上锁的临界区。真要在多线程里改共享结构（比如空间哈希的桶），才需要锁或原子操作，见 <a href="../geo/spatial-hash.html">空间哈希</a>。写别的元素（<code>setpointattrib</code>、<code>addpoint</code>、<code>removeprim</code>）不会立即生效，而是排队到最后统一应用。拓扑编辑为什么因此留在 VEX、规整数值为什么交给 OpenCL，见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>。</p>
-<p>这一节原文说 FLIP 压力投影、Vellum、FEM 依赖 MKL，和 Houdini 数学库架构页的实测矛盾，这里按实测写：FLIP / Pyro / Vellum / VDB / VEX 用 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上。</p>
-<p>AVX-512 在 Houdini 里用不用，取决于当前节点调用的底层 C++ 库和处理器本身。有依据的只有两处：</p>
+<p>并行分两层。第一层是多线程：元素被切成若干块，由 TBB 分配到各个核心上，各自执行同一份代码（libVEX.dll 的导入表中有 tbb12.dll；按页切块的规则见 <a href="data-stack.html">数据栈</a>）。第二层是每个核内的 SIMD lane。</p>
+<p>用 Run Over Detail 跑算法，等于把隐式的多线程并行和按页切块的处理降级成一段普通的单线程脚本。这正是用 Detail 模式写串行算法（例如自行维护优先队列做边坍缩）的原因：只有单线程执行，才能边修改数据边读取修改后的结果。代价是失去多线程。</p>
+<p>一个具体例子：用 VEX 写稀疏矩阵乘向量时，组装和逐行求值的 Point Wrangle 本身就是隐式并行循环，不写显式 <code>for</code>，这正是 SoA 加分块最擅长的形态；Wrangle 里那层 <code>for (k &lt; len(nb))</code> 是在遍历稀疏行的非零元，任何语言写稀疏矩阵乘向量都要这一层，CSR 格式在 C++ 里也是这么写。另一个版本用 Detail Wrangle 把矩阵整个显式写出来，那才是完全依赖循环的写法，单线程、标量执行，等于把 VEX 当普通脚本语言使用，完全绕开了底层的并行结构；这种写法只适合演示矩阵结构，不是 VEX 应有的写法。</p>
+<p>VEX 函数内部可以是串行算法。<code>sort()</code>、<code>pcfind</code> 内部都是普通的串行代码，但放在点模式下照样并行，因为一个元素的调用只读共享数据、只写自己。PolyReduce 这类算法进不了点模式，原因不是它串行，而是它每一步都要读前一步改过的共享拓扑。这也是 VEX 不需要互斥锁的原因。并发是交替执行，并行是同时执行；互斥锁的用处是让多个线程都要改的共享数据（临界区）同一时刻只让一个线程进。"只读快照、只写自己、写别人排队到最后统一应用"之后，根本没有两个线程同时改的那块数据，也就没有需要上锁的临界区。真要在多线程里改共享结构（比如空间哈希的桶），才需要锁或原子操作，见 <a href="../geo/spatial-hash.html">空间哈希</a>。写别的元素（<code>setpointattrib</code>、<code>addpoint</code>、<code>removeprim</code>）不会立即生效，而是排队到最后统一应用。拓扑编辑为什么因此留在 VEX、规整数值为什么交给 OpenCL，见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>。</p>
+<p>AVX-512 在 Houdini 里用不用，取决于当前节点调用的底层 C++ 库和处理器本身。可以确认的只有两处：</p>
 <ul>
-<li>VEX 侧：vcc 默认把代码编译为中间字节码，CVEX 执行引擎在运行时主要依赖隐式 SIMD 向量化。内置的 LLVM 4.0.1 JIT 本身能生成 AVX-512 代码，libVEX.dll 里有上千处 avx512 字符串，来自内置 LLVM 的 x86 后端，说明 JIT 具备生成 AVX-512 的能力（依据：bin/libVEX.dll）。</li>
-<li>Karma CPU：集成了 Intel Embree，Embree 针对 AVX-512 做了原生优化。bin 目录下有 embree_sidefx.dll，其中有 AVX512F、AVX512VL 等指令集标识（依据：bin/embree_sidefx.dll）。（原文还有一句”单周期指令可处理 16 个 FP32 的射线求交”，是宣传口吻，这里删掉。）</li>
+<li>VEX 侧：vcc 默认把代码编译为中间字节码，CVEX 执行引擎在运行时主要依赖隐式 SIMD 向量化。内置的 LLVM 4.0.1 JIT 本身能生成 AVX-512 代码，libVEX.dll 里有上千处 avx512 字符串，来自内置 LLVM 的 x86 后端，说明 JIT 具备生成 AVX-512 的能力（bin/libVEX.dll）。</li>
+<li>Karma CPU：集成了 Intel Embree，Embree 针对 AVX-512 做了原生优化。bin 目录下有 embree_sidefx.dll，其中有 AVX512F、AVX512VL 等指令集标识（bin/embree_sidefx.dll）。</li>
 </ul>
-<p>求解器那一侧：FLIP、Pyro、Vellum 的求解是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO 和 LAPACK 分解里。MKL 没有单独的 dll，而是静态链入了 libUT.dll 和 libGU.dll，版本串是 Intel(R) oneAPI Math Kernel Library，Product 20250306（依据：这两个 dll 中的字符串）；它在 Linear Solver SOP 的稀疏直接法里露面。（原文写作”FLIP 压力投影、Vellum 约束迭代、FEM 依赖 Intel MKL 与 TBB，MKL 的共轭梯度求解器在兼容硬件上显式调用 AVX-512”，“Houdini 的流体解算、体积处理等高度依赖 Intel MKL 和 TBB”，按 Houdini 数学库架构页的 DLL 导入表实测改正。）硬件上，AMD 从 Zen 4 起原生提供 AVX-512。</p>
-<p>AVX-512 本身能做什么（寄存器宽度、FMA、Scatter/Gather、掩码寄存器）见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>，这里只留两句。理论吞吐：设频率 f、核心数 N、单周期并发浮点数 F，则 T_max = N · f · F；AVX-512 单精度下 F = 16，是 AVX2（F = 8）的 2 倍。为什么开了 AVX-512 反而可能更慢：Houdini 的工作流里标量指令和向量指令混在一起，某个库短暂调用 AVX-512，会让 CPU 降到更低的频率许可等级（license level，不是 L2 缓存），其余依靠串行或 AVX2 执行的模块也跟着在低频下运行。“低层的能力提升，以高层的频率损失为代价”：层级越低能力越强，但高层会被低层拖累。这种降频在 Skylake-SP 一代最明显，Ice Lake 之后的 Intel 和 Zen 4 上已经大幅减轻。</p>
-<p>另一个收敛点是内存墙：瓶颈是搬运不是算力，见 <a href="data-stack.html">数据栈</a> 的最后一节。</p>
-<blockquote class="src">
-<h2 id="着色器模型">VEX 的设计意图：着色器模型</h2>
-<p>你说过：「vex显得非常混搭，前端是命令式的语言，后端是封装的HDK」。VEX 继承的是着色器语言的传统（RenderMan Shading Language 的直系），前端像 C 但去掉了指针、手动内存和递归（函数全部内联，便于向量化）；后端的 pcfind、intersect、volumesample、addpoint 是通向 HDK C++ 的窗口。执行模型是「内部命令式、外部函数式」：wrangle 的代码体是一个 λ 函数，整个节点是 map(f, 所有点)；读到的是输入的快照，addpoint、removepoint、setpointattrib 延迟执行、统一合并；元素之间不共享可变状态，所以能安全并行。SOP 本身也像纯函数。历史上 VEX 的起点是着色不是几何：PRISMS（1985 到 1987 年的 C 程序）→ 1988 年 SOP、1990 年 mantra → Houdini 1.0（1996）→ 1997 年 HDK 公开 → 1999 年 Houdini 4.0 带来 VEX 和 vmantra → 2002 年 VOP → 后来 Wrangle 普及。VEX 有自己的编译器 vcc 和 SIMD 运行时，说它「站在 HDK 之上」比「包着 HDK」准确。</p>
-<p>你后来又问：「我知道，我知道，它机机器怎么计算，我呃可以作为参考。我更关心的是，在 Wax 这个 Wrangle 中，我们是否可以看作或者官方设计的意图，就让我们看作一个向量运算的空间？」官方意图不是「向量运算空间」，而是着色器模型。VEX 是 Vector Expression，vector、vector4、matrix3、matrix 是原生类型，向量是它的「母语」；但真正的设计是只写一个元素的程序，由系统批量并行套用，和 surface shader 对每个着色点运行同构：本元素的属性加其他几何是着色器的输入，ch() 是 uniform 参数，写回 @ 是输出，「重映射」就是 Run Over 加绑定。核心节点写的是「着色器式的逐元素函数」，「向量和矩阵是原生类型」挂在旁边作为特性。</p>
-<p>这条四段流水线你说过「我可能在 gemini 里问了无数遍，OPUS 里面也问问了无数遍」，按可信度分开：源码 → vcc 编译（解析、类型检查、展开 include，输出 VEX 汇编）→ 加载与链接（每条指令接到 C++ 实现的 VEX op，HDK 的 VEX_VexOp 可以自己加；sin、pow 接 libSYS 的 CORE-MATH，noise、pcfind 接各自的 C++；@position 这类变量绑定到属性数组）→ 执行（点切成批，批之间多线程，批内每条指令一次处理整批；不随点变的量标 uniform 只算一次，随点变的是 varying，沿袭 RenderMan）→ LLVM JIT。官方确认的是 vcc、汇编、VEX op、uniform / varying、分批多线程；实测确认的是 LLVM 在 libVEX 里、数学走 CORE-MATH、不走 MKL 和 SVML；还不知道的是批的大小、哪些 JIT 哪些解释、JIT 之后是否再向量化。验证办法是三行 wrangle 导出 VEX 汇编看。你说「LLVM 其实像是一个库一样，它像一个用来编译的一个……库，或者说一个 API，它负责做一个自动的向量化。」LLVM 是可嵌入的编译基础设施，Houdini 把它链进 libVEX 做 JIT；自动向量化只是它众多优化之一（还有常量折叠、内联、删死代码、循环优化），VEX 是否开启自动向量化没有确认，并行吞吐更可能来自 VEX 自己的批处理设计。</p>
-
-<p>你画过一张对 wrangle 的理解图，说：「这个是我对于 Wax 的一个理解的构想。它是首先它把几何体数据，嗯，它读出读读进一个呃向量运算的一个一个一个空间中，可以说是空间吧。中间那个橙色的字儿叫重映射，把它映射排列成一个向量，然后在这个 Wax Wrangle 内计算。我不知道这样理解准不准确。然后这个概念和这个想法跟我之前有一个去探讨这个 Wax Function 的一个一个一个内主题内容是重合的，它它是作为一个主题内容的一个呃核心部分。」大方向对：几何本来就按属性分列存（所有点的 position 一整列，color diffuse 一列）；wrangle 按 Run Over 把 @名字 绑到对应的列，再把同一个函数逐元素套用、写回，你说的「重映射」就是这一步（绑定加 Run Over）。要纠正的是：它不会把整个几何当成一个向量去乘矩阵；每次执行只看到一个元素，代码里的向量、矩阵运算发生在这个点自己的 3 维或 3×3 的小空间里。邻居要用 point()、nearpoints()、neighbours() 主动去读（gather：可以读别人，只写自己）；「邻居平均 − 自己」整体上等价于稀疏矩阵乘 position 列，但是逐行隐式地算，没有生成矩阵。纸上的两个问号：「读入何种数据」是本元素的属性，加上用 point()、prim() 从输入 0 到 3 读的其他元素；「读参数」是 ch()，对所有元素同一个值，相当于函数里的常量。wrangle = f(本元素的属性, 统一参数, 对输入几何的只读访问) → 本元素的新属性，Houdini 并行套到整列。</p>
-<p>你接着问：「那这些高频的 Wax function，比如说 POW，比如说还有一些 Wax function，它在这上面运行的话，那我们该怎么去想象这些运算呢？它有一大部分是向量运算，没错吧？要不然它叫 Vector Expression 干什么？」分四类：逐分量（pow、sin、abs、clamp、fit、floor，本质是标量函数的重载，pow(v, 2) 是三条互不相干的 x²、y²、z²，几何上是每根轴各自弯曲拉伸，结果随坐标轴变，物体一转结果就变）；真向量（dot、cross、length、normalize、distance、矩阵乘、qrotate，混合分量，输出投影长度、垂直方向、距离、旋转，整个场景旋转后 dot、length 不变，cross 跟着转）；取数据（point()、nearpoints()、xyzdist()、primuv()）；查场（noise(position)、volumesample()，空间里铺着一个场，拿位置去查）。判断办法是结果会不会随坐标系变化，不变的才是在操作「向量」这个几何对象。我不完全同意「大部分是向量运算」：函数库很大一部分是几何查询、采样、数组和字符串，能接收向量不等于在做向量运算。</p>
-<p>函数的规模：Houdini 22 的 VEX 共 1070 个函数、45 类（usd 155、Math 99、Attributes 82、Shading 82、Crowds 65……）。你的评价是：「妈的完全不清理的」。确实有重复（ptlined 和 distance_pointsegment）、hscript_* 兼容、mantra 的老着色模型（blinnBRDF、illuminance）、命名不统一（neighbours / pointprims、ch / chf）；不删的原因是 VFX 资产寿命长，删一个函数老 HDA 就报错。在你机器上实测统计（Houdini 22.0.368 内置 27 个 HDA 库，去重 5348 段约 10 万行，加 houdini/vex 的 214 个源文件）：前 10 个函数占调用的 46.6%，前 50 个占 80.5%，前 100 个占 90.9%，前 200 个占 97%；397 个函数一次没出现（usd 的 155 个只用到 38 个，chprim_* 和 Fuzzy Logic 基本没用）。前十是 point、set、chi、chs、ch、chf、prim、setpointattrib、detail、normalize；属性读写 11817 次，ch 参数读取 9549 次（约 22%，这是做工具的特征）。VOP 网络不在统计内（curl noise 为 0 是因为内置资产用的是 Curl Noise VOP）；set 排第二主要是 set(x, y, z) 构造向量；SideFX 内部仍大量用 point()、prim()、detail() 这种老式读取。</p>
-
-<p>原笔记（2 篇）：编译栈：VEX 表达式 → 执行、编程范式</p>
-</blockquote>
+<p>求解器一侧：FLIP、Pyro、Vellum 的求解是 SideFX 自己的代码 + TBB + OpenCL，MKL 只出现在 PARDISO 与 LAPACK 分解中。MKL 没有单独的 dll，而是静态链接进 libUT.dll 与 libGU.dll，版本串为 Intel(R) oneAPI Math Kernel Library，Product 20250306；它在 Linear Solver SOP 的稀疏直接法里出现，见 <a href="mathlib.html">Houdini 数学库架构</a>。硬件上，AMD 从 Zen 4 起原生支持 AVX-512。</p>
+<p>AVX-512 本身能做什么（寄存器宽度、FMA、Scatter/Gather、掩码寄存器）见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>，这里只记吞吐与降频。理论吞吐：设频率 f、核心数 N、单周期并发浮点数 F，则 T_max = N · f · F；AVX-512 单精度下 F = 16，是 AVX2（F = 8）的 2 倍。为什么开了 AVX-512 反而可能更慢：Houdini 的工作流里标量指令和向量指令混在一起，某个库短暂调用 AVX-512，会让 CPU 降到更低的频率许可等级（license level，不是 L2 缓存），其余依靠串行或 AVX2 执行的模块也跟着在低频下运行。低层的能力提升以高层的频率损失为代价：层级越低能力越强，但高层会被低层拖累。这种降频在 Skylake-SP 一代最明显，Ice Lake 之后的 Intel 和 Zen 4 上已经大幅减轻。</p>
+<p>另一个收敛点是内存墙：瓶颈是搬运不是算力，见<a href="data-stack.html#末端内存墙">数据栈末端的内存墙</a>。</p>
 </article>
-<nav class="pn"><a href="node-vs-vex.html"><span>← 02</span>节点 vs VEX：什么时候该收进 wrangle</a><a class="n" href="data-stack.html"><span>04 →</span>数据栈：模拟状态 → 字节</a></nav>
+<nav class="pn"><a href="moc.html"><span>←</span>一行 VEX 一路走到晶体管</a><a class="n" href="data-stack.html"><span>→</span>数据栈：模拟状态 → 字节</a></nav>
 </main>
 </body>
 </html>

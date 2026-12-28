@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>压缩与塌缩 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>压缩与塌缩 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「方法论」中的一页：压缩与塌缩。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,11 +70,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="power.html" aria-label="上一篇">←</a><span class="dim mono">13 / 24</span><a href="intuition.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#meth">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="structure.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>13</b>　方法论　·　引用 1 篇笔记</div><h1>压缩与塌缩</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#meth" style="color:inherit;text-decoration:none">方法论</a></div><h1>压缩与塌缩</h1></div>
 <article>
-<p>整理知识时做压缩（把逐条现象换成生成规则，可逆、不丢信息），决策产出时做塌缩（从多个方向里只选一个，有损、不可逆），这是方法论这一组的主文。下面四段是原页原文，一字未改（补写）。</p><figure class="f-cl-compression box"><span class="tag">图 · 压缩与塌缩</span>
+<p>知识整理阶段做压缩：把逐条记录的现象换成能生成它们的规则，可逆、不丢信息。决策与产出阶段做塌缩：在并存的多个方向中只选一个付诸实现，有损、不可逆。两者对应工作流的两个阶段，不能互换。</p>
+<figure class="f-cl-compression box"><span class="tag">图 · 压缩与塌缩</span>
 <style>
 .f-cl-compression{margin:2.2em 0;padding:34px 20px 18px}
 .f-cl-compression svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
@@ -118,7 +119,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button type="button" data-op="reset">重画这张图</button>
 </div>
 <p class="ro" id="f-cl-compression-ro"></p>
-<figcaption>左边是知识整理阶段的压缩：一百条零散观察（这里画二十四个点）被一条底层原理归并，记录表只剩两行，按“还原”能从规则反向推导回每一个点，原位不差。右边是决策与产出阶段的塌缩：研究阶段几个方向同时存在、都没被证伪；点一个方向的端点（或按“换一个方向”）选中，再按“塌缩”引入边界与约束，其余方向随之终止，图上没有撤回的按钮。</figcaption>
+<figcaption>左边是知识整理阶段的压缩：一百条零散观察（这里画二十四个点）被一条底层原理归并，记录表只剩两行，按“还原”可从规则反推回每一个点，位置不变。右边是决策与产出阶段的塌缩：研究阶段多个方向同时存在、均未被证伪；点一个方向的端点（或按“换一个方向”）选中，再按“塌缩”引入边界与约束，其余方向随之终止，图上没有撤回的按钮。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-cl-compression');
@@ -232,22 +233,21 @@ draw();
 }
 </script>
 </figure>
-
-<p>平时积累了很多语义精炼的概念，比如同构、约束、边界、全息。这些词本质上都是用来对复杂系统进行认知降维的工具。而在处理知识整理与实际产出时，“压缩”与“塌缩”这两个词则分别对应了工作流中的两个不同阶段。</p>
-<p>在知识整理阶段，准确的做法是压缩。现在的笔记之所以显得繁杂，是因为还停留在未压缩的逐条记录状态。一百条零散观察的价值不如一条底层原理，而这条核心原理已经明确，即 SOP 与 DOP 共用内核加三层写时复制（COW）。接下来的工作不是继续往下挖掘细节，而是用这条原理去归并已经记下的内容。压缩的本质是转换编码方式，把逐条存储现象变成存储生成规则，也就是降低 Kolmogorov 复杂度的过程。在此过程中，信息没有丢失，随时可以从局部规则反向推导出全部具体表象，实现信息上的全息还原。例如通过识别共用内核的同构性，再结合不同调度器的边界与约束，就能直接推导出 Volume Mix 和 Gas Linear Combination 为什么功能相似、却又必须在架构上分开。压缩完成后，原本复杂的记录表在逻辑上只会剩下两行。这个阶段不能做塌缩，因为塌缩意味着直接丢掉维度且不可逆，只留结论将无法还原各个节点的具体行为。</p>
-<p>在决策与产出阶段，必须执行的是塌缩。研究阶段是多个可能的方向同时存在、同时被探索，每一个都还没有被证伪。只要停留在研究状态，所有可能性在理论上都成立。而开始实际产出，就是主动引入现实的边界与约束，从多个备选方向中只选定一个做出来。其余未选的方向、以及那些建立在“尚未尝试所以默认可行”之上的假设都会随之终止。这是一个有损且不可逆的收敛过程。</p>
-<p>目前的实际处境是：一直在执行压缩，因为无论是提炼底层规则，还是收集同构、边界这类精炼的概念词汇，都是安全的、可逆的、不会出错的；同时却在用无限的知识压缩，去推迟行动上的塌缩。继续扩充概念体系和整理笔记，只是在进行另一项安全且不会出错的收集活动。现在的规则和原理已经收集得足够多，唯一缺少的动作是从现有方向里挑出一个，放弃其余备选，完成一次不可逆的实际产出。塌缩不是理解的反面，而是理解的兑现。</p>
-<p>注（补写）：“SOP 与 DOP 共用内核加三层写时复制”的技术依据在<a href="data-stack.html">数据栈</a>的第 1 节（同一条链）、第 4 节（页级写时复制）和第 10 节（内核与调度分离）；“三层”这个数在那篇里没有出现。Volume Mix 和 Gas Linear Combination 的例子见 Gas Dynamics 的逐体素运算那一组。</p>
-<h2 id="记笔记和记住">记笔记和记住</h2>
-<p>笔记的组织方式（Zettelkasten）：闪念先快速记下；原子化，一条只写一个独立的想法；定期把闪念整理成清晰完整的永久笔记；用索引笔记当目录；用双向链接把笔记连成网，从关联里发现新模式；笔记一直在变，定期删冗余、补链接。</p>
-<p>Rethinking：“学习初期不必纠结细节，快速搭建框架是首要目的”“前置知识掌握得越多，对新知识的理解就越容易”“注重信息的密度、质量以及阅读体验”“需要精神或物质上的激励作为动力”。</p>
-<p>记住的原理：记忆是神经元之间连接强度的变化。反复同时激活，突触传递变强；长时间不用，受体被回收、树突棘萎缩，就想不起来。刚学完的一天里忘得最快，因为最初的连接只靠临时的化学状态维持。在快忘的时候再提取一次，会触发合成新蛋白，把连接从结构上加固，所以间隔复习能拉平遗忘曲线。</p>
-<p>两条做法：“主动提取比被动看强”，遮住答案硬想出来的那一下刺激最强；“背完词睡个好觉，比熬夜多背两遍管用得多”。</p>
-<p>双重编码：视觉和听觉同时进来时，工作记忆负担最轻，长期留存最好。</p>
-<blockquote class="src"><p>原笔记（1 篇）：压缩与塌缩</p>
-</blockquote>
+<h2 id="压缩换编码不丢信息">压缩：换编码，不丢信息</h2>
+<p>同构、约束、边界、全息这类语义精炼的概念，都是对复杂系统做认知降维的工具；压缩与塌缩则分别对应整理知识与实际产出两个阶段。</p>
+<p>知识整理阶段的正确操作是压缩。记录显得繁杂，是因为仍处于未压缩的逐条记录状态：一百条零散观察的价值不如一条底层原理。以 Houdini 的几何与模拟为例，这条原理是 SOP 与 DOP 共用同一套内核，再加三层写时复制（见 <a href="data-stack.html#分页">数据栈 · 分页</a> 与 <a href="data-stack.html#内核与调度分离sop-与-gas">内核与调度分离</a>）。此后的工作不是继续向下挖掘细节，而是用这条原理归并已有的记录。</p>
+<p>压缩的本质是转换编码方式：从存储逐条现象变为存储生成规则，即降低数据的最短生成程序长度。过程中信息不丢失，随时可以从规则反推出全部具体表象，实现全息还原。例如识别出共用内核这一同构，再结合不同调度器的边界与约束，就能直接推出 Volume Mix 与 Gas Linear Combination 为何功能相似、却必须在架构上分开（见 <a href="../gas/field-ops.html#逐体素运算gas-calculategas-linear-combinationvolume-mix">逐体素运算</a>）。压缩完成后，原本冗长的记录表在逻辑上只剩两行。这一阶段不能做塌缩：塌缩直接丢弃维度且不可逆，只保留结论就无法还原各节点的具体行为。</p>
+<h2 id="直觉起点先找问题再看定义">直觉起点：先找问题，再看定义</h2>
+<p>压缩要找到的生成规则，锚定在一门知识的直觉起点上，即它真正要解决的问题。理解应从动机出发，而不是接受一组形式定义。任何知识都有一个直觉起点；如果一份讲解没有触及、甚至绕开了这个点，说明作者没有把握住这门知识要解决的问题，只是转述了形式和定义。</p>
+<p>以 XPBD 为例，它的直觉起点是：无约束的预测积分会违反物理条件。XPBD 把被破坏的规律写成约束，在预测之后修正，把状态投影回合法空间，一步的计算过程见 <a href="../con/layers.html#xpbd-一步怎么算">XPBD 一步怎么算</a>。</p>
+<h2 id="塌缩选定一个方向">塌缩：选定一个方向</h2>
+<p>决策与产出阶段必须执行塌缩。研究阶段允许多个方向同时存在、同时被探索，每一个都尚未被证伪；只要停留在研究状态，所有可能性在理论上都成立。开始产出，就是主动引入现实的边界与约束，从备选方向中只选定一个实现。其余方向，以及那些建立在“尚未尝试所以默认可行”之上的假设，随之终止。这是一个有损、不可逆的收敛过程。</p>
+<p>压缩是安全的：提炼底层规则、收集同构与边界这类概念，都可逆且不会出错。正因如此，持续压缩容易变成推迟塌缩的方式，继续扩充概念体系和整理记录，只是另一种安全的收集活动。当规则与原理已经足够，唯一缺少的动作就是从现有方向中挑出一个、放弃其余、完成一次不可逆的产出。塌缩不是理解的反面，而是理解的兑现。</p>
+<h2 id="记笔记和记住">记录与记忆</h2>
+<p>卡片盒笔记法的组织原则与压缩一致：闪念先快速记下；每条笔记原子化，只写一个独立的想法；定期把闪念整理成完整的永久笔记；用索引笔记充当入口；用双向链接把笔记连成网络，从关联中发现新模式；笔记持续演化，定期删除冗余、补充链接。学习初期不必纠结细节，首要任务是快速搭建框架；前置知识掌握得越多，新知识越容易理解；信息密度、质量与阅读体验同样重要；持续投入需要精神或物质上的激励。</p>
+<p>记忆的物质基础是神经元之间突触连接强度的变化。反复同时激活使突触传递增强（长时程增强）；长期不用时，突触后受体被内吞回收、树突棘萎缩，回忆随之失败。学习后的第一天遗忘最快，因为早期的连接增强只依赖暂时的化学修饰。在即将遗忘时再提取一次，会触发新蛋白质合成，从结构上巩固连接，因此间隔复习能拉平遗忘曲线。由此有两条做法：主动提取优于被动重读，遮住答案后强行回想的那一次刺激最强；学习后的充足睡眠比熬夜多重复两遍更有效。视觉与言语（听觉）两个通道同时编码时，工作记忆负荷最低，长期保持效果最好。</p>
 </article>
-<nav class="pn"><a href="power.html"><span>← 12</span>晶体管与能耗：电压–频率曲线</a><a class="n" href="intuition.html"><span>14 →</span>直觉</a></nav>
+<nav class="pn"><div></div><a class="n" href="structure.html"><span>→</span>结构与解构</a></nav>
 </main>
 </body>
 </html>

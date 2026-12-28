@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>计算图、链式法则与自动微分 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>计算图、链式法则与自动微分 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「局部线性化」中的一页：计算图、链式法则与自动微分。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,27 +70,27 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="jacobian.html" aria-label="上一篇">←</a><span class="dim mono">09 / 22</span><a href="laplacian.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#lin">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="jacobian.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>09</b>　局部线性化　·　引用 1 篇笔记</div><h1>计算图、链式法则与自动微分</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#lin" style="color:inherit;text-decoration:none">局部线性化</a></div><h1>计算图、链式法则与自动微分</h1></div>
 <article>
-<p>链式法则就是把每一步的<a href="jacobian.html">局部拉伸矩阵</a>连乘起来；自动微分是让程序沿计算图自动做这串连乘，从输入往输出乘是前向模式，从输出往输入乘是反向模式。（补写）</p>
-<h2 id="一核心概念总览">一、核心概念总览</h2>
+<p>链式法则就是把每一步的<a href="jacobian.html">局部拉伸矩阵</a>连乘起来；自动微分让程序沿计算图自动完成这串连乘，从输入往输出乘是前向模式，从输出往输入乘是反向模式。</p>
+<h2 id="一核心概念总览">核心概念</h2>
 <p>在可微渲染、可微物理仿真及深度学习中，支持梯度传播的核心数学基础是微积分中的链式法则（Chain Rule）。在计算机工程实现中，主要依托以下机制：</p>
 <ul>
 <li>计算图（Computational Graph）：将复杂公式或算法拆解为由基础运算节点组成的有向无环图（DAG）。</li>
 <li>自动微分（Automatic Differentiation, AD）：利用计算图结构，在程序执行过程中计算局部导数并按链式法则组合。</li>
 <li>伴随方法（Adjoint Method）：面向连续时间系统、偏微分方程（PDE）或大型非线性求解器的高效梯度计算方法，可视为反向模式自动微分在连续或隐式系统中的推广。</li>
 </ul>
-<h2 id="二计算图与链式法则">二、计算图与链式法则</h2>
-<p>（1）什么是计算图。无论是物理求解器的时间步进，还是渲染器的着色计算，复杂的数学映射都可以拆解为若干基础算子（加、减、乘、除、三角函数、矩阵乘法等）的复合函数。</p>
+<h2 id="二计算图与链式法则">计算图与链式法则</h2>
+<p>计算图：无论是物理求解器的时间步进，还是渲染器的着色计算，复杂的数学映射都可以拆解为若干基础算子（加、减、乘、除、三角函数、矩阵乘法等）的复合函数。</p>
 <p>以复合映射 x → y → z → L 为例：</p>
 <ul>
 <li>x：输入参数，如摩擦系数、材质反照率或神经网络权重。</li>
 <li>y, z：中间状态变量。</li>
 <li>L：最终输出的标量损失函数（Loss）。</li>
 </ul>
-<p>（2）链式法则（Chain Rule）。若每一步映射局部可微，则最终输出 L 对输入参数 x 的全导数可由局部导数的连乘得到：</p>
+<p>链式法则：若每一步映射局部可微，则最终输出 L 对输入参数 x 的全导数可由局部导数的连乘得到：</p>
 <pre class="txt"><code>∂L/∂x = ∂L/∂z · ∂z/∂y · ∂y/∂x</code></pre>
 <p>在多变量（向量或张量）情况下，局部导数表现为局部拉伸矩阵的乘积。以下采用行向量梯度约定（x、y、z 为向量）：</p>
 <pre class="txt"><code>∂L/∂x = ∂L/∂z · J_z(y) · J_y(x)</code></pre>
@@ -275,7 +275,7 @@ staticLayer(); draw();
 }
 </script>
 </figure>
-<h2 id="三自动微分automatic-differentiation-ad">三、自动微分（Automatic Differentiation, AD）</h2>
+<h2 id="三自动微分automatic-differentiation-ad">自动微分（Automatic Differentiation, AD）</h2>
 <p>自动微分既不是符号微分（可能导致表达式膨胀），也不是数值微分（存在截断误差与舍入误差），而是在程序执行过程中计算局部导数并按链式法则组合的技术。其结果通常受浮点舍入影响，但不依赖有限差分近似。</p>
 <p>根据遍历计算图方向的不同，自动微分分为两种主要模式：</p>
 <p>（1）前向模式（Forward Mode AD）</p>
@@ -327,7 +327,7 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<h2 id="四伴随方法与隐式微分">四、伴随方法与隐式微分</h2>
+<h2 id="四伴随方法与隐式微分">伴随方法与隐式微分</h2>
 <p>当系统涉及成千上万个时间步（如流体或刚体仿真），或包含大型隐式方程组求解时，直接保存所有中间状态进行反向自动微分可能造成显存或内存压力。此时常考虑伴随方法、检查点重算或隐函数求导等方法。</p>
 <p>（1）伴随方法（Adjoint Method）</p>
 <ul>
@@ -341,11 +341,11 @@ staticLayer(); draw();
 </ul>
 <p>（2）隐函数定理与隐式微分（Implicit Differentiation）</p>
 <ul>
-<li>问题背景：许多物理求解器（如隐式积分器、碰撞投影、稳态求解）通过迭代求解方程 F(x, z<em>) = 0 来获得平衡状态 z</em>。直接对迭代循环展开求导可能既慢又不稳定。</li>
+<li>问题背景：许多物理求解器（如隐式积分器、碰撞投影、稳态求解）通过迭代求解方程 F(x, z*) = 0 来获得平衡状态 z*。直接对迭代循环展开求导可能既慢又不稳定。</li>
 <li>解决方法：若解附近满足隐函数定理的可微性条件，可在平衡解处通过线性方程组求导，而无需反向穿过前向求解器的每一步迭代：</li>
 </ul>
 <pre class="txt"><code>∂z*/∂x = −(∂F/∂z*)⁻¹ · ∂F/∂x</code></pre>
-<h2 id="五常见误区澄清">五、常见误区澄清</h2>
+<h2 id="五常见误区澄清">常见误区</h2>
 <p>（1）支持梯度传播 ≠ 神经网络</p>
 <ul>
 <li>神经网络只是可微计算图的一种具体应用形态，通常由线性层与可微激活函数堆叠而成。</li>
@@ -358,12 +358,10 @@ staticLayer(); draw();
 <li>边缘重参数化与特殊采样：可微渲染中可针对几何遮挡边缘采用边界积分（Boundary Integral）或重参数化采样。</li>
 <li>替代梯度（Surrogate Gradient）：前向计算保持离散硬判断，反向传播时使用平滑导数近似。</li>
 </ul>
-<blockquote class="src"><p>你问过：「我说神经网络本质上是不是也是一种图？然后就是我突然想了很多用呃神经网络去取代数值计算的一些方法，它可能就是一个图的替换，就是用这种近似的图去替替换这种呃用来数值计算的图。」任何计算展开都是图，神经网络的特点是结构固定、参数可学。替换的方向对，但整张替换（黑箱）不如保留数值图、只学局部算子（网格当图做消息传递，粒子邻域图约等于可学的 SPH，只学粗网格的插值系数）。消息传递 k 层就是半径 k 的局部算法，替换局部部分强，替换全局部分（压力方程）天生吃亏，能处理全局的要多尺度或频域。替换时真正丢掉的是数值图的保证（守恒、稳定、误差可控），要想清楚哪些必须留。</p>
-
-<p>原笔记（1 篇）：计算图、链式法则与自动微分及伴随方法</p>
-</blockquote>
+<p>（3）用神经网络替换数值计算图</p>
+<p>神经网络本质上也是一张计算图，任何计算展开后都是图；神经网络的特点是结构固定、参数可学习。用近似的网络图替换数值计算图在方向上成立，但整张替换（黑箱）不如保留数值图、只学习局部算子：把网格当作图做消息传递，粒子邻域图近似于可学习的 SPH，或只学习粗网格的插值系数。消息传递 k 层就是半径为 k 的局部算法，擅长替换局部部分，替换全局部分（压力方程）先天不足，处理全局耦合需要多尺度或频域结构。替换时真正失去的是数值图的保证（守恒、稳定、误差可控），需要明确哪些保证必须保留。</p>
 </article>
-<nav class="pn"><a href="jacobian.html"><span>← 08</span>局部拉伸矩阵与局部曲率矩阵</a><a class="n" href="laplacian.html"><span>10 →</span>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵</a></nav>
+<nav class="pn"><a href="jacobian.html"><span>←</span>局部拉伸矩阵与局部曲率矩阵</a></nav>
 </main>
 </body>
 </html>

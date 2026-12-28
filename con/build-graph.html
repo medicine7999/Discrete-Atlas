@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>约束图怎么建 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>约束图怎么建 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「存储结构」中的一页：约束图怎么建。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,11 +80,11 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="bullet-types.html" aria-label="上一篇">←</a><span class="dim mono">08 / 13</span><a href="breaking.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#store">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../gas/surface.html" aria-label="上一篇">←</a><a href="dop.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>08</b>　约束图与断裂　·　引用 7 篇笔记</div><h1>约束图怎么建</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#store" style="color:inherit;text-decoration:none">存储结构</a></div><h1>约束图怎么建</h1></div>
 <article>
-<p>约束图就是一堆两点约束线：先决定”谁和谁连”（按空间距离搜，还是按拓扑上共享的切割面找），再决定”每根线多强”（最常见的是按点上的分类属性分成簇内和簇间两类）。不管是老做法手写 VEX、改节点，还是新的 cluster 节点，做的都是同一件事：读约束线两端点的分类属性，据此打组、设强度或删除。</p>
+<p>约束图是一组两点约束线。建图分两步：先决定谁和谁连（按空间距离搜索，或按拓扑上共享的切割面查找），再决定每根线多强（最常见的是按点上的分类属性分成簇内和簇间两类）。无论手写 VEX、修改节点，还是使用 cluster 节点，做的都是同一件事：读约束线两端点的分类属性，据此打组、设强度或删除。</p>
 <h2 id="一步一步从碎片到约束图">一步一步：从碎片到约束图</h2>
 <pre class="txt"><code>pieces      = fracture(geo)                         # 每块带 name / __piece
 pts         = centroid_points(pieces)               # 每块一个点（Constraint Points）
@@ -92,11 +92,9 @@ lines       = connect(pts)                          # 按距离 pcfind，或按�
 class       = classify(pts)                         # 点上写分类属性（cluster / class / clusterID）
 lines.group = (class[pt0] == class[pt1]) ? 簇内 : 簇间
 lines.strength = 簇内 ? 高 : 低                      # 或直接删掉簇间的线</code></pre>
-<p>下面三节分别讲 connect、classify 之后怎么用，以及在 Vellum 粒子上的两层 Glue 版本。</p>
-<p>第一行 fracture 之后还有一步打包。原笔记写"packed 将 pieces 打包并计算质心属性"，你评论说"其实没写清楚这是打包成点属性（位移变换）和凹面体"：打包后每块碎片在 DOP 里就是一个点加一份变换（位置、朝向），求解器只推这一个点；碰撞形状另算，选凹面体（Concave）时才按碎片的真实形状碰撞，默认是凸包。最近点分区切割背后用的是 空外接圆三角剖分，它连接 最近点分区图里相邻的生成点，两者互为对偶，所以"共享切割面"就等于"在三角剖分里相邻"。</p>
-<p>最近点分区 切一块碎片，本质是拿一串平面一刀一刀做半空间裁剪：每个顶点先分到平面上方、下方或在平面上，跨平面的边生成新交点，再把截面补成一个盖子。下面这张推演器对比了无容差的精确切割和带吸附容差的切割：无容差时贴近平面的顶点会切出一堆极短的退化碎边，吸附容差把它们吸到平面上，碎边消失，属性插值的次数也少了。</p>
+<p>fracture 之后还有一步打包：每块碎片打包后在 DOP 里就是一个点加一份变换（位置、朝向），求解器只推动这个点；碰撞形状另行计算，默认是凸包，选凹面体（Concave）时才按碎片的真实形状碰撞。最近点分区切割与空圆三角剖分互为对偶：空圆三角剖分连接的正是最近点分区里相邻的生成点，所以「共享切割面」等价于「在三角剖分里相邻」。</p>
+<p>最近点分区切一块碎片，本质是用一串平面逐个做半空间裁剪：每个顶点先归类为在平面上方、下方或平面上，跨越平面的边生成新交点，再把截面补成一个盖子。无容差时，贴近平面的顶点会切出大量极短的退化碎边；吸附容差把这些顶点吸到平面上，碎边消失，属性插值的次数也随之减少。</p>
 <figure class="ixf box"><span class="tag">交互图 · 半空间裁剪推演器</span><div class="ixw" style="--h:900px"><iframe src="../ix/clip-halfspace.html" title="半空间裁剪推演器" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>切换"无容差"和"吸附容差"，鼠标停在顶点上看它的拓扑分类。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/clip-halfspace.html">单独打开</a></figcaption></figure>
-
 <figure class="f-build-graph box"><span class="tag">图 · 谁和谁连</span>
 <style>
 .f-build-graph{margin:2.2em 0;padding:34px 20px 18px}
@@ -179,13 +177,11 @@ draw();
 </script>
 </figure>
 <h2 id="按距离连-vs-按拓扑连">按距离连 vs 按拓扑连</h2>
-<p>常用的点云查询（pcfind 加连线）是基于空间距离的；Houdini 官方的一个连线节点里用的是基于拓扑边界的方法（原文没写是哪个节点，待查）。点云搜索那篇原笔记只有一张节点截图，放在下面。</p>
-<figure class="ixg box"><span class="tag">原页配图 · 约束线生成 点云搜索</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/2f43d2854726804fb5ded6e343a9ef7d/image.png" alt="原页配图 1" loading="lazy"></div></figure>
-
-<p>pcfind 最大的痛点是搜索半径很难定。第一，长条形的碎片：质心可能相距很远，但边缘其实紧贴在一起，半径小了就连不上。第二，无关但相近的碎片：两块碎片隔着一道缝（本来不挨着），却因为质心近被错误地连上。</p>
-<p>解决办法是利用切割面。Voronoi Fracture 切割时会保留内部切割面（切割边界）。两块碎片共享一个切割面，就说明它们在拓扑上相邻（原文写作”物理上绝对是挨着的”，这里改正：共享切割面只说明它们切开前相邻），就应该建约束。需要精确的相邻表面约束、又有切割生成的内部面信息时，就用这种”按面邻居查找再连线”的思路。</p>
-<p>Wrangle 的两个输入：输入 0 是 Constraint Points，每块碎片的质心点，Wrangle 跑在点上，每块碎片执行一次；输入 1 是 piece_boundaries，最近点分区切割产生的内部面（图元），面上存了两个关键属性：<span class="citation" data-cites="__piece">@__piece</span>（这个面属于哪块碎片）和 <span class="citation" data-cites="__clippiece">@__clippiece</span>（面的另一侧是哪块碎片，即邻居是谁）。</p>
-<p>代码的核心任务一句话：“去第二输入端查一下我的面，看看面的对面是谁，然后我和他连根线。”</p>
+<p>常用的 Point Cloud 查询（pcfind 加连线）基于空间距离。</p>
+<figure class="ixg box"><span class="tag">截图 · 按距离搜索建约束线</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/2f43d2854726804fb5ded6e343a9ef7d/image.png" alt="配图 1" loading="lazy"></div></figure>
+<p>pcfind 的主要问题是搜索半径难以确定。第一，长条形碎片的质心可能相距很远，边缘却紧贴在一起，半径小了就连不上。第二，两块碎片隔着一道缝、本不相邻，却因质心接近而被错误连接。</p>
+<p>按拓扑连利用切割面。Voronoi Fracture 切割时保留内部切割面（切割边界），两块碎片共享一个切割面，说明它们在切开前相邻，就应建立约束。需要精确的相邻表面约束、又有切割生成的内部面信息时，用这种按面邻居查找再连线的方法。</p>
+<p>Wrangle 有两个输入：输入 0 是 Constraint Points，即每块碎片的质心点，Wrangle 跑在点上，每块碎片执行一次；输入 1 是 piece_boundaries，即最近点分区切割产生的内部面（图元），面上存有两个关键属性：<code>@__piece</code>（这个面属于哪块碎片）和 <code>@__clippiece</code>（面的另一侧是哪块碎片，即邻居）。代码的任务是：在输入 1 里查当前碎片的每个面，读出面另一侧的碎片，与它连一根线。</p>
 <pre class="c"><code>// 1. 记录已经连过线的邻居，防止重复连线
 int known_pieces[];
 
@@ -216,16 +212,11 @@ for (int i = 0; i &lt; n; ++i)
     if (piece_pt &gt; @ptnum)
         addprim(0, &quot;polyline&quot;, @ptnum, piece_pt);
 }</code></pre>
-<p>findattribval 和 findattribvalcount 是专门按属性值查找元素的函数，比较冷门。这套写法比 pcfind 复杂一些，但连出来的是切割拓扑上真正的邻接关系，不依赖搜索半径。（原文写”100% 物理精确”“速度极快”，这里删掉：它只保证拓扑相邻，不保证物理上该连。）</p>
+<p>findattribval 和 findattribvalcount 是按属性值查找元素的函数。这种写法比 pcfind 复杂，但连出的是切割拓扑上真实的邻接关系，不依赖搜索半径；它保证的是拓扑相邻，而不是物理上必须连接。</p>
 <h2 id="cluster簇内与簇间两类">Cluster：簇内与簇间两类</h2>
-<p>RBD Cluster 用 最近点分区噪声在空间里分出比如 20 个大块，但处理约束线时不会分出 20 种强度，而是把所有线只归为 2 类。簇内约束（intracluster）：不管在第 1 块还是第 20 块内部，只要一根线两端属于同一个大块就归这一类，通常统一给高强度（比如 10000），让每个大块内部紧紧抱团。簇间约束（clustertocluster）：所有处在大块交界缝上的线归这一类，统一给低强度（比如 100），让块与块之间的接缝变脆，一撞就先沿大块边界裂开。</p>
-<p>所以它本质上只做了”块内部”和”块边界”的二选一，只有两种基础强度。想要几十种强弱梯度，就在后面的 RBD Constraint Properties 里勾上 Strength Noise，在高、低两档上再叠一层随机变化。</p>
-<p>用户对新节点的判断：</p>
-<blockquote>
-<p>其实在新节点并没有发明什么新东西，它只是把老的功能在新节点里面去整合了。思路依然是那个思路，就是进行的 operation 是一模一样的，它删除、选中这个操作是一样的。</p>
-</blockquote>
-<p>无论过去手动写 VEX、改节点，还是现在的新节点，都是基于点上的分类属性去对约束线做判断、打组或删除。新节点的作用是把原本分散的手动步骤标准化封装，少写重复代码、少拆资产。原笔记说这两种手动做法”已经被新版节点取代”，评论里写的是”似乎已经被新 cluster 节点取代了”，具体是哪个节点（待查）。</p>
-<p>老做法一：在 glue cluster 节点里给 cluster 和 cluster strength 设一个固定值，再按这个值删除约束，实际上就是对约束线两端点做判断：</p>
+<p>RBD Cluster 用最近点分区噪声在空间里分出若干大块（例如 20 个），但约束线只归为 2 类，而不是 20 种强度。簇内约束（intracluster）：无论在哪一个大块内部，只要一根线的两端属于同一个大块就归入这一类，通常统一给高强度（例如 10000），使每个大块内部紧密结合。簇间约束（clustertocluster）：所有位于大块交界缝上的线归入这一类，统一给低强度（例如 100），使块与块之间的接缝变脆，受撞击时先沿大块边界裂开。所以它只做了「块内部」与「块边界」的二选一，只有两种基础强度；需要更多强弱梯度时，在后面的 RBD Constraint Properties 里开 Strength Noise，在高、低两档上叠加随机变化。</p>
+<p>分簇本身是在碎片之上再做一次更粗的最近点分区：每块碎片按质心落在哪个粗种子的区域归簇，簇边界因此沿着原有的切割面走。</p>
+<p>RBD Cluster 没有引入新的运算，只是把原本分散的手动步骤封装成标准节点：手写 VEX、修改节点和 cluster 节点，都是基于点上的分类属性对约束线做判断、打组或删除。手动做法一是对约束线两端点的分类属性做比较，删掉簇间的线：</p>
 <pre class="c"><code>// Primitive Wrangle，跑在约束线上
 int pt0 = primpoint(0, @primnum, 0);
 int pt1 = primpoint(0, @primnum, 1);
@@ -234,16 +225,10 @@ int class0 = point(0, &quot;class&quot;, pt0);
 int class1 = point(0, &quot;class&quot;, pt1);
 
 if (class0 != class1) removeprim(0, @primnum, 0);   // 删掉簇间的线</code></pre>
-<p>用户在 primpoint 旁问过”vertex？？“。回答：primpoint(geo, prim, vertex_index) 的第三个参数是这个图元内的顶点序号（第几个顶点，0 开始），返回值是这个顶点连着的点号。约束线是两点 polyline，所以序号 0 和 1 就是它的两个端点。</p>
-<p>老做法二：判断 my_name != other_name。把 Connect Adjacent Pieces 节点内部比较 name 的 == 改成 !=，就能删除相邻的约束，这也是很多工程把这个节点打开改的原因。（原文写作 connectadjustpiece，这里改正为 Connect Adjacent Pieces。）</p>
-<p>待答问题（用户评论原话）：和 voronoifracture 又有什么关系呢？</p>
-<h2 id="vellum-粒子上的两层-glue雪地簇块">Vellum 粒子上的两层 Glue（雪地簇块）</h2>
-<p>同样的”簇内强、簇间弱”也可以做在 Vellum 粒子上。雪层由粒子组成，分成很多簇块，用两个 Vellum Glue 节点建两层约束。用户的设计意图：</p>
-<blockquote>
-<p>第一层把同一 cluster 的粒子钉成坚硬的砖，第二层用较弱的胶把砖拼成整体；只用内部胶，cluster 一开始就互不相连；只用连接胶，cluster 内部会被拉伸扭曲。</p>
-</blockquote>
-<p>Glue 在雪里的作用，原笔记的思考是：在雪团或碎片里提供局部刚性与连贯性，避免完全独立的散碎运动；再通过阈值或受力条件渐进断裂，得到可信的破碎和流变过渡（断裂的判据见 <a href="breaking.html">断裂与阈值</a>）。</p>
-<p>两个节点的关键参数（截图原值）：</p>
+<p>primpoint(geo, prim, vertex_index) 的第三个参数是该图元内的顶点序号（从 0 开始），返回这个顶点连接的点号。约束线是两点 polyline，所以序号 0 和 1 就是它的两个端点。</p>
+<p>手动做法二是把 Connect Adjacent Pieces 节点内部比较 name 的 == 改成 !=，即判断 my_name != other_name，从而删除相邻的约束。</p>
+<h2 id="vellum-粒子上的两层-glue雪地簇块">Vellum 粒子上的两层 Glue</h2>
+<p>「簇内强、簇间弱」同样可以做在 Vellum 粒子上。例如雪层由粒子组成，分成许多簇块，用两个 Vellum Glue 节点建两层约束：第一层把同一 cluster 的粒子固定成坚硬的块，第二层用较弱的胶把块拼成整体。只用内部胶，各 cluster 一开始就互不相连；只用连接胶，cluster 内部会被拉伸扭曲。Glue 在这里提供局部刚性与连贯性，避免完全独立的散碎运动，再通过阈值或受力条件渐进断裂，得到可信的破碎和流变过渡（断裂判据见 <a href="breaking.html">断裂与阈值</a>）。两个节点的关键参数：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -295,8 +280,8 @@ if (class0 != class1) removeprim(0, @primnum, 0);   // 删掉簇间的线</code>
 </tr>
 </tbody>
 </table></div>
-<p>两层强弱比是 1000 : 1。为什么这样两个节点分别只连簇内、只连簇间：Vellum Glue 只在”不属于同一 piece”的点之间连线。簇内那层按 From Connectivity 分 piece，雪粒子之间没有拓扑连线，每个点自成一个 piece，这个条件几乎不限制；再由 Cluster Attrib = clusterID 把连接限制在同一簇内。簇间那层直接用 clusterID 定义 piece，于是只会在不同簇之间连。后来在白模测试里用数据验证过（98,586 粒，320 簇）：Clusters 层 319,375 条约束 100% 同簇，Connections 层 65,575 条 100% 跨簇，没有孤立簇，只有 40 个点没有簇内 Glue。</p>
-<p>验证方法：每条 Vellum 约束都自动带一个字符串属性 <span class="citation" data-cites="constraint_tag">@constraint_tag</span>，默认等于生成它的 Vellum Constraints SOP 节点名，所以两层可以直接用 <span class="citation" data-cites="constraint_tag">@constraint_tag</span>=vellumglue_Clusters1 和 <span class="citation" data-cites="constraint_tag">@constraint_tag</span>=vellumglue_Connections1 分开上色。再按两端点的 clusterID 给每条约束打一个跨簇标记（思路和上面删簇间线的 VEX 一样，只是打标记不删除）：</p>
+<p>两层的刚度比是 1000 : 1。两个节点分别只连簇内、只连簇间，是因为 Vellum Glue 只在不属于同一 piece 的点之间连线。簇内那层按 From Connectivity 分 piece，雪粒子之间没有拓扑连线，每个点自成一个 piece，这个条件几乎不起限制作用；再由 Cluster Attrib = clusterID 把连接限制在同一簇内。簇间那层直接用 clusterID 定义 piece，于是只会在不同簇之间连线。在 98,586 个粒子、320 个簇的测试里，Clusters 层 319,375 条约束 100% 同簇，Connections 层 65,575 条 100% 跨簇，没有孤立簇，只有 40 个点没有簇内 Glue。</p>
+<p>验证方法：每条 Vellum 约束自带字符串属性 <code>@constraint_tag</code>，默认等于生成它的 Vellum Constraints SOP 节点名，所以两层可以直接按 <code>@constraint_tag</code> = vellumglue_Clusters1 和 vellumglue_Connections1 分开着色。再按两端点的 clusterID 给每条约束打一个跨簇标记（与上面删除簇间线的 VEX 思路相同，只打标记不删除）：</p>
 <pre class="c"><code>// Primitive Wrangle：输入 0 = Vellum Constraints 输出的约束几何
 // 前提：约束几何的点上带有 clusterID；若 clusterID 是 string 要改成 s@ 读取
 int pt0 = primpoint(0, @primnum, 0);
@@ -305,15 +290,15 @@ int c0 = point(0, &quot;clusterID&quot;, pt0);
 int c1 = point(0, &quot;clusterID&quot;, pt1);
 i@is_cross = (c0 != c1);</code></pre>
 <p>验收标准是 Clusters 层 is_cross == 1 的数量为 0，Connections 层 is_cross == 0 的数量为 0，每点约束数不超过 8 / 6。</p>
-<p>clusterID 怎么生成，才能让簇边界是有机形状而不是规整的 最近点分区多边形：grainsource 撒点 → 把 P 存到 rest → attribnoise 扰动 P → 用最近的簇种子取 clusterID → 恢复 P = rest。也就是在被扰乱的空间里分簇，再把点放回原位，簇边界就跟着噪声弯曲了。</p>
-<p>调参结论：参考工程（Frosty Frontier）里两层的 breaking 分别是 75 和 40。v001 用这组值（簇内 75、簇间 40）时，块的边缘一粒一粒地剥落。v002 改成簇内 200、每点 10 条约束，簇间 25 之后，雪沿簇边界成块断开、滑落。直觉上就是把簇内和簇间的强度差拉开，断裂才会优先发生在簇与簇之间。</p>
-<p>雪层一开始全部 <span class="citation" data-cites="stopped">@stopped</span> = 1 冻结，再用 popawaken 按 SDF（小于 0 即在碰撞体内部）唤醒，被唤醒的粒子再通过 Self Awaken 唤醒附近粒子；这部分和约束图本身无关，这里只提一句。</p>
-<blockquote class="src"><p>原笔记（7 篇）：约束线生成 拓扑边界、约束线生成 点云搜索、Cluster（约束线分组）、删除cluster之间的约束线、雪地簇块约束与升起效果项目、雪地升起（cluster）、雪地模拟（cluster）</p>
-</blockquote>
-<p>你画 XPBD 的图时说过：「能否把这个 XPP 的图画出来呢？其实我在想哈，XPPT 它输入的一个是一个呃类似 Mesh 或者 Polygon 一样的结构，呃，但是它没有那个点、顶点、边、面，它面应该不参与计算，然后点也不参与计算，主要是顶点和边。边来描述约束，然后顶点来存储这个位置。」要纠正一处：在 Houdini / Vellum 里存位置的是点（position、velocity、质量都在点上，一个点就是一个粒子）；约束是 prim，在单独的约束几何里，通常是 polyline。</p>
-<p>你还问过：「vellum 就一共有多少种约束？它大部分约束呃存储在那个 vellumconstraints properties 这个节点下面，但是它大部分是由几种基础约束组合而成的。」约束由 Vellum Constraints SOP 生成，Vellum Constraint Properties 只改已有约束的公共属性。菜单 19 项去掉 None 和 Weld Points，实际 17 种，你的判断对，它们落到十来种底层 type。按底层归类：两点距离类（Distance Along Edges、Stitch、Glue、Struts、Surface Struts、Attach to Geometry）求解完全一样，差别全在「边怎么选」，也就是用不同的规则往约束图里加边（Glue 跨碎片、Struts 长程、Surface Struts 隔 k 跳）；弯曲（4 点二面角、3 点角度）；带朝向的杆（Hair 有扭转，String 没有）；单元型（三角形、四面体）；整块型（Pressure、Shape Match）；对外部目标（Pin、Attach）；碰撞；流体密度。Vellum 约束的是几何量（长度、角度、面积、体积、形状），Bullet 约束的是刚体之间的相对运动（不穿透、铰链、滑轨）。</p>
+<p>要让簇边界呈有机形状而不是规整的最近点分区多边形，clusterID 这样生成：撒点 → 把 position 存到 rest → 用噪声扰动 position → 按最近的簇种子取 clusterID → 恢复 position = rest。即在被扰乱的空间里分簇，再把点放回原位，簇边界就随噪声弯曲。</p>
+<p>断裂阈值决定裂开的方式：簇内 75、簇间 40 时，块的边缘逐粒剥落；改为簇内 200（每点 10 条约束）、簇间 25 后，雪沿簇边界成块断开、滑落。拉开簇内与簇间的强度差，断裂才会优先发生在簇与簇之间。</p>
+<h2 id="vellum-约束的种类">Vellum 约束的种类：同一种边，不同的选边规则</h2>
+<p>Vellum 里位置存在点上：position、velocity、质量都在点上，一个点就是一个粒子；约束是图元，在单独的约束几何里，通常是 polyline。</p>
+<p>约束由 Vellum Constraints SOP 生成，Vellum Constraint Properties 只修改已有约束的公共属性。菜单 19 项去掉 None 和 Weld Points，实际 17 种，它们落到十来种底层类型上。两点距离类（Distance Along Edges、Stitch、Glue、Struts、Surface Struts、Attach to Geometry）求解完全相同，差别全在「边怎么选」，即用不同的规则往约束图里加边：Glue 跨碎片，Struts 长程，Surface Struts 隔 k 跳。其余底层类型是：弯曲（4 点二面角、3 点角度）；带朝向的杆（Hair 有扭转，String 没有）；单元型（三角形、四面体）；整块型（Pressure、Shape Match）；对外部目标（Pin、Attach）；碰撞；流体密度。Vellum 约束的是几何量（长度、角度、面积、体积、形状），Bullet 约束的是刚体之间的相对运动（不穿透、铰链、滑轨），见 <a href="bullet-types.html">Bullet 约束种类与参数</a>。</p>
+<h2 id="持久约束图与瞬态交互图">持久约束图与瞬态交互图</h2>
+<p>XPBD 中接触本身也是约束，因此约束图分两层：持久约束图，即创建时写下的 distance、bend、pin、glue 等约束，以 prim 的形式存在于约束几何中；瞬态交互图，即每个子步由宽相生成的接触对，不写入几何。只有持久约束图的点集或边集改变才算拓扑变化：断裂删除 prim 算（减边），运行时动态新增 glue / weld / stitch 约束也算（加边）；rest length 的塑性变化只是属性变化，不算拓扑变化。</p>
 </article>
-<nav class="pn"><a href="bullet-types.html"><span>← 07</span>Bullet 约束种类与参数</a><a class="n" href="breaking.html"><span>09 →</span>断裂与阈值</a></nav>
+<nav class="pn"><a href="../gas/surface.html"><span>←</span>自由液面与窄带</a><a class="n" href="dop.html"><span>→</span>DOP 数据树</a></nav>
 </main>
 </body>
 </html>

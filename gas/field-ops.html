@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>逐体素运算、归约与衰减 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>逐体素运算、归约与衰减 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「邻域算子与离散」中的一页：逐体素运算、归约与衰减。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,13 +828,13 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><span class="dim mono">02 / 19</span><a href="burn.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#op">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../geo/particles-to-volume.html" aria-label="上一篇">←</a><a href="diffuse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>02</b>　补源与反应　·　引用 6 篇笔记</div><h1>逐体素运算、归约与衰减</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#op" style="color:inherit;text-decoration:none">邻域算子与离散</a></div><h1>逐体素运算、归约与衰减</h1></div>
 <article>
-<p>场运算这一族就是 SOP 的 Volume 运算换了名字、放进子步循环：逐体素的线性组合与计算，把整场压成一个数的归约，以及按 Δt 衰减的 dissipate。Volume Source、Speed Field、Temperature Cooling Rate 都只是这几种运算的组合，它们在子步里分别落在补源、加力的遮罩和反应那几格（见 <a href="substep.html">子步与 DOP 框架</a>）。</p>
+<p>场运算这一族是 SOP 层 Volume 运算在子步循环中的对应物：逐体素的线性组合与计算、把整场压缩为一个数的归约，以及按 Δt 衰减的 dissipate。Volume Source、Speed Field、Temperature Cooling Rate 都是这几种运算的组合，在子步中分别位于补源、加力遮罩和反应环节（见 <a href="substep.html">子步与 DOP 框架</a>）。</p>
 <h2 id="逐体素运算gas-calculategas-linear-combinationvolume-mix">逐体素运算：Gas Calculate、Gas Linear Combination、Volume Mix</h2>
-<p>一个逐体素运算节点每个子步做的事可以写成下面这样，每个体素只和对面同位置的值算：</p>
+<p>一个逐体素运算节点每个子步执行的计算如下，每个体素只与另一场同一位置的值运算：</p>
 <pre class="txt"><code>B&#39; = resample(B, 按 A 的分辨率和朝向)        # 三线性插值
 for 每个体素 i:
     a = A[i] * premul_a + preadd_a
@@ -842,25 +842,22 @@ for 每个体素 i:
     d = op(a, b)                              # Copy / Add / Subtract / Multiply / Divide / Max / Min / Average ...
     d = d * postmul + postadd
     A[i] = blend(A[i], d)                     # Blend Method</code></pre>
-<p>这段伪代码是按下面的参数列表补写的（补写）。</p>
-<p>Gas Calculate 是二元算子：对 Dest Field A 和 Source Field B 做 Copy、Add、Subtract、Multiply、Divide、Maximum、Minimum、Average 等运算。Blend Method 决定原值和结果怎么混（No Blending、Weighted Average、Weighted Sum、Net New Source、Net New Volume）。可以对 A、B 做 Pre-Mul / Pre-Add，对结果 D 做 Post-Mul / Post-Add，可以把 SDF 转成 Fog、Surface 等形式，并按长度、面积、体积做尺度缩放。Index Field 加 Source Property 可以从其他对象的数据里取运算值。Use Timestep 和 Time Scale 控制它自己的时间步。适合非线性运算（SDF 求交并）、密度融合、按物体查属性这类要精细控制的场景。</p>
-<p>Gas Linear Combination 专门做”快速线性组合”：最多 3 个源（Source 1/2/3）加一个常量，按 Combine Operation（Add、Subtract、Multiply、Divide 等）依次运算。只要设目标场、源和各自的系数，系数可以按时间步或体素尺寸缩放，可以用 Stencil Field 做 mask。对几个场做加权求和、相减、相乘时最直观。</p>
-<p>SOP 端对应的是 Volume Mix 和 VDB Combine，Gas 端是 GAS_LinearCombination。两边数值上是同一类运算，共用数据容器，内核各写各的：GAS_LinearCombination 用自己的 THREADED_METHOD9 定义 linearCombinePartial，操作对象是 SIM_RawField（这些源码名来自”数据栈：模拟状态 → 字节”页第 10 节，未核实）。VDB Combine 里的加减、数乘、线性组合是线性运算；SDF 布尔是非线性的，放在”vdb combine（SDF boolean）“那篇。</p>
-<p>这页上你留过一条评论（已解决）：“拆开不混着了，但是上下节点连一起”。</p>
+<p>Gas Calculate 是二元算子：对 Dest Field A 与 Source Field B 做 Copy、Add、Subtract、Multiply、Divide、Maximum、Minimum、Average 等运算。Blend Method 决定原值与结果的混合方式（No Blending、Weighted Average、Weighted Sum、Net New Source、Net New Volume）。可以对 A、B 做 Pre-Mul / Pre-Add，对结果 D 做 Post-Mul / Post-Add，可以把 SDF 转换为 Fog、Surface 等形式，并按长度、面积、体积做尺度缩放。Index Field 配合 Source Property 可以从其他对象的数据中取运算值。Use Timestep 和 Time Scale 控制其自身的时间步。它适用于非线性运算（SDF 交并）、密度融合、按物体查询属性等需要精细控制的情形。</p>
+<p>Gas Linear Combination 专门执行快速线性组合：最多 3 个源（Source 1/2/3）加一个常量，按 Combine Operation（Add、Subtract、Multiply、Divide 等）依次运算。只需设定目标场、各源及其系数；系数可以按时间步或体素尺寸缩放，可以用 Stencil Field 作遮罩。对多个场做加权求和、相减、相乘时最直接。</p>
+<p>SOP 端的对应节点是 Volume Mix 和 VDB Combine，Gas 端是 GAS_LinearCombination。两端数值上执行同一类运算，共用数据容器，但内核各自实现：GAS_LinearCombination 用自身的 THREADED_METHOD9 定义 linearCombinePartial，操作对象是 SIM_RawField（未核实）。VDB Combine 中的加减、数乘、线性组合是线性运算；SDF 布尔是非线性运算，见 <a href="../geo/sdf-boolean.html#距离场上的布尔运算">距离场上的布尔运算</a>。</p>
 <h2 id="线性与否只看值不看结构">线性与否只看值，不看结构</h2>
-<p>这一节是跨结构的运算视角，将来放到 Memories 的运算那一侧（和”体积的索引坐标与 VEX”或矩阵笔记放一起），这里先写着。</p>
-<p>“线性与否只看值，不看几何结构。”把一个 Volume 的 N 个体素摊平，它就是一个 N 维向量；mesh 上的一个点属性也是 N 维向量。Volume Mix 是逐体素运算，每个体素只和对面同位置的体素算，所以它的”矩阵”只有对角线上有数：</p>
+<p>线性与否只取决于值的运算，与几何结构无关。把一个 Volume 的 N 个体素展平，它就是一个 N 维向量；mesh 上的一个点属性同样是 N 维向量。Volume Mix 是逐体素运算，每个体素只与另一场同位置的体素运算，因此其矩阵只有对角块：</p>
 <pre class="txt"><code>Add:     result = [I  I] · [A; B]
 Blend:   result = [(1−t)I  tI] · [A; B]
 Invert:  result = [−I  0] · [A; B]</code></pre>
-<p>这种对角矩阵从来不需要存下来，wrangle 逐元素算一遍就等于乘了这个矩阵。所以同一套 operator 搬到 mesh 的点属性上（Attribute Mix、wrangle）完全成立。</p>
-<p>“数据结构开始起作用，是在运算需要用到邻居的时候。”按这个标准分三层：</p>
+<p>这种对角矩阵无需存储，wrangle 逐元素计算一遍就等于乘以该矩阵。因此同一套运算移到 mesh 的点属性上（Attribute Mix、wrangle）完全成立。</p>
+<p>数据结构开始起作用，是在运算需要读取邻居的时候。按此标准分为三层：</p>
 <ol type="1">
-<li>逐点运算：矩阵是对角的，和数据结构无关。Volume Mix 属于这一层。</li>
-<li>邻域运算：blur、梯度、邻域不平衡算子 ∇² 也是线性的，但矩阵在对角线旁边多了几条带，带的位置就是”邻居是谁”。Volume 的邻居是固定的 ±1 偏移，所以 stencil 处处一样；mesh 的邻居来自拓扑连接，每个点的权重都不同，比如 cotan 邻域不平衡算子。这一层在子步里就是 <a href="diffuse.html">扩散</a>。</li>
-<li>求逆：压力投影就是解 L·p = b，L 是第 2 层的那个稀疏矩阵，用共轭梯度（CG）之类的迭代法求解，见 <a href="project.html">压力投影</a>。</li>
+<li>逐点运算：矩阵为对角阵，与数据结构无关。Volume Mix 属于这一层。</li>
+<li>邻域运算：模糊、梯度、邻域不平衡算子 ∇² 同样是线性的，但矩阵在对角线两侧多出若干条带，条带的位置就是邻居关系。Volume 的邻居是固定的 ±1 偏移，模板处处相同；mesh 的邻居来自拓扑连接，每个点的权重都不同，例如余切权重邻域不平衡算子。这一层在子步中就是 <a href="diffuse.html">扩散</a>。</li>
+<li>求逆：压力投影解 L·p = b，L 是第 2 层中的稀疏矩阵，用共轭梯度（CG）一类迭代法求解，见 <a href="project.html">压力投影</a>。</li>
 </ol>
-<p>Volume Mix 自己其实也藏着一个第 2 层的矩阵：“B 会按 A 的分辨率和朝向重新采样”。三线性插值就是一个稀疏矩阵 R，每行 8 个权重，所以 Copy 实际上是 result = R·B，而不是简单的 B。这正好对应矩阵笔记里”查找表 + 插值”那一节。</p>
+<p>Volume Mix 本身也含有一个第 2 层的矩阵：B 会按 A 的分辨率和朝向重新采样。三线性插值是一个稀疏矩阵 R，每行 8 个权重，因此 Copy 实际上是 result = R·B，而不是 B 本身，见 <a href="../num/matrix.html">矩阵：线性映射的编码</a>。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -921,9 +918,10 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>Multiply 在 B 固定时对 A 是线性的，相当于乘一个以 B 为对角的矩阵，用 mask 做遮罩就是这种情况；把 A 和 B 一起看是双线性的，整体不线性。Divide 一样：对 A 线性，对 B 非线性。Pre-Mul 和 Post-Mul 仍然是线性的；“Pre-Add 和 Post-Add 会把结果变成仿射”，不再是线性，加上常数以后原点不再映射到原点，和矩阵笔记里”平移不是线性”是同一件事。</p>
+<p>Multiply 在 B 固定时对 A 是线性的，相当于乘以以 B 为对角元的矩阵，用遮罩场做 mask 即属此类；把 A 与 B 一起看是双线性的，整体不是线性。Divide 同理：对 A 线性，对 B 非线性。Pre-Mul 和 Post-Mul 仍是线性的；Pre-Add 和 Post-Add 使结果成为仿射映射，原点不再映射到原点，与平移不是线性变换同理，见 <a href="../num/transform.html">仿射变换与齐次坐标</a>。</p>
+<p>二维场上的运算（合成、材质、模拟算子、地形）也可以按计算一个输出像素需要读取哪些输入像素来分类：逐点映射 out(x) = f(in(x))；逐点多输入；固定模板（模糊、梯度、邻域不平衡算子、扩散）；重采样 out(x) = in(g(x))，Transform、STMap、domain warp 与回溯取样平流 in(x − velocity·dt) 属于同一种运算；生成器 out(x) = f(x)；散射（Stamp Points、粒子写入格点、侵蚀沉积）；全局运算（距离变换、连通标记、快速频率分解、压力求解）。其上是时间迭代 state(t+1) = F(state(t))，F 由前几类组合而成。</p>
 <h2 id="归约gas-reduce-与-volume-reduce">归约：Gas Reduce 与 Volume Reduce</h2>
-<p>归约把 N 个标量 x₁ … x_N 映射成一个统计量 r = f(x₁, …, x_N)。Gas Reduce 把体素场压缩成单个标量，模式分三类：</p>
+<p>归约把 N 个标量 x₁ … x_N 映射为一个统计量 r = f(x₁, …, x_N)。Gas Reduce 把体素场压缩为单个标量，模式分为三类：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -946,7 +944,6 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>（原文 Percentile 写作”获取特定百分位的值（95% 置信区间等）“，百分位和置信区间是两回事，这里改正）</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -978,8 +975,8 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>你在这页留的评论是”attribute promote volume reduce”，也就是把这三者放在一起看。Attribute Promote 的归约函数有 Maximum、Minimum、Average、RMS、Mode、Median、Sum 等，每个分量独立处理；把 Point 属性提升为 Detail 属性，本质上就是对属性的全集做一次归约。</p>
-<p>Volume Reduce 和 Gas Reduce 数值上执行同一类归约，但不共用节点内核，共用的是数据容器和一部分泛型运算：Gas 端有 GAS_Reduce、GAS_ReduceLocal，SIM_RawField 另有 reduceOp()，支持 REDUCE_MAX、REDUCE_MIN、REDUCE_AVERAGE 等（这些源码名同样来自”数据栈”页第 10 节，未核实）。“SOP 计算一次，DOP 放进子步循环。”原归约笔记写过”Gas Reduce 是 Volume Reduce 共用的算子”，已经按第 10 节改正。</p>
+<p>Attribute Promote、Volume Reduce、Gas Reduce 属于同一类运算。Attribute Promote 的归约函数有 Maximum、Minimum、Average、RMS、Mode、Median、Sum 等，每个分量独立处理；把 Point 属性提升为 Detail 属性，本质上就是对属性全集做一次归约。</p>
+<p>Volume Reduce 与 Gas Reduce 数值上执行同一类归约，但不共用节点内核，共用的是数据容器和部分泛型运算：Gas 端有 GAS_Reduce、GAS_ReduceLocal，SIM_RawField 另有 reduceOp()，支持 REDUCE_MAX、REDUCE_MIN、REDUCE_AVERAGE 等（未核实）。SOP 计算一次，DOP 则置于子步循环中。</p>
 <figure class="f-field-ops box"><span class="tag">图 · 补源模式与衰减</span>
 <div class="f-field-ops-lab"></div>
 <figcaption>补源和反应这两环都是逐体素运算：每个格子只看自己的值。下拉框是 Volume Source 把源合进已有场的方式：Max 取较大值，补多少帧都不会超过源本身；Add 每个子步往上加，会越补越多；Copy 直接覆盖。两个滑块是 Gas Dissipate 的指数衰减和 Temperature Cooling Rate（只绑定 temperature 的同一种衰减）。</figcaption>
@@ -996,7 +993,7 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </script>
 </figure>
 <h2 id="volume-sourcemerge-field-加-gas-calculate">Volume Source：merge field 加 gas calculate</h2>
-<p>“实际上是打包了 sop merge field 导入 sop 的 volume 数据，打包了 gas calculate / gas linear combination 计算。”Source Mode 决定输入的 Volume 怎么作用到目标场：</p>
+<p>Volume Source 由两部分组成：SOP Merge Field 导入 SOP 中的 Volume 数据，Gas Calculate / Gas Linear Combination 执行运算。Source Mode 决定输入 Volume 如何作用于目标场：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -1038,10 +1035,9 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>这份模式列表可能不全，有没有 Subtract、Divide 待查。它在子步里是 source 那一格；flame 靠它持续补充这件事见燃烧链那页。</p>
+<p>以上模式列表未必完整（未核实）。Volume Source 在子步中对应补源环节；flame 依靠它持续补充，见 <a href="burn.html">燃烧链</a>。它本身不定义分辨率，但会做属性传递：速度从 vel 场采样，源几何上的点属性（color diffuse、temperature 等）可以随新粒子带入。</p>
 <h2 id="speed-field速度大小当阈值">Speed Field：速度大小当阈值</h2>
-<p>Speed 是标量，只有快慢；Velocity 是矢量，还带方向。speed = length(vel)。</p>
-<p>“Speed Field 本质上是个阈值，Gas Analysis 计算 vel 的 length，并作为 stencil field 参与后续 vel 场的激活范围。”（这句你在正文写了，也在页面评论里写过一遍。）</p>
+<p>Speed 是标量，只含快慢；Velocity 是矢量，还含方向。speed = length(vel)。Speed Field 本质上是一个阈值：Gas Analysis 计算 vel 的长度，作为 Stencil Field 决定后续算子在 vel 场上的作用范围。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -1074,9 +1070,9 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </tbody>
 </table></div>
 <pre class="c"><code>speed = fit(clamp(speed, minv, maxv), minv, maxv, 0, 1);</code></pre>
-<p>许多微解算器都带 Stencil Field 参数，只有对应体素的 Stencil Field 值大于 0.5 时，这个体素才会被当前算子更新。典型用途是用 speed 这种标量 mask，把扰动、湍流、黏性限制在高速区或低速区，见 <a href="forces.html">加力</a>。</p>
+<p>许多微解算器带有 Stencil Field 参数，只有 Stencil Field 值大于 0.5 的体素才会被当前算子更新。典型用法是以 speed 这类标量为遮罩，把扰动、湍流、黏性限制在高速区或低速区，见 <a href="forces.html">加力</a>。</p>
 <h2 id="gas-dissipatewrangle-衰减加-gas-blur">Gas Dissipate：Wrangle 衰减加 Gas Blur</h2>
-<p>“Gas Dissipate 是数值衰减（Wrangle）与平滑（Gas Blur）组合。”gasfieldwrangle 对体素做纯标量计算，用时间步 timestep = <span class="citation" data-cites="TimeInc">@TimeInc</span> 和消散率 rate 修改 f@vol；gasblur 充当低通滤波器，在物质被削减时抹平边缘的突变，让烟的消散边缘柔和。四种 Mode：</p>
+<p>Gas Dissipate 是数值衰减（Wrangle）与平滑（Gas Blur）的组合。gasfieldwrangle 对体素做纯标量计算，用时间步 timestep = <code>@TimeInc</code> 和消散率 rate 修改 <code>f@vol</code>；gasblur 作为低通滤波器，在物质被削减时抹平边缘的突变，使烟的消散边缘柔和。四种 Mode：</p>
 <pre class="c"><code>float timestep = @TimeInc;
 
 // Mode 0  Evaporation Rate：指数衰减，每秒保留 (1 − rate) 的比例，按 Δt 取幂
@@ -1090,21 +1086,15 @@ decay = min(f@vol, rate * control * timestep); f@vol -= decay;
 
 // Mode 3  Half-Life：指数衰减，rate 是半衰期，每过一个半衰期减半
 decay = pow(0.5, timestep / (rate * control)); f@vol *= decay;</code></pre>
-<p>最后按上下限钳制：开了下限就 f@vol = max(f@vol, 下限)，开了上限就 f@vol = min(f@vol, 上限)。（原文写作 <code>#if ch('dominlimit')</code> / <code>#if ch('domaxlimit')</code>，VEX 里 #if 是预处理指令，不能读 ch() 的值，实际节点里怎么写的待查。）Mode 0 和 Mode 3 都是乘一个和 Δt 挂钩的系数，所以结果和子步怎么切无关；Mode 1 和 Mode 2 是按 Δt 线性扣（补写）。</p>
-<p>这四种 Mode 和 Gas Burn 的四种消耗模式一一对应，见 <a href="burn.html">燃烧链</a>。</p>
-<p>原页第二张截图上你留过一条评论（已解决）：“乐了，pyrosolver 和 sop pyro 都不给你选择”。截图在本节末尾。</p>
-<figure class="ixg box"><span class="tag">原页配图 · Gas Dissipate</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2026-07-26_055736.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/image.png" alt="原页配图 2" loading="lazy"></div></figure>
+<p>最后按上下限钳制：开启下限时 <code>f@vol = max(f@vol, 下限)</code>，开启上限时 <code>f@vol = min(f@vol, 上限)</code>。Mode 0 和 Mode 3 乘以一个与 Δt 挂钩的系数，结果与子步的切分方式无关；Mode 1 和 Mode 2 按 Δt 线性扣减。Pyro Solver 与 SOP Pyro 都不暴露这一 Mode 选项。</p>
+<p>这四种 Mode 与 Gas Burn 的四种消耗模式一一对应，见 <a href="burn.html">燃烧链</a>。</p>
+<figure class="ixg box"><span class="tag">Gas Dissipate 节点</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2026-07-26_055736.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/image.png" alt="配图 2" loading="lazy"></div></figure>
 <h2 id="temperature-cooling-rate绑定了-temperature-的-dissipate">Temperature Cooling Rate：绑定了 temperature 的 Dissipate</h2>
-<p>Temperature Cooling Rate 和 Flame Life Span 都直接决定 Pyro 消散得多快：前者作用在 temperature 场，后者只影响 flame。temperature 经浮力给 velocity 加力，velocity 再平流 temperature，所以冷却得快慢会改变烟的运动，也会影响后面的 Pyro Bake Volume。（原文写作”temperature 场经 gas advect 驱动 vel 场”，方向说反了，这里改正。）</p>
-<p>“实际上是一个 binding 了 temperature 场的 gas dissipate。”</p>
-<p>“这好像被作为一种替代方法来替代这个就是冷却的一个速度，就来替代刚刚那个节点。毕竟它只是一个数值衰减，完全可以用 linear combination 再加一个 Gaussian blur 就可以解决。”</p>
-<p>原页两张截图在本页末尾。原页还有一条 Velocity Voxel Scale（控制 vel 场分辨率），和冷却无关，挪到 <a href="sparse.html">稀疏与存储</a>。</p>
-<figure class="ixg box"><span class="tag">原页配图 · Temperature Cooling Rate</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="原页配图 2" loading="lazy"></div></figure>
-<blockquote class="src"><p>原笔记（6 篇）：Gas Linear Combination &amp; Gas Calculate &amp; Volume Mix、Gas Reduce &amp; Volume Reduce（归约）、Volume Source、Speed Field、Gas Dissipate、Temperature Cooling Rate</p>
-</blockquote>
-<p>Volume Source 本身不定义分辨率，但会做属性传递：velocity 从 vel 场采样，源几何上的点属性（color diffuse、temperature 等）可以随新粒子带进来。</p>
+<p>Temperature Cooling Rate 和 Flame Life Span 直接决定 Pyro 消散的快慢：前者作用于 temperature 场，后者只影响 flame。temperature 经浮力给 velocity 加力，velocity 再平流 temperature，因此冷却快慢会改变烟的运动，也影响后续的 Pyro Bake Volume。</p>
+<p>Temperature Cooling Rate 等价于绑定了 temperature 场的 Gas Dissipate。它只是数值衰减，同样可以用 Gas Linear Combination 加钟形核模糊组合实现。</p>
+<figure class="ixg box"><span class="tag">Temperature Cooling Rate</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="配图 2" loading="lazy"></div></figure>
 </article>
-<nav class="pn"><a href="substep.html"><span>← 01</span>子步与 DOP 框架</a><a class="n" href="burn.html"><span>03 →</span>燃烧链：flame 的消耗、补充与驱动</a></nav>
+<nav class="pn"><a href="../geo/particles-to-volume.html"><span>←</span>粒子转 Volume</a><a class="n" href="diffuse.html"><span>→</span>扩散：Diffuse、Viscosity、Blur</a></nav>
 </main>
 </body>
 </html>

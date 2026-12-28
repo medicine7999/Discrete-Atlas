@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>表面张力：把曲率写进投影的右端 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>表面张力：把曲率写进投影的右端 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：表面张力：把曲率写进投影的右端。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -818,14 +818,14 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="project.html" aria-label="上一篇">←</a><span class="dim mono">12 / 19</span><a href="dissipation.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="weights.html" aria-label="上一篇">←</a><a href="../geo/energy.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>12</b>　边界与投影　·　引用 1 篇笔记</div><h1>表面张力：把曲率写进投影的右端</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>表面张力：把曲率写进投影的右端</h1></div>
 <article>
-<p>Houdini FLIP 中所谓的 surface tension，本质上就是构造一个 surface pressure 场，丢进 Gas Project Non Divergent。FLIP Solver 不加力项，也不直接改速度，表面张力全部通过压力解起作用：液面不再固定为 p = 0，而是 p = σκ，这个已知值只进线性系统的右端项 b，不改矩阵 A。</p>
-<p><code>surfacepressure</code> 场就是用来在自由液面施加非零边界压力的。压力投影读取它之后，投影时的压力梯度把这个压差转换成速度修正，从而实现表面张力和其他边界效应。你在压力跳跃那一行的评论说得最直白：“表面张力其实就是两个界面差的压力。”</p>
+<p>Houdini FLIP 的 surface tension 就是构造一个 surface pressure 场，交给 Gas Project Non Divergent。FLIP Solver 不加力项，也不直接改速度，表面张力全部通过压力解起作用：液面不再固定为 p = 0，而是 p = σκ，这个已知值只进线性系统的右端项 b，不改矩阵 A。</p>
+<p><code>surfacepressure</code> 场就是用来在自由液面施加非零边界压力的。压力投影读取它之后，投影时的压力梯度把这个压差转换成速度修正，从而实现表面张力和其他边界效应。表面张力本质上就是界面两侧的压力差。</p>
 <h2 id="离散的一步flip-solver-内部链路">离散的一步：FLIP Solver 内部链路</h2>
-<p>以下按 Houdini 22.0.368 的 FLIP Solver 2.0 内部节点核对，写成函数流水线就是：</p>
+<p>以下按 Houdini 22.0.368 的 FLIP Solver 2.0 内部节点核对，写成函数流水线：</p>
 <pre class="txt"><code># reinit_fields 阶段，Enable Surface Tension 打开时
 surfacepressure = match_field(surfacepressure, surface)      # match_surfacepressure（Gas Match Field）
 surfacepressure = init(surfacepressure)                      # init_surfacepressure（Gas Linear Combination）
@@ -887,7 +887,7 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
   <button id="f-tension-lin">线性压力 ∝ x</button>
 </div>
 <p class="ro" id="f-tension-ro"></p>
-<figcaption>液滴边界是 r(θ) = R(1 + a·cos kθ)。紧贴液面外面的一层空气格（紫色，越深压力越高）填的是已知值 p = σκ，凸处 κ 为正、压力高；液滴里的每个格子（空心圆）是压力未知数，青色箭头是解出压力后贴液面那一圈液体格的速度修正 −∇p。右边从 A p = b 里摘出中间一排的 6 行：拖 σ 或按"常数压力"时只有 b 那一列在变，A 只由哪些格子是液体决定。按"常数压力"给所有空气格加 500，压力整体平移，速度一点不变；按"线性压力"相当于笔记里的 500·x 实验，液滴整体被推向 −x。"播放"是玩具模型：起伏按 σ·(k² − 1) 的速度衰减，液滴逐渐变圆。</figcaption>
+<figcaption>液滴边界是 r(θ) = R(1 + a·cos kθ)。紧贴液面外面的一层空气格（紫色，越深压力越高）填的是已知值 p = σκ，凸处 κ 为正、压力高；液滴里的每个格子（空心圆）是压力未知数，青色箭头是解出压力后贴液面那一圈液体格的速度修正 −∇p。右边从 A p = b 里摘出中间一排的 6 行：拖 σ 或按"常数压力"时只有 b 那一列在变，A 只由哪些格子是液体决定。按"常数压力"给所有空气格加 500，压力整体平移，速度一点不变；按"线性压力"对应下文 500·x 的实测，液滴整体被推向 −x。"播放"是玩具模型：起伏按 σ·(k² − 1) 的速度衰减，液滴逐渐变圆。</figcaption>
 <script>
 {
   const root = document.querySelector('.f-tension');
@@ -1139,7 +1139,7 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 <h2 id="它在压力方程里的位置">它在压力方程里的位置</h2>
 <p>自由液面是定值边界，<code>surfacepressure</code> 把它从 p = 0 变成 p = p_surface。p_surface 是已知量，所以只进右端项 b，不改矩阵 A。A 由哪些格子是液体、哪些是空气以及体积分数权重（见 <a href="weights.html">权重进投影矩阵</a>）决定。也不是所有流体格的 b 都变，只有贴着液面的流体格才变。以二维五点差分为例，若右邻居 p(i+1,j) 是空气格，它取值 p_surface，把它移到等号右边：</p>
 <pre class="txt"><code>( p(i−1,j) + p(i,j+1) + p(i,j−1) − 4·p(i,j) ) / h²  =  (ρ/Δt)·div(i,j) − p_surface / h²</code></pre>
-<p>三维是七点差分，分母不变，中心系数是 6，道理一样（补写）。Variational 版还带体积分数权重。这里是标准离散推导，Houdini 的求解代码看不到。完整的投影怎么拼成 A 和 b，见 <a href="project.html">压力投影</a>。</p>
+<p>三维是七点差分，分母不变，中心系数为 6，推导相同。Variational 版还带体积分数权重。以上是标准离散推导，Houdini 的求解代码不公开。完整的投影怎么拼成 A 和 b，见 <a href="project.html">压力投影</a>。</p>
 <p>把这件事从几何一路落到求解器，是五层对应：</p>
 <div class="tw"><table>
 <thead>
@@ -1171,23 +1171,22 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 </tr>
 </tbody>
 </table></div>
-<p>你在页面上的评论：“其实就是构建了代表边界条件的矩阵呗”。这个直觉对，边界条件确实是被写进线性系统的；只是细分一下，液面这里”哪些格子是空气”决定的是 A，而张力给的那个压力值落在 b 上，A 不跟着 σ 变（补写）。</p>
+<p>边界条件被写进了线性系统，但分两部分：液面处哪些格子是空气决定 A，张力给出的压力值落在 b 上，A 不随 σ 变化。</p>
 <h2 id="手动控制-surfacepressure">手动控制 surfacepressure</h2>
-<p>张力强度由 Surface Tension 参数 σ 控制。关键是只有空间变化才起作用：整个液面加同一个常数，压力解只是整体平移，梯度不变，速度也不变。你的实测，一颗下落水球（封闭边界，10 帧）：<code>surfacepressure = 500</code> 与 0 相比，粒子 position 最大只差 4.5e-6；把 surfacepressure 写成 500 乘 position 的 x 分量（代码 <code>500*@P.x</code>），质心偏向 −x 约 0.038。吸附、排斥、吸管吸水、局部张力变化这类控制，都要靠液面上的压力差。开放边界未测。</p>
+<p>张力强度由 Surface Tension 参数 σ 控制。只有空间变化才起作用：整个液面加同一个常数，压力解只是整体平移，梯度不变，速度也不变。实测一颗下落水球（封闭边界，10 帧）：<code>surfacepressure = 500</code> 与 0 相比，粒子 position 最大只差 4.5e-6；把 surfacepressure 写成 500 乘 position 的 x 分量（代码 <code>500*@P.x</code>），质心偏向 −x 约 0.038。吸附、排斥、吸管吸水、局部张力变化这类控制，都要靠液面上的压力差。开放边界未测。</p>
 <p>写入位置是 FLIP Solver 的 <code>Volume Velocity</code> 输入，它在 <code>reinit_fields</code> 之后、<code>pressure_solve</code> 之前运行。开着张力时，SOP 里写入的值会被 <code>compute_curvature</code> 每步覆盖。只想完全手写时，打开 Enable Surface Tension、把 Surface Tension 设 0，再接 Gas Field Wrangle 写 <code>@surfacepressure</code>，已实测生效。<code>surfacepressure</code> 应与 <code>surface</code> 的尺寸和采样匹配。</p>
 <pre class="c"><code>// Gas Field Wrangle，接在 Volume Velocity 输入里
 // Enable Surface Tension 打开，Surface Tension = 0
 @surfacepressure = 500 * @P.x;   // 只有空间变化才产生速度修正</code></pre>
-<p>（这段 wrangle 是按上面实测的写法补成代码块，补写。）</p>
 <h2 id="曲率从-sdf-到局部曲率矩阵">曲率：从 SDF 到局部曲率矩阵</h2>
-<p>界面两侧压力差等于张力乘曲率：</p>
+<p>界面两侧压力差等于张力乘曲率（表面张力压差公式）：</p>
 <pre class="txt"><code>p_in − p_out = σ κ</code></pre>
-<p>FLIP 用 Level Set φ 描述液面（φ = 0 为界面，内部为负）。你在这句旁边的评论：“说白了sdf也是离散状态下的sdf。建立在体积下的sdf。”法线和曲率是：</p>
+<p>FLIP 用 Level Set φ 描述液面（φ = 0 为界面，内部为负）。这里的 SDF 是采样在 Volume 格点上的离散场，下面的导数都由有限差分计算。法线和曲率为：</p>
 <pre class="txt"><code>n = ∇φ / |∇φ|
 κ = ∇·n = ∇·( ∇φ / |∇φ| )</code></pre>
 <p>曲率可以展开成二阶偏导的形式：</p>
 <pre class="txt"><code>κ = trace[ (I − n nᵀ) H(φ) ] / |∇φ|</code></pre>
-<p>H(φ) 是 φ 的局部曲率矩阵（局部曲率矩阵，原页链接到 Numerical Analysis 库的”局部曲率矩阵：极值判定、曲率与局部拉伸矩阵关系”），包含 φ 的所有二阶偏导，数值上表示界面形状的二阶变化。曲率就是把局部曲率矩阵投影到界面切平面后取迹：</p>
+<p>H(φ) 是 φ 的局部曲率矩阵（见<a href="../num/jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>），包含 φ 的所有二阶偏导，数值上表示界面形状的二阶变化。曲率就是把局部曲率矩阵投影到界面切平面后取迹：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -1221,18 +1220,16 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 </table></div>
 <p>SDF 满足 |∇φ| = 1，于是 H n = 0，切平面投影这一步自动消失：</p>
 <pre class="txt"><code>κ = trace(H) = ∇²φ</code></pre>
-<p>球形水滴 κ = 2/R，所以内部压力高于外部。你迁过来的评论把这条线串起来了：“关联局部曲率矩阵，关联曲率，关联二阶微分算子”。也就是说，表面张力这一页和邻域不平衡算子 ∇²、局部曲率矩阵是同一族二阶算子（补写）。</p>
-<p>Houdini 这边能从 HDK 头文件 <code>SIM_RawField.h</code> 确认的是：曲率用中心差分，基于 3³ 体素探针，并按场的分辨率钳制，防止噪声数据出现异常大的值。内部是否真的构造局部曲率矩阵再做投影，看不到。</p>
+<p>球形水滴 κ = 2/R，所以内部压力高于外部。表面张力、曲率、局部曲率矩阵和邻域不平衡算子 ∇² 由此连成一条线：它们是同一族二阶微分算子。</p>
+<p>从 HDK 头文件 <code>SIM_RawField.h</code> 确认的是：曲率用中心差分，基于 3³ 体素探针，并按场的分辨率钳制，防止噪声数据出现异常大的值。内部是否显式构造局部曲率矩阵再做投影，无法确认。</p>
 <h2 id="另一条路线力项flip-solver-没用">另一条路线：力项（FLIP Solver 没用）</h2>
 <p>在流体运动方程里也可以把表面张力写成界面上的体积力（CSF，连续表面力，把界面上的张力抹成一薄层体积力）：</p>
 <pre class="txt"><code>ρ · Du/Dt = −∇p + μ ∇²u + f_ext + f_st
 f_st = −σ κ n δ_s = σ κ ∇C</code></pre>
 <p>σ 是表面张力系数，κ 是曲率，n 是界面外法向，δ_s 是界面 δ 函数（只在液体表面起作用），C 是液体体积分数（0 到 1），它的梯度在界面处指向液体内部。对球形水滴，n 朝外、κ &gt; 0，力朝内，所以前面是负号。</p>
-<p>Houdini 里对应独立节点 Gas Surface Tension：由 <code>surface</code> SDF 算出与曲率成正比的力，加到速度场上，带 Mask Field。它推平凸起、填平凹陷。这是手动搭 microsolver 时的选项，FLIP Solver 没有用它。两条路线的差别正好对应”加力只管 u ← u + Δt·f、交给投影清理”和”直接把条件写进投影”这两种做法（补写）。</p>
-<blockquote class="src"><p>原笔记（1 篇）：Surface Pressure 与表面张力</p>
-</blockquote>
+<p>Houdini 里对应独立节点 Gas Surface Tension：由 <code>surface</code> SDF 算出与曲率成正比的力，加到速度场上，带 Mask Field。它推平凸起、填平凹陷。这是手动搭 microsolver 时的选项，FLIP Solver 没有用它。两条路线的差别对应两种做法：加力只做 u ← u + Δt·f、由投影清理散度，或直接把条件写进投影。</p>
 </article>
-<nav class="pn"><a href="project.html"><span>← 11</span>压力投影：去掉速度里的散度</a><a class="n" href="dissipation.html"><span>13 →</span>耗散与补偿：能量被谁吃掉了</a></nav>
+<nav class="pn"><a href="weights.html"><span>←</span>权重进投影矩阵：surfaceweights 与 collisionweights</a><a class="n" href="../geo/energy.html"><span>→</span>几何节点背后的能量最小化</a></nav>
 </main>
 </body>
 </html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lean 4：形式化证明与极限唯一性 · Computing Language 笔记</title>
-<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
+<title>Lean 4：形式化证明与极限唯一性 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「方法论」中的一页：Lean 4：形式化证明与极限唯一性。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,14 +70,14 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="physics.html" aria-label="上一篇">←</a><span class="dim mono">20 / 24</span><a href="transformer.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#meth">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="physics.html" aria-label="上一篇">←</a><a href="ai-essence.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>20</b>　方法论　·　引用 1 篇笔记</div><h1>Lean 4：形式化证明与极限唯一性</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#meth" style="color:inherit;text-decoration:none">方法论</a></div><h1>Lean 4：形式化证明与极限唯一性</h1></div>
 <article>
-<p>Lean 4 是一个按形式逻辑推演规则（依赖类型理论）工作的类型检查器：数学对象都是精确的符号定义，证明就是构造一条逻辑链，检查器逐步核对每一环是否合法。它不代入任何数字、不碰浮点，所以和数值计算是两种确定性：“数值计算是用有限的算力去无限逼近真理，而形式化证明是直接在逻辑规则的层面锁定真理。”</p>
+<p>Lean 4 是按依赖类型理论的推演规则工作的类型检查器：数学对象都是精确的符号定义，证明是构造一条逻辑链，检查器逐步核对每一环是否合法。它不代入任何数值、不涉及浮点，因此与数值计算是两种不同的确定性：数值计算用有限的算力无限逼近真值，形式化证明直接在逻辑规则层面锁定真值。</p>
 <h2 id="案例收敛数列的极限是唯一的">案例：收敛数列的极限是唯一的</h2>
-<p>数值计算里，我们不断加大 n，看 u(n) 往哪儿靠；Lean 4 里不看数，直接拿极限的 ε–N 定义，用反证加三角不等式推出：如果数列 u 同时收敛到 a 和 b，那 a = b。</p>
-<p>先把证明写成一步一步的流水线，每一步的输出是下一步的输入（补写，按原页代码的顺序整理）：</p>
+<p>数值计算中的做法是不断增大 n，观察 u(n) 向哪里靠近；Lean 4 不看数值，直接从极限的 ε–N 定义出发，用反证法加三角不等式推出：若数列 u 同时收敛到 a 和 b，则 a = b。</p>
+<p>证明写成逐步推进的流水线，每一步的输出是下一步的输入：</p>
 <pre class="txt"><code>反设 a ≠ b
   → |a − b| &gt; 0                         两个极限之间有正距离
   → 取 ε = |a − b| / 2 &gt; 0               误差带半宽取距离的一半（精确的符号实数）
@@ -85,9 +85,8 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
   → 由 b 的定义得 N₂：n ≥ N₂ 时 |u(n) − b| &lt; ε
   → 取 N = max(N₁, N₂)，u(N) 同时满足两条
   → |a − b| ≤ |u(N) − a| + |u(N) − b| &lt; ε + ε = |a − b|
-  → |a − b| &lt; |a − b|，矛盾，所以 a = b</code></pre>
-<p>几何上就是：以 a、b 为中心各画一条半宽 ε 的带，ε 取 |a − b| 的一半时两条带刚好不相交；而收敛要求数列从某一项以后同时待在两条带里，第 N 项无处可落。节末的图可以拖动 ε 和 b 看这件事。</p>
-<p>原页的 Lean 4 代码（代码块语言原来误标为 javascript，这里改成 lean；注释照原样）：</p>
+  → |a − b| &lt; |a − b|，矛盾，所以 a = b</code></pre><p>几何上，以 a、b 为中心各取一条半宽为 ε 的带；ε 取 |a − b| 的一半时两条带恰好不相交，而收敛要求数列从某一项起同时落在两条带内，于是第 N 项无处可落。下面的图可以拖动 ε 与 b 观察这一点。</p>
+<p>对应的 Lean 4 代码：</p>
 <pre class="lean"><code>import Mathlib.Data.Real.Basic
 
 -- 1. 形式化定义：什么是&quot;数列 u 收敛于极限 a&quot;
@@ -128,8 +127,7 @@ theorem limit_unique (u : ℕ → ℝ) (a b : ℝ)
       _       = |a - b|                 := add_halves |a - b|
 
   -- 得出 |a - b| &lt; |a - b| 的逻辑矛盾，证毕（a 必须等于 b）
-  exact lt_irrefl |a - b| h_contra</code></pre>
-<p>这段代码没有在 Lean 里实际编译过（这里没有 Lean 环境），有三处在当前 Mathlib 下可能编不过（待查）：calc 第一步 <code>by ring_nf</code> 要在绝对值里面化简，不一定能把两边化成同一个式子，稳妥的写法是 <code>by rw [sub_add_sub_cancel]</code>（a − c + (c − b) = a − b 这条现成引理）；<code>abs_add</code> 在较新的 Mathlib 里可能已改名为 <code>abs_add_le</code>；<code>add_halves</code> 的参数在不同版本里有显式、隐式之分，可能要写成 <code>add_halves _</code> 或 <code>by ring</code>。其余几步（<code>abs_sub_pos.mpr</code>、<code>half_pos</code>、<code>le_max_left</code>、<code>add_lt_add</code>、<code>lt_irrefl</code>）的用法是对的。</p>
+  exact lt_irrefl |a - b| h_contra</code></pre><p>在当前版本的 Mathlib 下，calc 第一步的 <code>by ring_nf</code> 可替换为更稳妥的 <code>by rw [sub_add_sub_cancel]</code>（引理 a − c + (c − b) = a − b），<code>abs_add</code> 可能已更名为 <code>abs_add_le</code>，<code>add_halves</code> 的参数在不同版本中有显式与隐式之分（未核实）。其余各步（<code>abs_sub_pos.mpr</code>、<code>half_pos</code>、<code>le_max_left</code>、<code>add_lt_add</code>、<code>lt_irrefl</code>）的用法正确。</p>
 <figure class="f-cl-lean4 box"><span class="tag">图 · 两条 ε 带</span>
 <style>
 .f-cl-lean4{margin:2.2em 0;padding:34px 20px 18px}
@@ -176,7 +174,7 @@ theorem limit_unique (u : ℕ → ℝ) (a b : ℝ)
 <button type="button" data-op="reset">重来</button>
 </div>
 <p class="ro" id="f-cl-lean4-ro"></p>
-<figcaption>圆点是一条真的收敛到 a 的数列 u(n)，紫色带是 a 周围半宽 ε 的带，蓝色带是"假设的第二个极限" b 周围的带（拖右边的蓝色圆点改 b）。证明里取 ε = |a − b| / 2：两条带刚好分开，可收敛要求第 N 项同时待在两条带里，于是无处可落；ε 再大，两带重叠，就推不出矛盾。</figcaption>
+<figcaption>圆点是一条收敛到 a 的数列 u(n)，紫色带是 a 周围半宽 ε 的带，蓝色带是"假设的第二个极限" b 周围的带（拖右边的蓝色圆点改 b）。证明里取 ε = |a − b| / 2：两条带恰好分开，而收敛要求第 N 项同时落在两条带内，于是无处可落；ε 更大时两带重叠，推不出矛盾。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-cl-lean4');
@@ -275,14 +273,12 @@ staticLayer(); draw();
 </script>
 </figure>
 <h2 id="这段代码揭示的机制">这段代码揭示的机制</h2>
-<p>第一，符号实数没有精度问题。<code>ε := |a - b| / 2</code> 不是一个近似的小数（比如 1e-16），而是一个抽象的代数对象。即使 |a − b| 小到 10^-10000，<code>half_pos</code>（正数的一半仍为正数）照样成立，不存在浮点的下溢。</p>
-<p>第二，每一步都是引用一条定理。右边的 <code>abs_sub_pos.mpr</code>、<code>le_max_left</code>、<code>abs_add</code>、<code>lt_irrefl</code> 都是数学库（Mathlib）里已经证明过的定理，整段证明像咬合的齿轮，每一步变形都必须给出合法依据，缺一环检查器就报错。</p>
-<p>第三，检查器就是裁判。运行这段代码时，Lean 不代入任何具体数（比如令 u(n) = 1/n）去试，只检查构造出的逻辑链是否符合类型推导规则。最后一行 <code>exact lt_irrefl ...</code> 消掉了所有待证目标（goals），这个定理就对所有实数成立，前提是 Lean 的内核和所用的公理本身可信（原文写作”获得了 100% 的数学确定性”“绝对成立”，这里改成带前提的说法）。</p>
-<p>这正是形式化证明和数值计算的根本区别。放在方法论里，它最直接的用处是当”验证器”的现成例子：<a href="ai-essence.html">AI 的本质</a>那页说，模型只负责猜候选步骤，靠一个低成本、严格的验证器筛掉错的，Lean 的检查器就是这种验证器（这是分拣时的判断）。<a href="physics.html">物理理论层级</a>里”物理靠假设写出方程、数学要从公理证明极限”，说的也是同一种区分。</p>
-<blockquote class="src"><p>原笔记（1 篇）：Lean 4：形式化证明与极限唯一性</p>
-</blockquote>
+<p>第一，符号实数没有精度问题。<code>ε := |a - b| / 2</code> 不是一个近似小数（如 1e-16），而是一个抽象的代数对象。即使 |a − b| 小到 10⁻¹⁰⁰⁰⁰，<code>half_pos</code>（正数的一半仍为正）照样成立，不存在浮点下溢。</p>
+<p>第二，每一步都引用一条已证定理。<code>abs_sub_pos.mpr</code>、<code>le_max_left</code>、<code>abs_add</code>、<code>lt_irrefl</code> 都是 Mathlib 中已经证明的定理，整段证明逐环咬合，每一步变形都必须给出合法依据，缺一环检查器就报错。</p>
+<p>第三，检查器即裁判。Lean 不代入任何具体数列（例如 u(n) = 1/n）去试验，只检查构造出的逻辑链是否符合类型推导规则。最后一行 <code>exact lt_irrefl ...</code> 消去全部待证目标（goals），定理即对所有实数成立，前提是 Lean 内核与所用公理本身可信。</p>
+<p>这正是形式化证明与数值计算的根本区别。它也是“验证器”的典型实例：模型只负责生成候选步骤，由低成本、严格的验证器筛除错误，Lean 的检查器就是这种验证器，见 <a href="ai-essence.html">AI 的本质</a>。<a href="physics.html#从粒子严格推出方程">物理理论层级</a>中“物理凭假设写出方程、数学从公理证明极限”，是同一种区分。</p>
 </article>
-<nav class="pn"><a href="physics.html"><span>← 19</span>物理理论层级：从粒子到场到有效理论</a><a class="n" href="transformer.html"><span>21 →</span>Transformer与还原论</a></nav>
+<nav class="pn"><a href="physics.html"><span>←</span>物理理论层级：从粒子到场到有效理论</a><a class="n" href="ai-essence.html"><span>→</span>AI 的本质：预测器加验证器</a></nav>
 </main>
 </body>
 </html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>数值求解的一条流水线（入口页） · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>数值求解的一条流水线 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：数值求解的一条流水线。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,29 +70,23 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><span class="dim mono">01 / 22</span><a href="glossary.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="solve.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>01</b>　总纲　·　引用 1 篇笔记</div><h1>数值求解的一条流水线（入口页）</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>数值求解的一条流水线</h1></div>
 <article>
-<p>这个库是一次数值求解从头到尾的那串函数：先有线性空间和矩阵，导数把非线性局部拉直，按物理过程选算子，离散成稀疏矩阵，解 Ax = b，再一步步往前积分、量误差。每篇讲解页落在其中一步；读的时候”先看概念属于哪一层，再看数值方法层的展开，最后落到 Houdini 节点”。</p>
+<p>一次数值求解从头到尾是一串函数：先有线性空间与矩阵；导数把非线性映射在局部线性化；按物理过程选定算子；把算子离散成稀疏矩阵；求解 Ax = b；再按时间步推进，并度量误差与代价。任何一个数值概念都先确定它落在这条流水线的哪一步、哪一层，再看数值方法层的展开，最后对应到 Houdini 节点。</p>
 <h2 id="一次求解的六步">一次求解的六步</h2>
-<p>学模拟先看离散的一步一步怎么算最顺，这个库正好可以写成一串函数，每行后面的注释是这一步在说什么，“页”是这一步对应的讲解页（slug）：</p>
-<pre class="txt"><code>space   = linear_space(元素, 加法, 数乘)    # 底座：线性空间 → 线性映射 → 矩阵（列 = 基向量落点）→ 变换矩阵、向量的积
-                                           #   页：matrix · transform · products · fourier
-local   = linearize(f, x0)                 # 导数是局部线性化：导数 = 率、微分 = 量；局部拉伸矩阵 J，局部曲率矩阵 H = J(∇f)，
+<p>写成函数式流水线，每一行的输出是下一行的输入，注释说明这一步的内容：</p>
+<pre class="txt"><code>space   = linear_space(元素, 加法, 数乘)    # 底座：线性空间 → 线性映射 → 矩阵（列 = 基向量落点）→ 仿射变换、向量的积
+local   = linearize(f, x0)                 # 局部线性化：导数 = 率、微分 = 量；局部拉伸矩阵 J，局部曲率矩阵 H = J(∇f)，
                                            #   邻域不平衡算子 = tr H = 邻居差的加权和
-                                           #   页：derivative · jacobian · autodiff · laplacian
 op      = choose_operator(物理过程)         # 选算子：双曲 = 平流，抛物 = 扩散，椭圆 = 压力投影（有源平衡方程、点源响应函数）
-                                           #   页：pde · poisson
-A, b    = discretize(op, grid)             # 离散：插值权重 → 差分模板 → 稀疏矩阵的一行；有限元刚度矩阵是另一种造法
-                                           #   页：interp · kernels · finite-diff · fem
-x       = solve(A, b)                      # 解：直接拆分（上下三角 / 对称三角 / 正交 / SVD），迭代（冻结旧态 / 即时回写 /
-                                           #   共轭梯度 / 多重网格），非线性就套一层切线迭代 + 线搜索
-                                           #   页：solve · local-iter · diag-dominant · decomp
-u       = step(u, dt)                      # 时间积分：Gas Integrator 从 Gas Dynamics 迁来，放在这一步
-report  = error_order(h), cost(n)          # 误差阶 O(h^k)（越大越好）vs 复杂度 O(n^k)（越小越好）
-                                           #   页：step · order</code></pre>
-<p>下面这张表把每一步按四层摊开。物理层是物理量和方程，数学层是连续世界的符号和算子，数值方法层把连续模型变成离散算法，工程实现层是代码里的数据结构、节点和函数。表里的链接就是本库的全部讲解页；别的库只写名字。</p>
+A, b    = discretize(op, grid)             # 离散：插值权重 → 差分模板 → 稀疏矩阵的一行；有限元刚度矩阵是另一种构造
+x       = solve(A, b)                      # 求解：直接拆分（上下三角 / 对称三角 / 正交 / SVD），迭代（冻结旧态 / 即时回写 /
+                                           #   共轭梯度 / 多重网格），非线性问题外套切线迭代 + 线搜索
+u       = step(u, dt)                      # 时间积分：切线一步外推、多点试探积分、自适应步长
+report  = error_order(h), cost(n)          # 误差阶 O(h^k)（越高越好）vs 复杂度 O(n^k)（越低越好）</code></pre>
+<p>每一步都可以按四层展开。物理层是物理量与守恒方程；数学层是连续世界的符号与算子；数值方法层把连续模型变成离散算法；工程实现层是代码中的数据结构、节点与函数。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 20%" />
@@ -103,102 +97,59 @@ report  = error_order(h), cost(n)          # 误差阶 O(h^k)（越大越好）v
 </colgroup>
 <thead>
 <tr class="header">
-<th>一步</th>
+<th>步骤</th>
 <th>物理层</th>
 <th>数学层</th>
 <th>数值方法层</th>
-<th>工程实现层（Houdini / 别库）</th>
+<th>工程实现层</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>底座：线性代数</td>
-<td>位置、速度、力都是向量；物体的位移、旋转、缩放；质量矩阵、刚度矩阵来源于物理</td>
-<td>线性空间 → 线性映射 → <a href="matrix.html">矩阵：线性映射的编码</a>；<a href="transform.html">仿射变换与齐次坐标</a>；<a href="products.html">向量的积</a></td>
-<td>矩阵乘法 = 映射复合；离散频率分解就是一次矩阵乘法 y = F x，见 <a href="fourier.html">频率分解与球谐函数</a></td>
-<td>Transform SOP、packed full transform、VEX 的 4×4（行向量约定）；MVP 和球谐光照接 Scene Graph；内存布局、Tensor Core 接 Computing Language</td>
+<td>位置、速度、力都是向量；物体的位移、旋转、缩放；质量矩阵与刚度矩阵由物理给出</td>
+<td>线性空间 → 线性映射 → <a href="matrix.html">矩阵</a>；仿射变换与齐次坐标；点积、叉积、外积</td>
+<td>矩阵乘法即映射复合；离散频率分解是一次矩阵乘法 y = F x</td>
+<td>Transform SOP、packed 的 full transform、VEX 的 4×4 矩阵（行向量约定）；投影变换矩阵与球面基函数光照；内存布局与 Tensor Core</td>
 </tr>
 <tr class="even">
 <td>局部线性化</td>
-<td>速度和位置互为时间的微分和积分；物质导数是跟着流体微团看</td>
-<td><a href="derivative.html">导数、微分与积分</a>（导数 = 率、微分 = 量）；<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>；<a href="laplacian.html">邻域不平衡算子</a> = 局部曲率矩阵的迹</td>
-<td>链式法则 = 局部拉伸矩阵连乘，前向 / 反向两种算法，见 <a href="autodiff.html">计算图与自动微分</a>；f_xx 的差分式</td>
-<td>约束敏感度矩阵接 Constraints Dynamics；物质导数接 Gas Advect Field；mesh 上的余切权重接 Geometry Context</td>
+<td>速度与位置互为时间的微分与积分；物质导数沿流体微团计算变化率</td>
+<td>导数 = 率、微分 = 量；<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>；邻域不平衡算子 = 局部曲率矩阵的迹</td>
+<td>链式法则 = 局部拉伸矩阵连乘，分前向与反向两种计算顺序；二阶导数的差分式</td>
+<td>约束敏感度矩阵；Gas Advect Field 中的物质导数；mesh 上的余切权重</td>
 </tr>
 <tr class="odd">
 <td>选算子</td>
 <td>平流（物质随速度迁移）、扩散（黏性）、不可压（压力）；动量方程、能量方程</td>
-<td>双曲 / 抛物 / 椭圆和判别式 B² − 4AC，见 <a href="pde.html">PDE 三类型</a>；<a href="poisson.html">有源平衡方程与点源响应函数</a></td>
-<td>双曲有实特征线，可以逐点回溯取样；椭圆没有，只能解全局线性系统</td>
-<td>Gas Advect、Gas Diffuse / Gas Viscosity、Gas Project Non Divergent（Gas Dynamics）</td>
+<td>按判别式 B² − 4AC 分 <a href="pde.html">双曲 / 抛物 / 椭圆</a>；有源平衡方程与点源响应函数</td>
+<td>双曲有实特征线，可逐点回溯取样；椭圆没有实特征线，只能求解全局线性系统</td>
+<td>Gas Advect、Gas Diffuse / Gas Viscosity、Gas Project Non Divergent</td>
 </tr>
 <tr class="even">
 <td>离散</td>
-<td>连续的场放进格子或粒子</td>
-<td><a href="interp.html">插值：嵌套 lerp</a>；核、形函数、样条都是 <a href="kernels.html">权重函数家族</a></td>
-<td>插值权重 → 差分模板 → 稀疏矩阵的一行，见 <a href="finite-diff.html">离散</a>；<a href="fem.html">有限元刚度矩阵</a> 是另一种造法</td>
-<td>VEX 的 lerp / fit / smooth；MAC 模板与遮罩场、P2G / G2P 权重接 Gas Dynamics；曲线建模接 Geometry Context；SPGrid、OpenVDB、uniform grid 存场</td>
+<td>连续场放入 Volume 格点或粒子</td>
+<td>插值即嵌套 lerp；核函数、形函数、样条都属于 <a href="kernels.html">权重函数家族</a></td>
+<td>插值权重 → 差分模板 → 稀疏矩阵的一行；有限元刚度矩阵是另一种构造</td>
+<td>VEX 的 lerp / fit / smooth；MAC 模板与遮罩场、P2G / G2P 权重；SPGrid、OpenVDB、均匀网格存储场</td>
 </tr>
 <tr class="odd">
 <td>求解</td>
 <td>压力、约束力</td>
-<td>Ax = b；<a href="diag-dominant.html">对角占优与迭代收敛</a>；<a href="decomp.html">矩阵分解</a></td>
-<td><a href="solve.html">线性求解</a>：直接拆分、迭代、切线迭代 + 线搜索；<a href="local-iter.html">局部迭代</a>：一遍迭代信息只走一格</td>
-<td>Vellum 的 Constraint Iterations 和 Gas Project 的 Iterations 是同一件事；PCG、多重网格接 Gas Dynamics；稀疏矩阵存储（CSR / ELL）、Intel MKL 接 Computing Language</td>
+<td>Ax = b；对角占优判定迭代收敛；矩阵分解</td>
+<td>直接拆分、迭代、切线迭代 + 线搜索；<a href="local-iter.html">局部迭代</a>每遍信息只传播一格</td>
+<td>Vellum 的 Constraint Iterations 与 Gas Project 的 Iterations 是同一机制；PCG、多重网格；稀疏矩阵存储（CSR / ELL）与 Intel MKL</td>
 </tr>
 <tr class="even">
 <td>时间积分与误差</td>
 <td>运动随时间推进</td>
-<td>误差阶 O(h^k) vs 复杂度 O(n^k)，见 <a href="order.html">阶数与 Big-O</a></td>
+<td>误差阶 O(h^k) 与复杂度 O(n^k)</td>
 <td>切线一步外推、多点试探积分、自适应步长，见 <a href="step.html">时间积分</a></td>
-<td>Gas Integrator（粒子）；Gas Advect Field 的 Trace Method 和 Advection Scheme（网格）</td>
-</tr>
-<tr class="odd">
-<td>全库工具</td>
-<td>—</td>
-<td>命名源：<a href="glossary.html">术语去人名对照表</a></td>
-<td>—</td>
-<td>跨库路由：本页</td>
+<td>Gas Integrator（粒子）；Gas Advect Field 的 Trace Method 与 Advection Scheme（Volume）</td>
 </tr>
 </tbody>
 </table></div>
-<p>一条线走完四层，拿压力投影举例：</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>层</th>
-<th>压力投影里是什么</th>
-<th>在哪</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>物理层</td>
-<td>不可压</td>
-<td><a href="pde.html">PDE 三类型</a> 里的黏性流体动量方程一节</td>
-</tr>
-<tr class="even">
-<td>数学层</td>
-<td>∇·u = 0 和有源平衡方程</td>
-<td><a href="poisson.html">有源平衡方程与点源响应函数</a></td>
-</tr>
-<tr class="odd">
-<td>数值方法层</td>
-<td>七点模板加 PCG</td>
-<td><a href="finite-diff.html">离散</a>、<a href="solve.html">线性求解</a></td>
-</tr>
-<tr class="even">
-<td>工程实现层</td>
-<td>Gas Project Non Divergent</td>
-<td>Gas Dynamics 的压力投影页</td>
-</tr>
-</tbody>
-</table></div>
+<p>以压力投影为例，同一件事在四层上的形态依次是：物理层是不可压条件，属于黏性流体动量方程中的压力项（见 <a href="pde.html">三类方程</a>）；数学层是 ∇·u = 0 及由它导出的有源平衡方程 ∇²p = (ρ/Δt)∇·u*（见 <a href="poisson.html">有源平衡方程与点源响应函数</a>）；数值方法层是七点差分模板生成稀疏矩阵的每一行，再用 PCG 求解（见 <a href="finite-diff.html">差分模板</a>）；工程实现层是 Gas Project Non Divergent（见 <a href="../gas/project.html">压力投影</a>）。</p>
 <figure class="f-na-overview box"><span class="tag">图 · 六步 × 四层</span>
 <style>
 .f-na-overview{margin:2.2em 0;padding:34px 20px 18px}
@@ -253,7 +204,7 @@ report  = error_order(h), cost(n)          # 误差阶 O(h^k)（越大越好）v
 <button type="button" data-op="all">全部</button>
 </div>
 <p class="ro" id="f-na-overview-ro"></p>
-<figcaption>横排是一次求解的六步，竖排是四层：物理量和方程、连续的符号和算子、离散算法、节点和代码。点上面一步，这一列的页亮起来，读数行写这一步吃进什么、吐出什么，四层各是什么，以及对应页的链接；点格子里的一页，看这页的一句话核心。"压力投影一条线"画出同一件事怎么从物理层的不可压一路走到 Gas Project Non Divergent。</figcaption>
+<figcaption>横排是一次求解的六步，竖排是四层：物理量和方程、连续的符号和算子、离散算法、节点和代码。点上面一步，这一列的页亮起来，读数行给出这一步的输入与输出、四层各自的内容以及对应页面；点格子里的一页，显示该页的核心结论。"压力投影一条线"画出同一件事从物理层的不可压条件到 Gas Project Non Divergent 的完整路径。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-na-overview');
@@ -266,16 +217,16 @@ const STEPS = [
     L: ['位置、速度、力都是向量；物体的位移、旋转、缩放', '线性空间 → 线性映射 → 矩阵；仿射空间与齐次坐标；点积、叉积、外积', '矩阵乘法 = 映射复合；离散频率分解就是 y = F x', 'Transform SOP、packed full transform、VEX 的 4×4（行向量约定）'],
     phys: ['位置·速度', '力是向量'], eng: ['Transform', 'SOP'], math: ['matrix', 'transform', 'products'], num: ['fourier'] },
   { n: '局部线性化', f: 'local', code: 'local = linearize(f, x0)', io: '非线性函数 f 和一个点 x0 → 局部拉伸矩阵 J、局部曲率矩阵 H = J(∇f)、邻域不平衡算子 = tr H',
-    L: ['速度和位置互为时间的微分和积分；物质导数跟着微团看', '导数 = 率、微分 = 量；J、H 与 ∇² = tr H', '链式法则 = 局部拉伸矩阵连乘，前向 / 反向；f_xx 的差分式', '约束敏感度矩阵（Constraints Dynamics）、Gas Advect Field 的物质导数、mesh 余切权重（Geometry Context）'],
+    L: ['速度和位置互为时间的微分和积分；物质导数跟着微团看', '导数 = 率、微分 = 量；J、H 与 ∇² = tr H', '链式法则 = 局部拉伸矩阵连乘，前向 / 反向；f_xx 的差分式', '约束敏感度矩阵、Gas Advect Field 的物质导数、mesh 余切权重'],
     phys: ['速度是位置', '的变化率'], eng: ['约束敏感度', '矩阵'], math: ['derivative', 'jacobian', 'laplacian'], num: ['autodiff'] },
   { n: '选算子', f: 'op', code: 'op = choose_operator(物理过程)', io: '物理过程（平流、扩散、不可压） → 算子：双曲 / 抛物 / 椭圆',
-    L: ['物质随速度迁移、黏性把差异摊平、压力维持不可压', '判别式 B² − 4AC；有源平衡方程 ∇²p = f、点源响应函数', '双曲：沿特征线逐点回溯取样；椭圆：只能解全局线性系统', 'Gas Advect、Gas Diffuse / Gas Viscosity、Gas Project Non Divergent（Gas Dynamics）'],
+    L: ['物质随速度迁移、黏性把差异摊平、压力维持不可压', '判别式 B² − 4AC；有源平衡方程 ∇²p = f、点源响应函数', '双曲：沿特征线逐点回溯取样；椭圆：只能解全局线性系统', 'Gas Advect、Gas Diffuse / Gas Viscosity、Gas Project Non Divergent'],
     phys: ['平流·扩散', '不可压'], eng: ['Gas Advect', 'Gas Project'], math: ['pde', 'poisson'], num: [], numNote: ['逐点回溯', '或全局求解'] },
   { n: '离散', f: 'A, b', code: 'A, b = discretize(op, grid)', io: '算子 + 格子或粒子 → 稀疏矩阵 A（每个格点一行）和右端 b',
-    L: ['连续的场放进格点或粒子', '插值 = 嵌套 lerp；核、形函数、样条都是权重函数', '插值权重 → 差分模板 → 稀疏矩阵的一行；有限元刚度矩阵是另一种造法', 'VEX 的 lerp / fit / smooth；P2G / G2P 权重、MAC 模板与遮罩场（Gas Dynamics）'],
+    L: ['连续的场放进格点或粒子', '插值 = 嵌套 lerp；核、形函数、样条都是权重函数', '插值权重 → 差分模板 → 稀疏矩阵的一行；有限元刚度矩阵是另一种造法', 'VEX 的 lerp / fit / smooth；P2G / G2P 权重、MAC 模板与遮罩场'],
     phys: ['连续的场', '放进格点'], eng: ['P2G / G2P', 'MAC 模板'], math: ['interp', 'kernels'], num: ['finite-diff', 'fem'] },
   { n: '求解', f: 'x', code: 'x = solve(A, b)', io: 'A、b → 解 x（压力、约束力度系数……）',
-    L: ['压力、约束力', 'Ax = b；对角占优判断迭代能否收敛；矩阵分解', '直接拆分（上下三角 / 对称三角 / 正交 / SVD）；迭代（冻结旧态 / 即时回写 / 共轭梯度 / 多重网格）；非线性套切线迭代 + 线搜索', 'Vellum 的 Constraint Iterations 和 Gas Project 的 Iterations 是同一件事；PCG、多重网格（Gas Dynamics）'],
+    L: ['压力、约束力', 'Ax = b；对角占优判断迭代能否收敛；矩阵分解', '直接拆分（上下三角 / 对称三角 / 正交 / SVD）；迭代（冻结旧态 / 即时回写 / 共轭梯度 / 多重网格）；非线性套切线迭代 + 线搜索', 'Vellum 的 Constraint Iterations 和 Gas Project 的 Iterations 是同一件事；PCG、多重网格'],
     phys: ['压力', '约束力'], eng: ['Iterations', 'PCG'], math: ['diag-dominant', 'decomp'], num: ['solve', 'local-iter'] },
   { n: '积分·误差', f: 'u · err', code: 'u = step(u, dt);  report = error_order(h), cost(n)', io: '当前状态 u、时间步 dt → 下一时刻的 u；误差阶 O(h^k)、复杂度 O(n^k)',
     L: ['运动随时间推进', '误差阶 O(h^k) 越大越好，复杂度 O(n^k) 越小越好', '切线一步外推、多点试探积分、自适应步长', 'Gas Integrator（粒子）、Gas Advect Field 的 Trace Method / Advection Scheme（网格）'],
@@ -380,7 +331,7 @@ function readout() {
       '<span>物理｜不可压（PDE 三类型里的黏性流体动量方程一节）</span>' +
       '<span>数学｜∇·u = 0 和有源平衡方程 ∇²p = (ρ/Δt)∇·u*</span>' +
       '<span>数值方法｜七点模板造出稀疏矩阵的每一行，再用 PCG 解</span>' +
-      '<span>工程实现｜Gas Project Non Divergent（Gas Dynamics）</span>' +
+      '<span>工程实现｜Gas Project Non Divergent</span>' +
       `<span>页：${link('pde')} · ${link('poisson')} · ${link('finite-diff')} · ${link('solve')}</span>`;
     return;
   }
@@ -425,187 +376,21 @@ staticLayer(); draw();
 }
 </script>
 </figure>
-<h2 id="三个判断">三个判断</h2>
-<p>下面三条是分拣时把各页串起来得出的判断（补写），引号里是各页的原文。</p>
-<p>第一，这条线是闭合的，起点和终点是同一个东西。底座说”矩阵是线性映射的编码”，终点说”线性求解器是整个数值计算的底座”，中间每一步都在往 Ax = b 上压：非线性靠切线迭代，“每一步都是在切线上求解线性方程”；隐式积分和约束求解同理。所以讲解页的顺序按上面的代码块走，不按教材章节。</p>
-<p>第二，“系数矩阵 = 连接骨架 + 物理权重”在本库出现了四次，是几何和数值的接口。<a href="laplacian.html">邻域不平衡算子</a> 页说 L = D − A 是”穿上了’物理外衣’的连接矩阵”，非零分布是网格连接的”倒模”；<a href="fem.html">有限元刚度矩阵</a> 页说”五点差分模板正是一个特例下的有限元刚度矩阵”，“它的位置编码网格拓扑，数值编码材料物理，谱（特征值）决定求解难度”；<a href="finite-diff.html">离散</a> 页的差分模板一节说”每处理一个中心体素 = 生成稀疏矩阵一行”；<a href="matrix.html">矩阵</a> 页的形状一节说压力矩阵每行 7 个非零，可以不存矩阵、直接按模板算。这正是整理几何时说的两个视角在数值这边的落点：数据结构给出非零位置，运算给出数值。</p>
-<p>第三，第三步选的算子决定了第五步怎么解。双曲有实特征线，所以平流能逐点回溯取样；椭圆没有实特征线，“所以平流能用特征线，压力只能解全局线性系统”，“特征线法和 PDE 三分类是同一件事的两面”。全局系统用局部迭代解，“一遍迭代信息只走一步”，迭代数至少要够宽度、真收敛约 n² 遍，这就是 Vellum 和 Gas Project 的 Iterations 是同一件事的原因。这条链从 <a href="pde.html">PDE 三类型</a> 走到 <a href="poisson.html">有源平衡方程</a>，再到 <a href="local-iter.html">局部迭代</a> 和 <a href="diag-dominant.html">对角占优</a>。</p>
-<h2 id="数值分析管哪三件事">数值分析管哪三件事</h2>
-<p>数值分析研究怎么用计算机近似求解连续数学问题，落到模拟上是三件互相关联的事。模型离散化：连续的场怎么放进计算机（网格、粒子、存储效率），节点上对应 MAC 网格、P2G / G2P、窄带与 sink 场、Gas Project Non Divergent Adaptive、Gas SDF to Fog，离散曲率见表面张力页。数值方法设计：方程写出来了，用什么算法解（逐行消元、共轭梯度、多点试探积分、快速频率分解），节点上对应压力投影的 Gas Project Non Divergent / Multigrid、平流的 Gas Advect Field，海面的快速频率分解是谱方法。性能与误差分析：收敛阶、稳定域、谱半径、复杂度，也就是怎么和截断误差、数值耗散作斗争，节点上对应数值耗散、涡度、Volume Loss 几页，高阶平流（MacCormack / BFECC）在 Gas Advect Field 里。</p>
-<p>当网格精度受算力限制、底层 FLIP 支撑不了更细的细节时，就轮到”技巧”分类里的程序化补偿（白水、泡沫等）。</p>
-<p>教科书的其余分支（误差与稳定性、数值线性代数、非线性方程与优化、数值积分与数值微分、常微分 / 偏微分方程的数值解法、插值与拟合、随机数与随机抽样积分）原页列了一份大纲，这里压成这一句；本库只展开和模拟有关的那几支，没有直接对应节点的纯数学（线性空间、仿射空间、矩阵表示、矩阵分解、局部拉伸 / 曲率矩阵、导数与微积分、插值与样条、PDE 分类、Big-O）是上面所有节点共同的底层，留在本库。</p>
-<h2 id="落到节点">落到节点</h2>
-<p>已经挪走或并进节点页的：多重网格 V-cycle、AMGPCG、PCG 并行在 Gas Project Non Divergent Multigrid（FLIP Solver 的 Use Multigrid Preconditioner）；定值 / 定斜率 / 混合边界在 Gas Enforce Boundary；无散 / 无旋拆分的文字在 Gas Project Non Divergent 第 1 节；误差指示器、细化准则在 Gas Project Non Divergent Adaptive；多点试探积分、自适应步长、时间截断误差在 Gas Integrator（粒子）和 Gas Advect Field 的 Trace Method（网格），Gas Integrator 现在迁进本库成了 <a href="step.html">时间积分</a>；概率分布在 Geometry Context 的 Attribute Randomize 统计分布；约束敏感度矩阵 J、MLCP、偏差项和约束力度系数在 Constraints Dynamics 的”将约束条件写成矩阵形式”。</p>
-<p>留在本库的数学页和它们的节点落地：</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>本库的页</th>
-<th>在哪些节点里用到</th>
-<th>节点页在哪</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><a href="poisson.html">有源平衡方程</a></td>
-<td>压力投影</td>
-<td>Gas Dynamics：Gas Project Non Divergent</td>
-</tr>
-<tr class="even">
-<td><a href="laplacian.html">邻域不平衡算子</a></td>
-<td>压力投影、Gas Diffuse、Gas Viscosity</td>
-<td>Gas Dynamics：Gas Viscosity &amp; Gas Diffuse</td>
-</tr>
-<tr class="odd">
-<td><a href="finite-diff.html">离散</a>（含差分模板）</td>
-<td>所有网格微解算器的差分；Stencil Field 参数是另一回事（遮罩）；Gas Analysis（梯度 / 散度 / 旋度 / 不平衡算子）</td>
-<td>Gas Dynamics：Multigrid 页；Gas Analysis 暂无节点页</td>
-</tr>
-<tr class="even">
-<td><a href="solve.html">线性求解</a>、<a href="diag-dominant.html">对角占优</a></td>
-<td>压力投影、黏度的隐式求解</td>
-<td>Gas Dynamics：Multigrid 页</td>
-</tr>
-<tr class="odd">
-<td><a href="kernels.html">权重函数家族</a></td>
-<td>P2G / G2P 的插值权重</td>
-<td>Gas Dynamics：P2G / G2P 页</td>
-</tr>
-<tr class="even">
-<td><a href="order.html">阶数与 Big-O</a></td>
-<td>Gas Advect Field 的 Advection Scheme（回溯取样 / MacCormack / BFECC）</td>
-<td>Gas Dynamics：Gas Advect Field</td>
-</tr>
-<tr class="odd">
-<td>原文这一格链的数学页已经读不到（待查）</td>
-<td>Volume Mix（SOP）/ Gas Calculate（DOP）</td>
-<td>Gas Dynamics：Gas Linear Combination &amp; Gas Calculate &amp; Volume Mix</td>
-</tr>
-<tr class="even">
-<td><a href="fourier.html">频率分解与球谐函数</a></td>
-<td>Volume FFT、Ocean Spectrum</td>
-<td>Gas Dynamics 的海面层</td>
-</tr>
-<tr class="odd">
-<td><a href="fem.html">有限元刚度矩阵</a>、<a href="solve.html">线性求解</a>（切线迭代与线搜索两节）</td>
-<td>FEM Solver（切线迭代 + 线搜索解非线性弹性）</td>
-<td>暂无节点页；原文这一格还链了一个读不到的页面，现在改指有限元刚度矩阵页</td>
-</tr>
-<tr class="even">
-<td><a href="interp.html">插值：嵌套 lerp</a></td>
-<td>VEX 函数（fit / lerp / smooth 等），不是节点</td>
-<td>Computing Language 的”VEX 与 VOP：按语义查找”</td>
-</tr>
-</tbody>
-</table></div>
-<p>梯度模长方程与 SDF原来也在这张表里（对应 Gas Extrapolate 和 Gas Particle to SDF），这次迁到了 Geometry Context 的 SDF 那组。同样离开本库的还有两页：AI 的本质去了 Computing Language 的方法论，旋转群与旋转切空间去了 Constraints Dynamics 讲刚体旋转积分的地方。密切圆只有一个交互附件，暂时挂在 <a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a> 页。</p>
-<h2 id="不同领域的叫法在哪里">不同领域的叫法在哪里</h2>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>主题</th>
-<th>去哪页</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>为什么同一个东西有好几个名字；样条核函数、基函数展开、卷积核</td>
-<td><a href="kernels.html">权重函数家族</a></td>
-</tr>
-<tr class="even">
-<td>线性插值函数；加权平均，手段 vs 目的 vs 类别</td>
-<td><a href="interp.html">插值：嵌套 lerp</a></td>
-</tr>
-<tr class="odd">
-<td>一阶导数矩阵、二阶导数矩阵</td>
-<td><a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a></td>
-</tr>
-<tr class="even">
-<td>离散差分</td>
-<td><a href="finite-diff.html">离散</a></td>
-</tr>
-<tr class="odd">
-<td>残差</td>
-<td><a href="solve.html">线性求解</a></td>
-</tr>
-<tr class="even">
-<td>内积</td>
-<td><a href="products.html">向量的积</a></td>
-</tr>
-<tr class="odd">
-<td>原名 → 描述名</td>
-<td><a href="glossary.html">术语去人名对照表</a></td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="三库交叉与整理边界">三库交叉与整理边界</h2>
-<p>按”同一数学骨架，不同工程语境”来读：数值分析放通用理论；Gas Dynamics 保留网格/流体节点实现；Constraints Dynamics 保留 Bullet/Vellum 的约束、接触与求解细节。公式和通用概念尽量只维护一个理论入口，工程页链接回理论页，不互相复制整段推导。</p>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>重叠主题</th>
-<th>本库：理论入口</th>
-<th>Gas Dynamics：流体实现</th>
-<th>Constraints Dynamics：约束实现</th>
-<th>整理边界</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>有源平衡方程、邻域不平衡算子与压力投影</td>
-<td><a href="poisson.html">有源平衡方程</a>、<a href="laplacian.html">邻域不平衡算子</a>、<a href="finite-diff.html">离散</a></td>
-<td>Gas Project Non Divergent、Multigrid、Adaptive</td>
-<td>—</td>
-<td>推导与离散算子留在数值分析；压力投影、边界条件、网格/多重网格参数留在 Gas 页。Multigrid 页已注明合并过原数值分析内容。</td>
-</tr>
-<tr class="even">
-<td>稀疏线性系统与迭代求解</td>
-<td><a href="solve.html">线性求解</a>、<a href="local-iter.html">局部迭代</a>、<a href="diag-dominant.html">对角占优</a></td>
-<td>Gas Project Non Divergent、Multigrid、Gas Viscosity &amp; Gas Diffuse</td>
-<td>将约束条件写成矩阵形式、物理引擎底层约束解析</td>
-<td>共同部分是矩阵、残差、迭代；Gas 保留有源平衡方程 / PCG 细节，Constraints 保留 MLCP、冲量与投影即时回写迭代（PGS）细节。不要把它们当成同一个具体方程。</td>
-</tr>
-<tr class="odd">
-<td>空间/时间离散、插值与误差</td>
-<td><a href="finite-diff.html">离散</a>、<a href="order.html">阶数与 Big-O</a>、<a href="interp.html">插值</a>、<a href="step.html">时间积分</a></td>
-<td>Gas Advect Field、Gas Viscosity &amp; Gas Diffuse</td>
-<td>预测（Predict Positions）、位置约束与速度约束</td>
-<td>数值分析解释误差阶、插值和积分方法；工程页保留各自的回溯、稳定性、子步与求解器语境。</td>
-</tr>
-<tr class="even">
-<td>局部拉伸矩阵、线性化与约束迭代</td>
-<td><a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>、<a href="solve.html">线性求解</a></td>
-<td>—</td>
-<td>将约束条件写成矩阵形式、物理引擎底层约束解析、位置约束与速度约束</td>
-<td>数值分析保留局部拉伸矩阵、线性化与通用迭代理论；约束库保留约束函数、接触、冲量和具体求解流程。</td>
-</tr>
-</tbody>
-</table></div>
-<p>快速判断是否重复：如果一页主要在解释定义、公式或通用算法，放在数值分析并由工程页链接；如果主要讲 Houdini 节点参数、流体边界/网格、Bullet/Vellum 约束实现，则保留在对应工程库，只引用理论入口。已有的两类明确合并记录是 Multigrid（合并过原数值分析 PCG 内容）和 Adaptive（合并过”误差指示器”内容），后续整理时不要再把旧内容复制回来。</p>
-<blockquote class="src"><p>线性和离散是两个独立的维度。你说过：「线性化和离散化它不是一概念，线性它也是可以连续的，但是它不一定是离散对吧」。对：线性还是非线性是方程的性质，连续还是离散是表示方式，四种组合都存在（连续线性：有源平衡方程、热传导；连续非线性：N-S；离散线性：A·p = b；离散非线性：离散 N-S，需要切线迭代，每步再线性化）。你有一次把压力方程的离散说成线性化：有源平衡方程本身就是线性的（p 只以一次方出现），那一步叫离散；线性化是把非线性方程（N-S 的对流项 velocity·grad(velocity)）在某点附近近似成线性。FLIP 能单独解线性压力方程，是因为算子分裂把非线性的对流交给了粒子。</p>
-<p>你的核心直觉：「其实只是几个编码方式互相转换，网格 矩阵 图 函数公式？不用改笔记，我们现在对话里面好好打磨」。网格、图、矩阵、公式是同一个离散算子的几种编码，补准三处：转换有方向，往下走丢信息（网格知道位置、方向、间距 → 图只剩谁连谁 → 矩阵只剩编号），只有「网格 + 模板」和「矩阵 + 编号规则」信息对等，所以 matrix-free 成立；公式要拆两层，连续公式是定义，离散模板是近似；图上的关联矩阵 B（每条边一行，两端 −1、+1）就是梯度（节点到边），−Bᵀ 是散度（边回节点），BᵀB 正好是 D − A。每种写法都有数据和算子两部分，规则在矩阵层变成 L，数据被拿出来成向量 x，同一个算子的几种编码，数据在每一层都跟着换了容器。你又说：「最后其实没有形成一个系数矩阵哈，它最后映射到胡迪尼 UI 中，它是一个划块的参数，就是这个系数矩阵可能是论文中分析的时候才会讲到。」分三层：UI 滑块是少量用户参数；矩阵是解算器每步由滑块、当前几何或网格、时间步组出来的中间结构（一个刚度滑块可能影响成千上万个元素）；论文用局部拉伸、曲率矩阵分析推导它。压力解的模板系数主要由网格决定，tolerance 和迭代次数只影响解到多准。</p>
-<p>数值方法和微解算器的对应：特征线、回溯取样平流对应 Gas Advect Field（网格）和 Gas Advect（粒子的常微分方程积分，阶数可选），理论来源是物质导数；有源平衡方程加线性方程组对应 Gas Project Non Divergent / Adaptive / Variational（包括 Volume Loss 往投影里加散度源项、Surface Pressure 的 Ghost Fluid 边界）；粒子与网格之间的插值和核函数对应 Gas Particle to Field、Gas Field to Particle、Gas Particle to SDF；扩散和隐式积分对应 Gas Viscosity、Gas Diffuse；有限差分的微分算子对应 Gas Analysis、Gas Vortex Confinement、Gas Surface Tension；距离场和外推对应 Gas Extrapolate、Gas Reinitialize SDF、Gas SDF to Fog；边界条件对应 Gas Enforce Boundary；谱方法 快速频率分解 没有微解算器，用 SOP 的 Ocean Spectrum、Volume FFT。</p>
-
-<p>原笔记（1 篇）：总览</p>
-</blockquote>
+<h2 id="三个判断">流水线的三条结构性质</h2>
+<p>第一，这条流水线是闭合的，起点与终点是同一个对象。起点是“矩阵是线性映射的编码”，终点是“线性求解器是整个数值计算的底座”，中间每一步都在向 Ax = b 归约：非线性问题靠切线迭代，每一步都在切线上解一次线性方程；隐式积分与约束求解同理。因此概念的排列顺序按上面的代码块走，而不按教材章节。</p>
+<p>第二，系数矩阵 = 连接骨架 + 物理权重，这是几何与数值之间的接口，在四处以不同面目出现。<a href="laplacian.html">邻域不平衡算子</a>的图矩阵 L = D − A 是带物理权重的连接矩阵，其非零分布就是 mesh 或格点连接关系的倒模；在规则网格上用线性形函数组装的<a href="fem.html">有限元刚度矩阵</a>恰好退化为五点差分模板，矩阵中非零的位置编码拓扑，数值编码材料物理，谱（特征值）决定求解难度；<a href="finite-diff.html">差分模板</a>每处理一个中心体素就生成稀疏矩阵的一行；压力矩阵每行只有 7 个非零，因此可以不存矩阵、直接按模板计算 A·x（matrix-free）。数据结构给出非零的位置，运算给出非零的数值。</p>
+<p>Volume 格点、图、矩阵、公式是同一个离散算子的四种编码，每种编码都由数据和算子两部分构成：规则在矩阵层成为 L，数据被取出成为向量 x，数据在每一层换了容器。编码之间的转换有方向，向下转换会丢失信息：Volume 格点知道位置、方向和间距，图只保留谁与谁相连，矩阵只保留编号；只有“格点 + 模板”与“矩阵 + 编号规则”信息对等，这正是 matrix-free 成立的原因。公式分两层：连续公式是定义，离散模板是近似。图上的关联矩阵 B（每条边一行，两端分别为 −1、+1）就是梯度（点到边），−Bᵀ 是散度（边回到点），BᵀB 恰好等于 D − A。</p>
+<p>系数矩阵在 Houdini 界面上不可见。界面滑块是少量用户参数；矩阵是求解器每一步由滑块、当前几何或 Volume、时间步组装出的中间结构，一个刚度滑块可能影响成千上万个矩阵元素；论文借局部拉伸矩阵、局部曲率矩阵分析和推导它。压力求解的模板系数主要由 Volume 格点决定，tolerance 与迭代次数只决定解到多精确。</p>
+<p>第三，第三步选定的算子类型决定第五步的求解方式。双曲型有实特征线，平流可以逐点回溯取样；椭圆型没有实特征线，压力只能求解全局线性系统；特征线法与偏微分方程三分类是同一件事的两面，分类判据就是特征方程的判别式。全局系统用局部迭代求解时，一遍迭代信息只传播一格，迭代次数至少要达到区域宽度 n，真正压低低频误差约需 n² 遍，这正是 Vellum 的 Constraint Iterations 与 Gas Project 的 Iterations 本质相同的原因。这条推理从 <a href="pde.html">三类方程</a> 经 <a href="poisson.html">有源平衡方程</a> 到 <a href="local-iter.html">局部迭代</a> 与 <a href="diag-dominant.html">对角占优</a>。</p>
+<h2 id="线性与离散是两个独立维度">线性与离散是两个独立维度</h2>
+<p>线性还是非线性是方程的性质，连续还是离散是表示方式，四种组合都存在：连续线性如有源平衡方程、热传导方程；连续非线性如黏性流体动量方程；离散线性如 A·p = b；离散非线性如离散后的黏性流体动量方程，需要切线迭代，每一步再线性化。压力方程的离散不是线性化：有源平衡方程本身就是线性的（p 只以一次方出现），从连续到 A·p = b 那一步叫离散；线性化是把非线性方程（例如对流项 velocity·∇velocity）在某点附近近似为线性。FLIP 之所以能单独求解线性的压力方程，是因为算子分裂把非线性的对流交给了粒子。</p>
+<h2 id="数值分析管哪三件事">数值分析的三项任务</h2>
+<p>数值分析研究用计算机近似求解连续数学问题，落到模拟上是三项相互关联的任务。模型离散化：连续场如何放进计算机（Volume 格点、粒子、存储效率），对应 MAC 网格、P2G / G2P、窄带与 sink 场、Gas Project Non Divergent Adaptive、Gas SDF to Fog，以及表面张力中的离散曲率。数值方法设计：方程确定后选用何种算法求解（逐行消元、共轭梯度、多点试探积分、快速频率分解），对应压力投影的 Gas Project Non Divergent / Multigrid、平流的 Gas Advect Field，海面的快速频率分解属于谱方法。性能与误差分析：收敛阶、稳定域、谱半径、复杂度，即如何控制截断误差与数值耗散，对应数值耗散、涡度、Volume Loss 等问题，高阶平流（Advection Scheme 的 MacCormack / BFECC 选项）在 Gas Advect Field 中。</p>
+<p>当 Volume 分辨率受算力限制、FLIP 无法承载更细的细节时，改用程序化补偿生成白水、泡沫等次级细节。</p>
+<p>教科书意义上的数值分析还包括误差与稳定性、数值线性代数、非线性方程与优化、数值积分与数值微分、常微分 / 偏微分方程的数值解法、插值与拟合、随机数与随机抽样积分。这里只展开与模拟直接相关的分支；没有直接对应节点的数学（线性空间、仿射空间、矩阵表示与分解、局部拉伸 / 曲率矩阵、导数与微积分、插值与样条、偏微分方程分类、复杂度记号）是所有节点共同的底层。</p>
+<p>数值方法与 microsolver 的对应如下。特征线与回溯取样平流对应 Gas Advect Field（Volume）与 Gas Advect（粒子的常微分方程积分，阶数可选），理论基础是物质导数。有源平衡方程加线性方程组对应 Gas Project Non Divergent / Adaptive / Variational，包括 Volume Loss 向投影右端加入散度源项、Surface Pressure 在自由液面两侧用虚拟延拓值施加压力边界；多重网格 V-cycle、AMGPCG 与 PCG 并行在 Gas Project Non Divergent Multigrid 与 FLIP Solver 的 Use Multigrid Preconditioner 中，误差指示器与细化准则在 Gas Project Non Divergent Adaptive 中。粒子与 Volume 之间的插值和核函数对应 Gas Particle to Field、Gas Field to Particle、Gas Particle to SDF。扩散与隐式积分对应 Gas Viscosity、Gas Diffuse。有限差分微分算子对应 Gas Analysis（梯度、散度、旋度、邻域不平衡）、Gas Vortex Confinement、Gas Surface Tension；Stencil Field 参数是遮罩，与差分模板无关。逐体素线性组合对应 Volume Mix（SOP）与 Gas Calculate（DOP），见 <a href="../gas/field-ops.html">逐体素运算</a>。距离场与外推对应 Gas Extrapolate、Gas Reinitialize SDF、Gas SDF to Fog。定值、定斜率与混合边界对应 Gas Enforce Boundary。谱方法的快速频率分解没有 microsolver，由 SOP 层的 Ocean Spectrum 与 Volume FFT 实现。非线性弹性的切线迭代加线搜索对应 FEM Solver。时间积分的多点试探积分、自适应步长与时间截断误差对应 Gas Integrator（粒子）与 Gas Advect Field 的 Trace Method（Volume）。插值函数 fit、lerp、smooth 是 VEX 函数而非节点。约束敏感度矩阵、混合线性互补问题、偏差项与约束力度系数属于约束的矩阵形式，见 <a href="../con/matrix.html">约束的矩阵形式</a>。</p>
 </article>
-<nav class="pn"><div></div><a class="n" href="glossary.html"><span>02 →</span>术语去人名对照表（原名 → 描述名）</a></nav>
+<nav class="pn"><div></div><a class="n" href="solve.html"><span>→</span>线性求解：为什么一切都化成 Ax = b</a></nav>
 </main>
 </body>
 </html>

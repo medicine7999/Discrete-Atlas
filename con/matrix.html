@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>约束的矩阵形式 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>约束的矩阵形式 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：约束的矩阵形式。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="iterate.html" aria-label="上一篇">←</a><span class="dim mono">04 / 13</span><a href="vbd.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="iterate.html" aria-label="上一篇">←</a><a href="vbd.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>04</b>　原理　·　引用 3 篇笔记</div><h1>约束的矩阵形式</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>约束的矩阵形式</h1></div>
 <article>
 <p>Bullet 和 XPBD 都是 J M⁻¹ Jᵀ 这个结构，一个在速度层，一个在位置层。J 给方向，λ 给大小，Jᵀλ 是最后施加出去的冲量或位移；Bullet 的 CFM 和 XPBD 的柔度 α̃ 都加在这个矩阵的对角线上，作用都是让约束变软。</p>
 <h2 id="先看一行约束怎么算">先看一行约束怎么算</h2>
@@ -88,7 +88,7 @@ A_j  = J_j M⁻¹ J_jᵀ                                  // J_j = ∇C_j
 Δλ   = (−C_j(x) − α̃·λ_j) / (A_j + α̃)                 // α̃ = α / Δt²
 λ_j += Δλ
 x   += M⁻¹ J_jᵀ · Δλ                                 // 位移修正写回位置</code></pre>
-<p>把两段并排看就能看到整页的结论：分母都是 J M⁻¹ Jᵀ 加一个对角项（CFM 或 α̃），分子都是”约束现在差多少”减去”对角项乘已累积的 λ”。区别只在写回的是速度还是位置。每行算完马上写回，就是<a href="iterate.html">即时回写</a>；Bullet 里那个 clamp 就是”投影”二字的来源，也是 Motor 的 Max Impulse 起作用的地方（见 <a href="bullet-types.html">Bullet 约束种类与参数</a>）。</p>
+<p>两段并排即可读出整页的结论：分母都是 J M⁻¹ Jᵀ 加一个对角项（CFM 或 α̃），分子都是”约束现在差多少”减去”对角项乘已累积的 λ”。区别只在写回的是速度还是位置。每行算完马上写回，就是<a href="iterate.html">即时回写</a>；Bullet 里那个 clamp 就是”投影”二字的来源，也是 Motor 的 Max Impulse 起作用的地方（见 <a href="bullet-types.html">Bullet 约束种类与参数</a>）。</p>
 <figure class="f-matrix box"><span class="tag">图 · 一行约束</span>
 <style>
 .f-matrix{margin:2.2em 0;padding:34px 20px 18px;--cy:#8fe3f5}
@@ -298,22 +298,22 @@ draw();
 <h2 id="jλp-各是什么">J、λ、P 各是什么</h2>
 <p>连续形式下，带约束的运动方程写作：</p>
 <pre class="txt"><code>M · dv/dt = f + Jᵀλ</code></pre>
-<p>M 是质量矩阵，v 是速度向量，f 是外力（重力、风力），J 是约束方向矩阵，λ 是约束强度。J 的每一行对应一个约束方程（例如”两点距离保持不变”），每一列对应一个自由度（物体的线速度或角速度分量）。它描述每个约束对系统各个自由度的方向和影响程度。我在 Bullet Solver 流程图页上留过一条评论：“约束方向矩阵是对自由度的偏导数矩阵，它描述了约束变化率与物体位置/速度变化的关系。”</p>
-<p>我当时的提问是：“这个约束方向矩阵其实就是约束强度的一个表现形式，也就是冲量的表现形式？”（原问里写作”脉冲”，这里统一成冲量。）答案是否定的，三者分工不同，可以记成一句：方向（J）× 大小（λ）= 最后施加的冲量（P）。</p>
-<p>J 定义约束的几何方向。它不是冲量也不是 λ，是约束条件对坐标的导数，告诉引擎”这个约束在哪些方向上限制了物体的运动”。比如 Slider 约束，J 就是用数学语言描述”物体只能沿 X 轴滑动，Y 和 Z 被锁死”，它把物体的速度 v 映射到约束空间：J v 就是”沿着被锁住的方向，物体现在在动多快”。速度层的约束方程写成 J v = ζ，ζ 是目标值（通常是 0 加上纠偏项）。</p>
-<p>λ 定义约束的强度，是求解器真正要迭代算出来的未知数，描述为了维持 J 规定的限制到底要多大的力气。如果两个物体被 Hard 约束连着，其中一个被很大的外力拉扯，λ 就会很大，表示需要很大的内部约束力才能让它们不被拉开。</p>
+<p>M 是质量矩阵，v 是速度向量，f 是外力（重力、风力），J 是约束敏感度矩阵，λ 是约束强度。J 的每一行对应一个约束方程（例如”两点距离保持不变”），每一列对应一个自由度（物体的线速度或角速度分量）。它是约束对自由度的偏导数矩阵，描述每个约束对各个自由度的方向和影响程度，即约束变化率与物体位置、速度变化之间的关系。</p>
+<p>J 不是约束强度或冲量的另一种表示。三者分工不同：方向（J）× 大小（λ）= 最后施加的冲量（P）。</p>
+<p>J 定义约束的几何方向。它是约束条件对坐标的导数，给出约束在哪些方向上限制物体运动。以 Slider 约束为例，J 表达“只能沿 X 轴滑动，Y 和 Z 锁死”，它把物体速度 v 映射到约束空间：J v 是物体沿被锁方向的当前速度。速度层的约束方程写成 J v = ζ，ζ 是目标值（通常是 0 加上纠偏项）。</p>
+<p>λ 定义约束的强度，是求解器迭代求出的未知量，表示维持 J 规定的限制需要多大的约束力。两个物体由 Hard 约束连接、其中一个受很大的外力拉扯时，λ 就很大，即需要很大的内部约束力才能使两者不被拉开。</p>
 <p>P 是最后真正作用到刚体上的量：</p>
 <pre class="txt"><code>P = Jᵀ λ</code></pre>
-<p>把求解器算出来的大小 λ 乘上 Jᵀ，就是把抽象的约束强度映射回三维世界，变成物体上实实在在的线冲量和角冲量，再用来更新速度。所以 J 提出限制条件，λ 是为满足它而算出的补偿大小，Jᵀλ 是施加出去的冲量。</p>
+<p>λ 乘以 Jᵀ，把约束空间中的强度映射回物体的自由度，得到作用在刚体上的线冲量和角冲量，再用于更新速度。J 给出限制条件，λ 是为满足它而求出的补偿大小，Jᵀλ 是施加出去的冲量。</p>
 <h2 id="速度层bullet-的大方程">速度层：Bullet 的大方程</h2>
 <p>Bullet 把每个约束（铰链、球铰、接触、摩擦等）线性化成速度层的方程：</p>
 <pre class="txt"><code>J v + b = 0</code></pre>
 <p>b 是偏差项（bias），用来把位置误差（如穿透、关节被拉开）折回速度去纠正。把所有约束和运动方程放在一起，是一个大系统：</p>
 <pre class="txt"><code>M · Δv = Δt·f + Jᵀλ          // λ 在这里是冲量
 J (v + Δv) + b = 0</code></pre>
-<p>（原文把它写成分块矩阵 [M −Jᵀ; J 0][Δv; λ] = [f; −b]，左边 M·Δv 是冲量、右边 f 是力，量纲不一致，这里改成 M·Δv = Δt·f + Jᵀλ。）从第一式解出 Δv = M⁻¹(Δt·f + Jᵀλ)，代入第二式，消去速度，只剩 λ：</p>
+<p>写成分块形式时，左边 M·Δv 是冲量，右边的外力项必须乘 Δt 才能量纲一致。从第一式解出 Δv = M⁻¹(Δt·f + Jᵀλ)，代入第二式，消去速度，只剩 λ：</p>
 <pre class="txt"><code>(J M⁻¹ Jᵀ) λ = −b − J v − Δt·J M⁻¹ f</code></pre>
-<p>实际上 Bullet 会先把外力积进速度（v* = v + Δt·M⁻¹f），右边就简化成 −b − J v*。它不直接求解这个大系统，而是用即时回写式迭代逐行估计 λᵢ，也就是上面第一段伪代码。由于接触的 λ 必须 ≥ 0、摩擦的 λ 被限制在摩擦锥里（|λ_t| ≤ μ·λ_n），这其实是一个带上下限的线性问题（混合线性互补问题，MLCP），所以每行算完要截断回允许范围。Bullet 里说的”约束矩阵”，指的就是这个约束方向矩阵 J，以及由它构成的 J M⁻¹ Jᵀ。</p>
+<p>实际上 Bullet 会先把外力积进速度（v* = v + Δt·M⁻¹f），右边就简化成 −b − J v*。它不直接求解这个大系统，而是用即时回写式迭代逐行估计 λᵢ，也就是上面第一段伪代码。由于接触的 λ 必须 ≥ 0、摩擦的 λ 被限制在摩擦锥里（|λ_t| ≤ μ·λ_n），这其实是一个带上下限的线性问题（混合线性互补问题，MLCP），所以每行算完要截断回允许范围。Bullet 里说的”约束矩阵”，指的就是这个约束敏感度矩阵 J，以及由它构成的 J M⁻¹ Jᵀ。</p>
 <h2 id="位置层xpbd-的同一个结构">位置层：XPBD 的同一个结构</h2>
 <p>XPBD 工作在位置层，要求修正之后约束满足：</p>
 <pre class="txt"><code>C(x + Δx) = 0</code></pre>
@@ -324,12 +324,11 @@ J (v + Δv) + b = 0</code></pre>
 <p>依旧是同一个约束矩阵系统。α = 0 时退回硬约束。</p>
 <h2 id="cfm-与-erp加在对角线上的软化">CFM 与 ERP：加在对角线上的软化</h2>
 <p>CFM 是一个标量，乘单位阵后直接加到 J M⁻¹ Jᵀ 的主对角线上。物理上，它允许约束在受到冲量时有一定程度的违反，约束因此变软；数值上，这相当于在对角线上加柔度，降低矩阵的条件数。J M⁻¹ Jᵀ 本身可能是奇异的（比如约束冗余时），CFM 大于 0 时这个矩阵可逆，求解更稳。</p>
-<p>ERP 也是一个标量，乘在位置误差项 C(x)/Δt 上，决定一个时间步里纠正多少位置误差：ERP = 1 表示一步把误差全部折回速度，ERP = 0.2 表示每步纠正两成。它就是”把位置误差折回速度”的那个比例。CFM 和 ERP 一起把硬约束变成了一个弹簧阻尼的行为。</p>
+<p>ERP 也是一个标量，乘在位置误差项 C(x)/Δt 上，决定一个时间步里纠正多少位置误差：ERP = 1 表示一步把误差全部折回速度，ERP = 0.2 表示每步纠正两成。它就是把位置误差折回速度的比例。CFM 和 ERP 一起把硬约束变成了一个弹簧阻尼的行为。</p>
 <p>把两个系数放进速度层方程，和 XPBD 的方程并排：</p>
 <pre class="txt"><code>Bullet（速度层）： (J M⁻¹ Jᵀ + CFM·I) λ  = −ERP·C(x)/Δt − J v
 XPBD （位置层）： (J M⁻¹ Jᵀ + α̃)     Δλ = −C(x) − α̃·λ</code></pre>
 <p>CFM 和 α̃ 加在同一个位置：对角线。两边右侧都是”约束误差”，只是 Bullet 在速度层，要先除以 Δt 并乘 ERP 才能折成速度。</p>
-<p>（原文开头说”CFM 与 ERP 就是两个系数矩阵”，与正文矛盾，这里删掉：CFM 是标量乘单位阵，ERP 是标量。原文”使矩阵严格正定”改成”CFM 大于 0 时矩阵可逆，求解更稳”。）</p>
 <h2 id="对照表">对照表</h2>
 <div class="tw"><table>
 <colgroup>
@@ -349,8 +348,8 @@ XPBD （位置层）： (J M⁻¹ Jᵀ + α̃)     Δλ = −C(x) − α̃·λ</
 <tbody>
 <tr class="odd">
 <td>约束矩阵</td>
-<td>约束方向矩阵 J，作用在速度上</td>
-<td>约束方向矩阵 J = ∇C，作用在位置上</td>
+<td>约束敏感度矩阵 J，作用在速度上</td>
+<td>约束敏感度矩阵 J = ∇C，作用在位置上</td>
 <td>约束对自由度的偏导矩阵</td>
 </tr>
 <tr class="even">
@@ -374,10 +373,8 @@ XPBD （位置层）： (J M⁻¹ Jᵀ + α̃)     Δλ = −C(x) − α̃·λ</
 </tbody>
 </table></div>
 <p>两者都把约束函数线性化，用相同的矩阵结构 J M⁻¹ Jᵀ：Bullet 在速度空间求解，XPBD 在位置空间求解。和两层的整体对照见<a href="layers.html">位置层与速度层</a>，Bullet 一步里这个方程在哪里出现见 <a href="bullet-step.html">Bullet 一步的流程</a>。</p>
-<blockquote class="src"><p>原笔记（3 篇）：将约束条件写成矩阵形式、物理引擎底层约束解析、CFM 与 ERP</p>
-</blockquote>
 </article>
-<nav class="pn"><a href="iterate.html"><span>← 03</span>即时回写与冻结旧态</a><a class="n" href="vbd.html"><span>05 →</span>VBD 与 XPBD</a></nav>
+<nav class="pn"><a href="iterate.html"><span>←</span>即时回写与冻结旧态</a><a class="n" href="vbd.html"><span>→</span>VBD 与 XPBD：以点为中心还是以约束为中心</a></nav>
 </main>
 </body>
 </html>

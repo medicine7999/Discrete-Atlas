@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>向量的积：点积、外积、叉积 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>向量的积：点积、外积、叉积 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「局部线性化」中的一页：向量的积：点积、外积、叉积。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,11 +70,11 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="transform.html" aria-label="上一篇">←</a><span class="dim mono">05 / 22</span><a href="fourier.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#lin">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="transform.html" aria-label="上一篇">←</a><a href="derivative.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>05</b>　底座：线性代数　·　引用 1 篇笔记</div><h1>向量的积：点积、外积、叉积</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#lin" style="color:inherit;text-decoration:none">局部线性化</a></div><h1>向量的积：点积、外积、叉积</h1></div>
 <article>
-<p>三种积都是矩阵乘法，差别只在形状：把列向量看成 n×1 矩阵、行向量看成 1×n 矩阵，aᵀb 是 1×1 的标量，abᵀ 是 n×n、秩为 1 的矩阵，叉积 a × b 是一个反对称矩阵 [a]ₓ 乘向量 b。点积是投影，外积是”用一个向量的分量给另一个向量加权”，叉积是面积和法线方向。</p><figure class="f-na-products box"><span class="tag">图 · 三种积的形状</span>
+<p>三种积都是矩阵乘法，差别只在形状：把列向量看作 n×1 矩阵、行向量看作 1×n 矩阵，aᵀb 是 1×1 的标量，abᵀ 是 n×n、秩为 1 的矩阵，叉积 a × b 是反对称矩阵 [a]ₓ 乘向量 b。点积是投影，外积是用一个向量的分量给另一个向量加权，叉积给出面积和法线方向。</p><figure class="f-na-products box"><span class="tag">图 · 三种积的形状</span>
 <style>
 .f-na-products{margin:2.2em 0;padding:34px 20px 18px}
 .f-na-products svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
@@ -306,55 +306,27 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<p>叉积里那个反对称矩阵是：</p>
+<p>叉积中的反对称矩阵：</p>
 <pre class="txt"><code>        |  0   −a3   a2 |
 [a]ₓ =  |  a3   0   −a1 |
         | −a2   a1   0  |</code></pre>
-<p>形状一旦定下，乘出来是什么也就定了：中间维度对得上的两个下标被求和掉，剩下的两个外侧维度就是结果的形状。aᵀb 外侧是 1 和 1，所以是一个数；abᵀ 外侧是 n 和 n，所以是一张表，第 j 列等于 a 乘上 b 的第 j 个分量 bⱼ，于是每一列都躺在 a 那条直线上，整张表只有一个方向，秩为 1（补写）。矩阵为什么按这个形状规则乘，见<a href="matrix.html">矩阵：线性映射的编码</a>里形状和张量那一节。</p>
+<p>形状一旦确定，乘积的类型也就确定：中间维度相同的两个下标被求和消去，剩下的两个外侧维度就是结果的形状。aᵀb 外侧是 1 和 1，所以是一个数；abᵀ 外侧是 n 和 n，所以是一张表，其第 j 列等于 a 乘以 b 的第 j 个分量 bⱼ，每一列都落在 a 所在的直线上，整张表只有一个方向，秩为 1。矩阵为何按这一形状规则相乘，见 <a href="matrix.html#形状与张量">矩阵：线性映射的编码</a>。</p>
 <h2 id="向量基础">向量基础</h2>
-<p>向量由模和方向构成，是对偏移的抽象；三维向量的模是 √(x² + y² + z²)。归一化把非零向量变成模为 1 的单位向量，法线、光照方向在计算前通常要归一化。标量乘向量是缩放模长，负数还会反向；除以标量是乘以它的倒数，所以不存在标量除以向量。向量加法满足三角形定则；a − b 的模就是两点的距离。</p>
+<p>向量由模和方向构成，是对偏移的抽象；三维向量的模是 √(x² + y² + z²)。归一化把非零向量变成模为 1 的单位向量，法线、光照方向在计算前通常要归一化。标量乘向量缩放模长，负数还会反向；除以标量即乘以其倒数，不存在标量除以向量。向量加法满足三角形法则；a − b 的模就是两点间的距离。</p>
 <h2 id="点积投影">点积：投影</h2>
 <pre class="txt"><code>a · b = |a| |b| cos θ</code></pre>
-<p>|a| cos θ 是 a 在 b 方向上的投影长度，点积 = 投影长度 × |b|。两个单位向量的点积就是夹角的余弦；任意向量点乘单位向量，得到它在该方向上的投影长度。矩阵乘法的每个元素都是一次点积：(AB)ᵢⱼ = A 的第 i 行 · B 的第 j 列。点积可以推广到任意维度，属于内积；把信号按一组正交基拆开时，每个系数也正是信号和那个基的点积（补写），见<a href="fourier.html">频率分解与球谐函数</a>。</p>
+<p>|a| cos θ 是 a 在 b 方向上的投影长度，点积 = 投影长度 × |b|。两个单位向量的点积就是夹角的余弦；任意向量点乘单位向量，得到它在该方向上的投影长度。矩阵乘法的每个元素都是一次点积：(AB)ᵢⱼ = A 的第 i 行 · B 的第 j 列。点积可推广到任意维度，属于内积；把信号按一组正交基展开时，每个系数正是信号与该基的点积，见 <a href="fourier.html">频率分解与球面上的基函数</a>。</p>
 <h2 id="叉积面积和法线">叉积：面积和法线</h2>
 <pre class="txt"><code>|a × b| = |a| |b| sin θ</code></pre>
-<p>模长等于两个向量张成的平行四边形面积，方向垂直于它们所在的平面。叉积本身不是投影，但和投影有两点关联：一是模长 = |b| × a 垂直于 b 的分量长度，这个分量正是投影之外剩下的部分（a 减去它在 b 上的投影，补写）；二是标量三重积 (a × b) · c 是平行六面体的体积，它把面积和投影结合起来：底面积乘上 c 在法线方向的投影高度（补写）。</p>
-<p>这种二元叉积只在三维和七维有定义。在三维里它正好是旋转切空间（so(3)）里的交换差：把 a、b 各自写成反对称矩阵，[a]ₓ[b]ₓ − [b]ₓ[a]ₓ = [a × b]ₓ（补写）。这部分推导在 Constraints Dynamics 的刚体旋转页（原”旋转的导数：旋转群与旋转切空间”，已迁过去）。</p>
+<p>模长等于两个向量张成的平行四边形面积，方向垂直于它们所在的平面。叉积本身不是投影，但与投影有两点关联：一是模长 = |b| × a 垂直于 b 的分量长度，该分量正是 a 减去它在 b 上的投影后剩下的部分；二是标量三重积 (a × b) · c 是平行六面体的体积，即底面积乘以 c 在法线方向上的投影高度。</p>
+<p>这种二元叉积只在三维和七维有定义。在三维中它正是旋转切空间（so(3)）中的交换差：把 a、b 各自写成反对称矩阵，[a]ₓ[b]ₓ − [b]ₓ[a]ₓ = [a × b]ₓ。相关推导见 <a href="../con/state.html#旋转群与旋转切空间">粒子视角：线量与角量</a>。</p>
 <h2 id="在模拟里的用处">在模拟里的用处</h2>
-<p>外积：APIC 每个粒子带的那个矩阵 B_p = Σᵢ w_ip · vᵢ (xᵢ − x_p)ᵀ，就是一堆外积加权加起来，每一项是”格点速度 × 格点相对粒子的偏移”这一对向量的外积，乘上插值权重（补写）（见 Gas Dynamics 的 PIC / FLIP / APIC 页；权重本身见<a href="kernels.html">权重函数家族</a>）。</p>
-<p>反对称矩阵和三维向量一一对应：3×3 反对称矩阵只有 3 个独立数。速度梯度的反对称部分 ½(∇u − ∇uᵀ) = [½ω]ₓ，对应的向量就是涡度 ω 的一半。也就是说，一个速度场局部的”转动”部分，本身就是一次叉积 ½ω × r（补写）。</p>
+<p>外积：APIC 中每个粒子携带的矩阵 B_p = Σᵢ w_ip · vᵢ (xᵢ − x_p)ᵀ，是一组外积的加权和，每一项是格点速度与格点相对粒子偏移这一对向量的外积，乘以插值权重（见 <a href="../gas/p2g.html#apic多存的是速度梯度不是涡度">粒子与网格之间搬速度</a>；权重本身见 <a href="kernels.html">权重函数家族</a>）。</p>
+<p>反对称矩阵与三维向量一一对应：3×3 反对称矩阵只有 3 个独立数。速度梯度的反对称部分 ½(∇u − ∇uᵀ) = [½ω]ₓ，对应的向量是涡度 ω 的一半。即速度场局部的转动部分本身就是一次叉积 ½ω × r。</p>
 <h2 id="不同领域的叫法">不同领域的叫法</h2>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-<col style="width: 20%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>数学本体</th>
-<th>数学 / 数值分析</th>
-<th>计算机图形 / 物理模拟</th>
-<th>机器学习 / 信号处理</th>
-<th>备注</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>内积</td>
-<td>点积（Dot Product）</td>
-<td>相似度（Similarity）</td>
-<td>注意力得分（Attention Score）</td>
-<td>实质上都是”投影”运算。</td>
-</tr>
-</tbody>
-</table></div>
-<blockquote class="src"><p>原笔记（1 篇）：向量的积：点积、外积、叉积</p>
-</blockquote>
+<p>内积在数学中称点积（dot product），在计算机图形与物理模拟中常作为相似度（similarity），在机器学习中是注意力得分（attention score）的计算方式，实质都是投影运算。</p>
 </article>
-<nav class="pn"><a href="transform.html"><span>← 04</span>仿射变换与齐次坐标</a><a class="n" href="fourier.html"><span>06 →</span>频率分解与球谐函数</a></nav>
+<nav class="pn"><a href="transform.html"><span>←</span>仿射变换与齐次坐标</a><a class="n" href="derivative.html"><span>→</span>导数、微分与积分</a></nav>
 </main>
 </body>
 </html>

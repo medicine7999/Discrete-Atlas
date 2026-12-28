@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>压力投影：去掉速度里的散度 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>压力投影：去掉速度里的散度 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：压力投影：去掉速度里的散度。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,10 +828,11 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="weights.html" aria-label="上一篇">←</a><span class="dim mono">11 / 19</span><a href="tension.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../con/vbd.html" aria-label="上一篇">←</a><a href="weights.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>11</b>　边界与投影　·　引用 4 篇笔记</div><h1>压力投影：去掉速度里的散度</h1></div>
-<article><style>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>压力投影：去掉速度里的散度</h1></div>
+<article>
+<style>
 .vf{margin:2.2em 0;padding:34px 16px 14px}
 .vf svg{width:100%;height:auto;display:block}
 .vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
@@ -852,16 +853,16 @@ GasLab.pipeStrip = function (box, hl) {
 .vf text.m{font-size:14px;fill:var(--ink);text-anchor:middle}
 .vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
 </style>
-<p>解一个由散度求压力的方程得到压力场，再用压力梯度把速度场里挤压、凭空消失的成分减掉。用你自己的话说：“用特征线法解决速度的移动，用五点差分法解决速度的合规。”投影只删掉速度里有散度的那一部分，旋转部分不动，所以它只会让动能减少，前面所有加力节点留下的散度都在这一步统一清理。</p>
+<p>压力投影先解一个由散度求压力的方程得到压力场，再用压力梯度把速度场中造成挤压或凭空消失的成分减掉。在一个子步内，平流沿特征线回溯解决速度的输运，五点（三维七点）差分的压力投影解决速度的无散约束。投影只删除速度中有散度的部分，旋转部分不动，所以它只会让动能减少；之前所有加力节点留下的散度都在这一步统一清除。</p>
 <h2 id="一步一步怎么算">一步一步怎么算</h2>
-<p>对流和加力之后得到中间速度 u*，它一般不满足 ∇·u = 0。投影这一格就是下面四行，后面所有内容都是在解释这四行：</p>
+<p>平流和加力之后得到中间速度 u*，它一般不满足 ∇·u = 0。投影就是下面四行，本页其余内容都是对这四行的展开：</p>
 <pre class="txt"><code>u_star = 搬运 + 加力之后的速度              # 存在 MAC 网格的面上，每个面一个法向速度
 div    = D(u_star)                         # 面 → 中心：每格&quot;出去的减进来的&quot;
 p      = solve( D·G·p = (ρ/Δt)·div )        # 五点（3D 七点）模板，PCG 或多重网格，最贵的一步
 u_new  = u_star − (Δt/ρ)·G(p)              # 中心 → 面：相邻两格压强相减，修正这个面的速度
 # 检查：D(u_new) ≈ 目标散度 g（默认 0）</code></pre>
-<p>连续形式写出来就是 ∇²p = (ρ/Δt)·∇·u<em>，再 u_new = u</em> − (Δt/ρ)·∇p。倒推回去看它为什么成立：任何向量场都能拆成无旋部分（某个标量的梯度 ∇φ）加无散部分（某个向量的旋度 ∇×A）。梯度场永远无旋，∇×(∇φ) = 0；旋度场永远无散，∇·(∇×A) = 0。不可压缩只要无散那部分，所以投影就是”算出梯度那部分，然后减掉”，(Δt/ρ)·∇p 扮演的正是 ∇φ。对拆分式两边求散度，旋度项消失，就得到上面那个方程。连续方程里旋度部分完全不动，所以投影不改变涡量；网格上的能量损失主要来自搬运，离散投影也有分辨率限制，见 <a href="dissipation.html">耗散与补偿</a>。</p>
-<p>压力在这里不是动量方程自己演化出来的物理量，而是不可压缩约束的乘子：哪里要违反 ∇·u = 0，哪里就长出压力把它顶回去。</p>
+<p>连续形式为 ∇²p = (ρ/Δt)·∇·u*，再令 u_new = u* − (Δt/ρ)·∇p。成立的依据是无散 / 无旋拆分：任何向量场都能拆成无旋部分（某个标量的梯度 ∇φ）与无散部分（某个向量的旋度 ∇×A）。梯度场恒无旋，∇×(∇φ) = 0；旋度场恒无散，∇·(∇×A) = 0。不可压缩只保留无散部分，所以投影就是算出梯度部分再减掉，(Δt/ρ)·∇p 扮演的正是 ∇φ。对拆分式两边取散度，旋度项消失，即得上面的方程。连续方程中旋度部分完全不动，所以投影不改变涡量；Volume 上的能量损失主要来自平流，离散投影也有分辨率限制，见<a href="dissipation.html">耗散与补偿</a>。</p>
+<p>这里的压力不是动量方程自行演化出的物理量，而是不可压缩约束的约束力度系数：哪里要违反 ∇·u = 0，哪里就产生压力把它抵消。</p>
 <h2 id="边界条件决定这是哪一类问题">边界条件决定这是哪一类问题</h2>
 <div class="tw"><table>
 <colgroup>
@@ -894,7 +895,7 @@ u_new  = u_star − (Δt/ρ)·G(p)              # 中心 → 面：相邻两格�
 </tr>
 </tbody>
 </table></div>
-<p>把方程右边的 0 换成 g，就是 ∇·u = g，也就是 Goal Divergence Field。Volume Loss 的补偿和爆炸扩张都是靠这个口子注入体积的。</p>
+<p>把方程右端的 0 换成 g，得到 ∇·u = g，即 Goal Divergence Field。Volume Loss 的补偿和爆炸扩张都通过这个入口注入体积。</p>
 <figure class="f-project-mac box"><span class="tag">图 · MAC 交错网格</span>
 <div class="f-project-mac-pipe"></div>
 <style>
@@ -1200,7 +1201,7 @@ u_new  = u_star − (Δt/ρ)·G(p)              # 中心 → 面：相邻两格�
 </script>
 </figure>
 <h2 id="mac-网格为什么面上存速度中心存压力">MAC 网格：为什么面上存速度、中心存压力</h2>
-<p>MAC 网格（Marker-and-Cell，Harlow 和 Welch 1965）的摆法是：压强这类标量放在格子中心；速度拆成 x、y、z 三个分量，每个分量放在和它垂直的那个面的中心，u 在左右面，v 在上下面，w 在前后面。你在这页标题里写过”太抽象了，重写并整合，用新的图”，所以这一节重写，配图会画成二维交错网格。</p>
+<p>MAC 交错网格（Marker-and-Cell）的摆法是：压强这类标量放在格子中心；速度拆成 x、y、z 三个分量，每个分量放在与它垂直的那个面的中心，u 在左右面，v 在上下面，w 在前后面。</p>
 <pre class="txt"><code>               v(i, j+½)
             ┌─────────────┐
             │             │
@@ -1208,35 +1209,33 @@ u_new  = u_star − (Δt/ρ)·G(p)              # 中心 → 面：相邻两格�
             │             │
             └─────────────┘
                v(i, j−½)</code></pre>
-<p>最要紧的一点：面上存的不是一个完整的向量，而是一个标量，即穿过这个面的法向速度。</p>
-<p>压力投影其实只做两件事：用速度算散度（速度 → 每个格子一个数，这格净流出多少），再用压强梯度修速度（每个格子的压强 → 每个面的速度修正）。MAC 的摆法让这两步都只是相邻两个值相减，距离正好一个 Δx，不用插值。</p>
-<p>散度是面 → 中心。一个格子的散度等于单位体积的净流出量，每个面上存的正好就是穿过这个面的流量，所以直接”出去的减进来的”：</p>
+<p>关键在于：面上存的不是完整的向量，而是一个标量，即穿过该面的法向速度。</p>
+<p>压力投影只做两件事：用速度算散度（速度 → 每格一个数，即该格的净流出量），再用压强梯度修正速度（每格的压强 → 每个面的速度修正）。MAC 的摆法使这两步都只是相邻两个值相减，间距恰为一个 Δx，不需要插值。</p>
+<p>散度从面到中心。一个格子的散度等于单位体积的净流出量，每个面上存的正好是穿过该面的通量，所以直接取流出减流入：</p>
 <pre class="txt"><code>div(i,j) = ( u(i+½,j) − u(i−½,j) ) / Δx  +  ( v(i,j+½) − v(i,j−½) ) / Δy</code></pre>
-<p>这就是散度定理（格子内散度的体积分 = 穿过格子表面的通量之和）缩到一个格子上。每个面的通量本来就是标量，加减完还是标量，所以结果是每格一个数。</p>
-<p>梯度是中心 → 面。相邻两个格子的中心正好夹着它们共用的那个面，两格压强一减，得到的是这个面法向上的压强变化率，正好是这个面上那个速度分量需要的修正：</p>
+<p>这就是通量守恒定理（格内散度的体积分 = 穿过格子表面的通量之和）在单个格子上的形式。每个面的通量都是标量，相加减后仍是标量，所以结果是每格一个数。</p>
+<p>梯度从中心到面。相邻两格的中心正好夹着它们共用的面，两格压强相减，得到该面法向上的压强变化率，正是该面速度分量所需的修正：</p>
 <pre class="txt"><code>gradp(i+½,j)  = ( p(i+1,j) − p(i,j) ) / Δx
 u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
-<p>符号别搞反：梯度指向压强升高的方向，推流体的力是 −∇p，从高压指向低压。修正完再算一次散度，所有格子的流入流出相互抵消，散度为 0。</p>
-<p>如果不错开放（同位网格，压强和速度都在中心），中心处的梯度只能用中心差分 (p(i+1) − p(i−1)) / 2Δx，跳过了 p(i) 自己。于是”高低高低”交替的棋盘状压强在这个差分下梯度恰好为 0，求解器看不见它，压力场里会残留棋盘、沙漏状噪声，得额外用 Gas Filter Hourglass Modes 过滤。MAC 上每个差分只跨一格，棋盘模式会产生很大的梯度，自然被压掉。代价是速度三个分量不在同一点上，想取某一点的完整速度（搬运、FLIP 的 G2P）就得分别插值。</p>
-<p>把这两步写成矩阵：所有面速度排成一个长向量 u，所有中心压强排成 p，散度矩阵 D 是面 → 中心，梯度矩阵 G 是中心 → 面，而 G = −Dᵀ（各方向 Δx 相同时直接成立，不同时差一个面积和体积的权重）。一维就能看出来：D 的第 i 行（格子 i）在右面 i+½ 填 +1/Δx、左面 i−½ 填 −1/Δx；G 的第 i+½ 行（这个面）在右格 i+1 填 +1/Δx、左格 i 填 −1/Δx。同一对（面 i+½，格子 i）在 D 里是 +、在 G 里是 −，每一对都正好相反，所以是转置再加负号。</p>
-<p>它的用处是压力方程的矩阵 A = D·G = −D·Dᵀ 自动对称（负半定），所以能直接用共轭梯度、MIC 预条件和多重网格。一维展开就是紧凑的三点模板 (p(i+1) − 2p(i) + p(i−1)) / Δx²。G = −Dᵀ 还说明投影是正交投影：u* = u_new + G·q 这两部分互相垂直（u_new·Dᵀq = (D·u_new)·q = 0），所以 |u_new|² ≤ |u*|²，这就是”动能只会减少”的离散版本（补写）。</p>
-<p>你在待办里写过一句：“去散度（Project Non-Divergent）是彻头彻尾的体（Volume）运算，绝非仅发生在面（Surface）上。”面上只是速度存放的位置；散度是一个格子的体积分，压力是对整个 Volume 解的全局方程，所以这句和 MAC 的面存储并不矛盾（补写）。</p>
+<p>符号方向：梯度指向压强升高的方向，推动流体的力是 −∇p，从高压指向低压。修正后再算一次散度，各格的流入流出相互抵消，散度为 0。</p>
+<p>若不错开放置（同位网格，压强和速度都在中心），中心处的梯度只能用中心差分 (p(i+1) − p(i−1)) / 2Δx，跳过了 p(i) 自身。于是高低交替的棋盘状压强在这个差分下梯度恰为 0，求解器检测不到它，压力场中会残留棋盘、沙漏状噪声，需要额外用 Gas Filter Hourglass Modes 过滤。MAC 上每个差分只跨一格，棋盘模式会产生很大的梯度，自然被压掉。代价是速度三个分量不在同一点上，要取某一点的完整速度（平流、FLIP 的 G2P）就得分别插值。值放在格子哪里的一般讨论见<a href="grid-layout.html">同位与交错</a>。</p>
+<p>写成矩阵：所有面速度排成长向量 u，所有中心压强排成 p，散度矩阵 D 从面映射到中心，梯度矩阵 G 从中心映射到面，且 G = −Dᵀ（各方向 Δx 相同时直接成立，不同时差一个面积与体积的权重）。一维即可看出：D 的第 i 行（格子 i）在右面 i+½ 填 +1/Δx、左面 i−½ 填 −1/Δx；G 的第 i+½ 行（该面）在右格 i+1 填 +1/Δx、左格 i 填 −1/Δx。同一对（面 i+½，格子 i）在 D 中为 +、在 G 中为 −，每一对都正好相反，所以是转置再取负。</p>
+<p>由此压力方程的矩阵 A = D·G = −D·Dᵀ 自动对称（负半定），可以直接使用共轭梯度、近似对称三角预条件（MIC）和多重网格。一维展开就是紧凑的三点模板 (p(i+1) − 2p(i) + p(i−1)) / Δx²。G = −Dᵀ 还说明投影是正交投影：u* = u_new + G·q 两部分互相垂直（u_new·Dᵀq = (D·u_new)·q = 0），所以 |u_new|² ≤ |u*|²，这就是动能只减不增的离散版本。</p>
+<p>去散度是 Volume 运算，而不只发生在面上。面只是速度的存放位置；散度是一个格子的体积分，压力是在整个 Volume 上解的全局方程，这与 MAC 的面存储并不矛盾。</p>
 <h2 id="解压力五点模板和全局方程">解压力：五点模板和全局方程</h2>
-<p>第 2 步的离散形式（二维五点，3D 是七点）：</p>
+<p>第 2 步的离散形式（二维五点，三维七点）：</p>
 <pre class="txt"><code>( p(i+1,j) + p(i−1,j) + p(i,j+1) + p(i,j−1) − 4·p(i,j) ) / h²  =  (ρ/Δt) · div(i,j)</code></pre>
-<p>你的直觉：“左边就是我和每个邻居的压力差之和”，也就是压力把多少流体推出这个格子，正好用来抵消右边的散度。所有格子连成一个巨大的对称正定稀疏矩阵（离散邻域不平衡算子 ∇² 取负号：对角元 = 非固体邻居数，空气格算、固体格不算；与流体邻居相连的非对角元为 −1），用 PCG 或多重网格迭代求解。</p>
-<p>你在”均匀网格”这几个字上留的评论：“VDB 也能做七点差分运算的原因是，VDB 的 leafnode 也是一个均匀网格。”</p>
-<p>它为什么最贵，原页用一组对照说清：压力是全局的、瞬间的，任何角落的散度误差，产生的压力必须在一步之内通过五点模板传遍全图，所以必须解全局线性方程组；对流是局部的、历史的，这一步的值只取决于上一步从哪里来，顺着特征线回溯即可，不需要关心邻居。</p>
-<p>什么决定迭代次数：松弛法难消低频误差，因为一次迭代信息只走一格。不平衡矩阵最小的特征值对应最低频的模式，约为 O(h²)，条件数约 O(1/h²)，所以分辨率翻倍，共轭梯度迭代数约 ×2，松弛法约 ×4。迭代数主要由网格尺寸、边界形状、连通结构决定，而不是流动有多剧烈；剧烈翻腾的影响是间接的：散度更大，液面和气泡拓扑更碎、边界更复杂，压到同样的容差需要更多次。对策一一对应：多重网格在粗网格上直接处理低频，MIC 预条件改善条件数，热启动用上一步的压力（它已经包含大部分低频解）。</p>
+<p>左端是本格与每个邻居的压力差之和，即压力把多少流体推出该格，恰好用来抵消右端的散度。所有格子连成一个巨大的对称正定稀疏矩阵（离散邻域不平衡算子 ∇² 取负号：对角元 = 非固体邻居数，空气格计入、固体格不计；与流体邻居相连的非对角元为 −1），用 PCG 或多重网格迭代求解。模板只在液体内使用，伸进空气的邻居压力取 0、不作为未知数，这就是液面处矩阵系数变化的来源。VDB 也能做七点差分，因为 VDB 的 leaf node 本身就是一块均匀格子。</p>
+<p>它是最贵的一步，原因在于压力是全局、瞬时的：任何位置的散度误差所产生的压力，必须在一步之内通过五点模板传遍全域，所以必须解全局线性方程组。平流是局部、依赖历史的：这一步的值只取决于上一步从哪里来，沿特征线回溯即可，不涉及邻居之间的耦合。</p>
+<p>迭代次数的决定因素：松弛法难以消除低频误差，因为一次迭代信息只走一格。不平衡矩阵最小的特征值对应最低频模式，约为 O(h²)，条件数约 O(1/h²)，所以分辨率翻倍，共轭梯度迭代数约 ×2，松弛法约 ×4（见<a href="../num/local-iter.html">局部迭代</a>）。迭代数主要由格子尺寸、边界形状和连通结构决定，而不是流动有多剧烈；剧烈翻腾的影响是间接的：散度更大，液面和气泡拓扑更碎、边界更复杂，压到同样的容差需要更多迭代。对策一一对应：多重网格在粗层上直接处理低频，MIC 预条件改善条件数，热启动用上一步的压力作初值（它已包含大部分低频解）。</p>
 <h2 id="矩阵长相">这个矩阵长什么样</h2>
-<p>你问过：「FLIP solver 他求解压力的时候列出那个泊松方程他离散化之后变成一个拉普拉斯矩阵……首先是个线性的一个矩阵对吧，他这个矩阵长得什么样呢」。A·p = b 里，p 是每个流体格的压力，b 是速度散度乘一个系数，A 是离散的（取负号的）邻域不平衡矩阵。</p>
+<p>FLIP 求解压力时，有源平衡方程离散后是一个线性系统 A·p = b：p 是每个流体格的压力，b 是速度散度乘一个系数，A 是离散的（取负号的）邻域不平衡矩阵。</p>
 <figure class="vf box"><span class="tag">图 · 压力矩阵长什么样</span><svg viewBox="0 0 640 270" role="img" aria-label="一维四个流体格，左墙右空气，对应的压力矩阵每行一个格子"><text class="k" x="16" y="24">一维四格：左边是墙，右边是空气（p = 0）</text><rect class="wall" x="18" y="60" width="22" height="56"/><text x="14" y="134">墙</text><rect class="cellf" x="40" y="60" width="56" height="56"/><circle class="p" cx="68.0" cy="88.0" r="4"/><text class="k" x="60.0" y="78.0">p0</text><rect class="cellf" x="96" y="60" width="56" height="56"/><circle class="p" cx="124.0" cy="88.0" r="4"/><text class="k" x="116.0" y="78.0">p1</text><rect class="cellf" x="152" y="60" width="56" height="56"/><circle class="p" cx="180.0" cy="88.0" r="4"/><text class="k" x="172.0" y="78.0">p2</text><rect class="cellf" x="208" y="60" width="56" height="56"/><circle class="p" cx="236.0" cy="88.0" r="4"/><text class="k" x="228.0" y="78.0">p3</text><rect class="air" x="264" y="60" width="56" height="56"/><text x="272" y="134">空气</text><text x="278" y="92.0">p=0</text><text x="16" y="162">每格一行：对角 = 不是墙的邻居个数（流体 + 空气），</text><text x="16" y="180">流体邻居的位置填 −1；空气邻居 p = 0，只在对角上 +1；墙不算。</text><rect class="nz" x="380" y="40" width="40" height="40"/><text class="m" x="400.0" y="65.0">1</text><rect class="nz" x="420" y="40" width="40" height="40"/><text class="m" x="440.0" y="65.0">-1</text><rect class="z" x="460" y="40" width="40" height="40"/><text class="m" x="480.0" y="65.0">0</text><rect class="z" x="500" y="40" width="40" height="40"/><text class="m" x="520.0" y="65.0">0</text><text x="354" y="64.0">p0</text><rect class="nz" x="380" y="80" width="40" height="40"/><text class="m" x="400.0" y="105.0">-1</text><rect class="nz" x="420" y="80" width="40" height="40"/><text class="m" x="440.0" y="105.0">2</text><rect class="nz" x="460" y="80" width="40" height="40"/><text class="m" x="480.0" y="105.0">-1</text><rect class="z" x="500" y="80" width="40" height="40"/><text class="m" x="520.0" y="105.0">0</text><text x="354" y="104.0">p1</text><rect class="z" x="380" y="120" width="40" height="40"/><text class="m" x="400.0" y="145.0">0</text><rect class="nz" x="420" y="120" width="40" height="40"/><text class="m" x="440.0" y="145.0">-1</text><rect class="nz" x="460" y="120" width="40" height="40"/><text class="m" x="480.0" y="145.0">2</text><rect class="nz" x="500" y="120" width="40" height="40"/><text class="m" x="520.0" y="145.0">-1</text><text x="354" y="144.0">p2</text><rect class="z" x="380" y="160" width="40" height="40"/><text class="m" x="400.0" y="185.0">0</text><rect class="z" x="420" y="160" width="40" height="40"/><text class="m" x="440.0" y="185.0">0</text><rect class="nz" x="460" y="160" width="40" height="40"/><text class="m" x="480.0" y="185.0">-1</text><rect class="nz" x="500" y="160" width="40" height="40"/><text class="m" x="520.0" y="185.0">2</text><text x="354" y="184.0">p3</text><text x="380" y="222">第一行对角是 1：左邻是墙，不算</text><text x="380" y="240">最后一行对角是 2：右邻是空气，算进对角</text><text x="380" y="258">矩阵对称；三维按 x→y→z 编号是 7 条带</text></svg><figcaption class="cap">压力矩阵就是这张格子图的邻接关系：一行一格，非零元只出现在自己和紧挨的邻居上，所以三维时每行最多 7 个非零元，10⁶ 个格子也只有约 7×10⁶ 个非零元。只要有一格挨着空气，矩阵就严格正定；整团流体被墙完全包住时，加一个常数压力不改变任何压力差，矩阵只半正定，要固定一格或减掉均值。</figcaption></figure>
-<p>它的几条性质都能从图上读出来：稀疏；对称；对角占优；挨着空气时严格正定，被固体完全包住时只半正定；病态，条件数大约随分辨率的平方增长。标准解法是 PCG（预条件用 MIC(0)），大规模时用多重网格。ghost fluid 的自由液面、按固体占比加权的变分写法会让矩阵元素变成非整数，但仍然对称正定。</p>
-<p>格子、图、矩阵是同一件事的三种画法，你自己提过要把这三个映射放在一起看：「呃，其实我还想补充，就是图和矩阵映射完之后呢，其实还有那个呃一个稠密网格儿，一个体积 grid，它的那个映射，你就可以，就是如果正确的话，你做三个映射 graph matrix，还有网格儿。」格子是图的节点，相邻是边，编号后写成矩阵；网格同时给出两样东西，格子里的值是向量 x（3×3 网格压平成长度 9），邻居规则是矩阵 A（9×9），中心格 4 个邻居加自己就是 A 第 5 行的 5 个非零元。二维网格的数值本身也能排成一张「矩阵」（比如一张图片），但那只是数据排列，和描述连接关系的 A 不是一回事。规则网格总能转成图和矩阵，任意图不一定能摆回网格。</p>
-<p>在 MAC 上这张图是天然的，你的原话：「我感觉这个交错网格上这个图结构就是天生的一个图，就是我不需要重新画一个图结构，它网格上就有一个图结构，这两个是完全等价的。你把它重新画了一个图以外，其实只是把那网格的点线面又描了一遍。」对：格子中心是节点，相邻两格之间的面就是连接它们的边，速度正好存在边穿过面的地方（边是连接两个中心的线，垂直穿过格子面，不是格线本身）。散度从边汇总到节点，梯度从节点写回边，A = div·grad。注意散度是直接由速度算出来的，不用解方程；要解的是作用在压力上的那个邻域不平衡算子。Goal Divergence 改的是右端 b，容差和迭代次数不改 A。</p>
-<p>密度不均匀时（比如多相分层），方程变成 div( (1/density) · grad(p) ) = div(u*) / dt：重的地方同样的压力梯度产生的加速度更小，再叠加重力就分层了。</p>
-<p>从有限体积的角度看，一个格子上散度的体积分等于穿过各面的通量之和，这就是 MAC「右边减左边、上边减下边」的由来；离散散度既是差商，也是对格子的积分求和，公式相同。共轭梯度最小化的能量 ½·pᵀAp − bᵀp 本身就是离散化的积分泛函。</p>
-
+<p>它的性质都能从图上读出：稀疏；对称；对角占优；紧邻空气时严格正定，被固体完全包住时只半正定；病态，条件数约随分辨率的平方增长。标准解法是 PCG（预条件用 MIC(0)），大规模时用多重网格。虚拟延拓值压力边界处理的自由液面、按固体占比加权的变分写法会使矩阵元素变为非整数，但仍然对称正定。这些性质与收敛的关系见<a href="../num/diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<p>格子、图、矩阵是同一对象的三种表达。格子是图的节点，相邻关系是边，编号后写成矩阵；格子同时给出两样东西：格子里的值是向量 x（3×3 的格子压平为长度 9），邻居规则是矩阵 A（9×9），中心格的 4 个邻居加自身就是 A 第 5 行的 5 个非零元。二维格子的数值本身也能排成一个“矩阵”（例如一张图片），但那只是数据排列，与描述连接关系的 A 不是一回事。规则格子总能转成图和矩阵，任意图不一定能摆回格子。</p>
+<p>MAC 上这张图是现成的，与格子完全等价，另画一张图只是把格子的点、线、面重描一遍：格子中心是节点，相邻两格之间的面就是连接它们的边，速度正好存在边穿过面的位置（边是连接两个中心的线段，垂直穿过格子面，而不是格线本身）。散度从边汇总到节点，梯度从节点写回边，A = div·grad。散度由速度直接算出，无需解方程；需要求解的是作用在压力上的邻域不平衡算子。Goal Divergence 改的是右端 b，容差和迭代次数都不改 A。</p>
+<p>密度不均匀时（例如多相分层），方程变为 div( (1/density) · grad(p) ) = div(u*) / dt：重的地方同样的压力梯度产生的加速度更小，再叠加重力就会分层。</p>
+<p>从有限体积的角度看，一个格子上散度的体积分等于穿过各面的通量之和，这就是 MAC 上右减左、上减下的由来；离散散度既是差商，也是对格子的积分求和，公式相同。共轭梯度最小化的能量 ½·pᵀAp − bᵀp 本身就是离散化的积分泛函。</p>
 <h2 id="gas-project-non-divergent-的参数">Gas Project Non Divergent 的参数</h2>
 <div class="tw"><table>
 <colgroup>
@@ -1276,7 +1275,7 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 <td>Goal Divergence Field</td>
 <td>标量场</td>
 <td>只读</td>
-<td>方程右边的源项 g，未指定时为 0；按体素面积缩放，与分辨率无关</td>
+<td>方程右端的源项 g，未指定时为 0；按体素面积缩放，与分辨率无关</td>
 </tr>
 <tr class="odd">
 <td>Pressure Field</td>
@@ -1294,13 +1293,13 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 <td>Preconditioner</td>
 <td>菜单</td>
 <td>—</td>
-<td>共轭梯度的预条件子，默认 Modified Incomplete Cholesky（一种不完全分解，收敛最快）</td>
+<td>共轭梯度的预条件子，默认 Modified Incomplete Cholesky（近似对称三角预条件，收敛最快）</td>
 </tr>
 <tr class="even">
 <td>Iterations</td>
 <td>整数</td>
 <td>—</td>
-<td>只对 Center Sampling 的松弛法有效；迭代次数也决定信息能传多远，应约等于体积宽度（体素数）</td>
+<td>只对 Center Sampling 的松弛法有效；迭代次数也决定信息能传多远，应约等于 Volume 宽度（体素数）</td>
 </tr>
 <tr class="odd">
 <td>Preserve Bubbles</td>
@@ -1339,10 +1338,8 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 </figure>
 <h2 id="传多远">信息一次传多远</h2>
 <figure class="vf box"><span class="tag">图 · 信息传多远</span><svg viewBox="0 0 640 345" role="img" aria-label="冻结旧态迭代八轮后误差只扩散几格；多重网格的粗层一格覆盖很大一片"><text class="k" x="16" y="24">冻结旧态迭代 8 轮：一个格子的误差只摊开几格</text><text class="k" x="336" y="24">多重网格：同一格在粗层上一步覆盖很远</text><rect x="32" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="32" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="32" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="48" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="48" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="48" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.07"/><rect x="48" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="48" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="64" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="64" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="64" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="64" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.15"/><rect x="64" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="64" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="64" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="80" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.06"/><rect x="80" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="80" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="80" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="80" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.32"/><rect x="80" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="80" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="80" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="80" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.06"/><rect x="96" y="88" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="96" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="96" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.24"/><rect x="96" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="96" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="96" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.52"/><rect x="96" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="96" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="96" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.24"/><rect x="96" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="96" y="248" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="112" y="72" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="112" y="88" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="112" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="112" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="112" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.55"/><rect x="112" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="112" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.75"/><rect x="112" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="112" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.55"/><rect x="112" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="112" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="112" y="248" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="112" y="264" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="128" y="56" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="128" y="72" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="128" y="88" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="128" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="128" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="128" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="128" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.87"/><rect x="128" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.90"/><rect x="128" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.87"/><rect x="128" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="128" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="128" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="128" y="248" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="128" y="264" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="128" y="280" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="144" y="56" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="144" y="72" width="16" height="16" style="fill:var(--acc);fill-opacity:0.07"/><rect x="144" y="88" width="16" height="16" style="fill:var(--acc);fill-opacity:0.15"/><rect x="144" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.32"/><rect x="144" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.52"/><rect x="144" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.75"/><rect x="144" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.90"/><rect x="144" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.90"/><rect x="144" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.90"/><rect x="144" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.75"/><rect x="144" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.52"/><rect x="144" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.32"/><rect x="144" y="248" width="16" height="16" style="fill:var(--acc);fill-opacity:0.15"/><rect x="144" y="264" width="16" height="16" style="fill:var(--acc);fill-opacity:0.07"/><rect x="144" y="280" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="160" y="56" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="160" y="72" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="160" y="88" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="160" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="160" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="160" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="160" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.87"/><rect x="160" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.90"/><rect x="160" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.87"/><rect x="160" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="160" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="160" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="160" y="248" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="160" y="264" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="160" y="280" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="176" y="72" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="176" y="88" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="176" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="176" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="176" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.55"/><rect x="176" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="176" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.75"/><rect x="176" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.69"/><rect x="176" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.55"/><rect x="176" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="176" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="176" y="248" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="176" y="264" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="192" y="88" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="192" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="192" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.24"/><rect x="192" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="192" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="192" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.52"/><rect x="192" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.48"/><rect x="192" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.37"/><rect x="192" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.24"/><rect x="192" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="192" y="248" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="208" y="104" width="16" height="16" style="fill:var(--acc);fill-opacity:0.06"/><rect x="208" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="208" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="208" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="208" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.32"/><rect x="208" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.28"/><rect x="208" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.22"/><rect x="208" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.12"/><rect x="208" y="232" width="16" height="16" style="fill:var(--acc);fill-opacity:0.06"/><rect x="224" y="120" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="224" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="224" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="224" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.15"/><rect x="224" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.14"/><rect x="224" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.09"/><rect x="224" y="216" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="240" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="240" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="240" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.07"/><rect x="240" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.05"/><rect x="240" y="200" width="16" height="16" style="fill:var(--acc);fill-opacity:0.04"/><rect x="256" y="152" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="256" y="168" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><rect x="256" y="184" width="16" height="16" style="fill:var(--acc);fill-opacity:0.02"/><path class="ln" d="M16 40v256M16 40h256"/><path class="ln" d="M336 40v256M336 40h256"/><path class="ln" d="M32 40v256M16 56h256"/><path class="ln" d="M352 40v256M336 56h256"/><path class="ln" d="M48 40v256M16 72h256"/><path class="ln" d="M368 40v256M336 72h256"/><path class="ln" d="M64 40v256M16 88h256"/><path class="ln" d="M384 40v256M336 88h256"/><path class="ln" d="M80 40v256M16 104h256"/><path class="ln" d="M400 40v256M336 104h256"/><path class="ln" d="M96 40v256M16 120h256"/><path class="ln" d="M416 40v256M336 120h256"/><path class="ln" d="M112 40v256M16 136h256"/><path class="ln" d="M432 40v256M336 136h256"/><path class="ln" d="M128 40v256M16 152h256"/><path class="ln" d="M448 40v256M336 152h256"/><path class="ln" d="M144 40v256M16 168h256"/><path class="ln" d="M464 40v256M336 168h256"/><path class="ln" d="M160 40v256M16 184h256"/><path class="ln" d="M480 40v256M336 184h256"/><path class="ln" d="M176 40v256M16 200h256"/><path class="ln" d="M496 40v256M336 200h256"/><path class="ln" d="M192 40v256M16 216h256"/><path class="ln" d="M512 40v256M336 216h256"/><path class="ln" d="M208 40v256M16 232h256"/><path class="ln" d="M528 40v256M336 232h256"/><path class="ln" d="M224 40v256M16 248h256"/><path class="ln" d="M544 40v256M336 248h256"/><path class="ln" d="M240 40v256M16 264h256"/><path class="ln" d="M560 40v256M336 264h256"/><path class="ln" d="M256 40v256M16 280h256"/><path class="ln" d="M576 40v256M336 280h256"/><path class="ln" d="M272 40v256M16 296h256"/><path class="ln" d="M592 40v256M336 296h256"/><path style="fill:none;stroke:var(--ink);stroke-opacity:.45;stroke-width:1.2" d="M336 40v256M336 40h256M400 40v256M336 104h256M464 40v256M336 168h256M528 40v256M336 232h256M592 40v256M336 296h256"/><path style="fill:none;stroke:var(--ink);stroke-opacity:.45;stroke-width:1.6" d="M336 40v256M336 40h256M464 40v256M336 168h256M592 40v256M336 296h256"/><rect x="336" y="40" width="256" height="256" style="fill:var(--acc);fill-opacity:0.1;stroke:var(--acc);stroke-width:1.2"/><rect x="464" y="40" width="128" height="128" style="fill:var(--acc);fill-opacity:0.16;stroke:var(--acc);stroke-width:1.2"/><rect x="464" y="104" width="64" height="64" style="fill:var(--acc);fill-opacity:0.24;stroke:var(--acc);stroke-width:1.2"/><rect x="464" y="136" width="32" height="32" style="fill:var(--acc);fill-opacity:0.34;stroke:var(--acc);stroke-width:1.2"/><rect x="480" y="136" width="16" height="16" style="fill:var(--acc);fill-opacity:.95"/><text x="16" y="318">每轮信息只走一格，还像扩散一样越摊越淡；</text><text x="16" y="336">横穿 n 格要约 n² 轮</text><text x="336" y="318">每粗一层，一格覆盖 2×2 个细格；</text><text x="336" y="336">约 log n 层就跨过全图</text></svg><figcaption class="cap">压力方程是椭圆型的：不可压等于声速无穷大，任何一格的散度都要瞬间影响全域。局部迭代每步只在格子图上走一跳，像扩散一样摊开；共轭梯度也是一步一跳，但每步取最优组合，像波往前推，约 n 步；多重网格相当于在原图上加了跨越很远的「捷径边」，粗层的一跳等于细层的很多格。</figcaption></figure>
-<p>迭代不够时的表现和 VBD、AVBD 迭代不足时链条被拉长是同一回事：只做几十轮冻结旧态迭代，每轮只传一格，大尺度的散度消不掉，流体看起来可压、漏体积。所以真正的椭圆型求解要用多重网格、预条件共轭梯度这类全局方法。同一思路的还有：快速频率分解 解有源平衡方程（在频域一次解完，但只能用于规则周期域、不能有碰撞体）；直接法配嵌套剖分（递归把图切成两半来定消元顺序）；Copernicus Pyro 的 Point Pass（把块的偶极子合并到更粗的点集上，一次传递全局有效）；Smoke Solver 的 Single V-Cycle（只走一趟 V 循环，用精度换速度）。物理本身就是无穷快的，各种方法比的是用多少计算量去逼近这个全局响应。</p>
-<p>把体素当图（体素是点、相邻是边），微解算器里还用到好几种图算法：连通分量的 flood fill，液体被固体封住、没有自由液面时压力差一个常数不唯一，要先把各块流体分开处理（Component Index 场就是这个）；BFS 和形态学膨胀，Sparse Pyro 的活跃区每步向外扩几层，Gas Extrapolate 一层层取邻居平均；带权最短路，fast marching 就是网格上的 按距离逐个确定的最短路径，用来重建 SDF 和 FLIP 的窄带距离；图聚类，AMG 的粗化就是按耦合强弱给节点分组。</p>
-
-<p>你画过一张差分模板的草图：「嗯，这边有画了一个手稿的草图，但是画的不是特别好。」意思是把连续的微分算子换成差分算子，怎么换取决于选哪些邻点（模板），三维是 7 点（中心加 6 个邻居），二维是 5 点。草图里的蓝线是液面：模板只在液体里用，伸进空气的邻居压力取 0、不参与计算，这就是液面处矩阵系数会变的来源。</p>
+<p>迭代不足的表现与 VBD、AVBD 迭代不足时链条被拉长是同一现象：只做几十轮冻结旧态迭代，每轮只传一格，大尺度的散度消不掉，流体表现为可压、体积流失。所以真正的椭圆型求解要用多重网格、预条件共轭梯度这类全局方法。同一思路的还有：快速频率分解解有源平衡方程（在频域一次解完，但只适用于规则周期域、不能有碰撞体）；直接法配合嵌套剖分（递归地把图切成两半来确定消元顺序）；Copernicus Pyro 的 Point Pass（把块的偶极子合并到更粗的点集上，一次传递全局有效）；Smoke Solver 的 Single V-Cycle（只走一趟 V 循环，以精度换速度）。物理上的压力响应是瞬时的，各种方法比较的是用多少计算量逼近这个全局响应。</p>
+<p>把体素视为图（体素是节点、相邻是边），微解算器中还用到多种图算法：连通分量的 flood fill，液体被固体封住、没有自由液面时压力相差一个常数、不唯一，需要先把各团流体分开处理（Component Index 场即此用途）；广度优先搜索和形态学膨胀，Sparse Pyro 的活跃区每步向外扩几层，Gas Extrapolate 逐层取邻居平均；带权最短路，波前推进法就是格子上的按距离逐个确定的最短路径，用于重建 SDF 和 FLIP 的窄带距离；图聚类，代数多重网格的粗化就是按耦合强弱给节点分组。</p>
 <h2 id="同一个方程的四种解法">同一个方程的四种解法</h2>
 <div class="tw"><table>
 <colgroup>
@@ -1362,46 +1359,56 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 <tbody>
 <tr class="odd">
 <td>Gas Project Non Divergent</td>
-<td>均匀网格；MAC 用 PCG，中心采样用松弛法</td>
+<td>均匀格子；MAC 用 PCG，中心采样用松弛法</td>
 <td>固体 + 自由液面</td>
 <td>通用基础版</td>
 </tr>
 <tr class="even">
 <td>Gas Project Non Divergent Multigrid</td>
-<td>均匀网格；多重网格（首轮 Full Multigrid，之后 V-cycle），可选 OpenCL</td>
+<td>均匀格子；多重网格（首轮 Full Multigrid，之后 V-cycle），可选 OpenCL</td>
 <td>不支持碰撞体和自由液面</td>
 <td>烟雾 / Pyro：整个域都是流体，速度快很多</td>
 </tr>
 <tr class="odd">
 <td>Gas Project Non Divergent Variational</td>
-<td>均匀网格 + 体积分数权重（cut-cell）；PCG，预条件可选 MIC / 对角预条件 / 代数多重网格，可选 OpenCL</td>
+<td>均匀格子 + 体积分数权重（cut-cell）；PCG，预条件可选 MIC / 对角预条件 / 代数多重网格，可选 OpenCL</td>
 <td>固体 + 自由液面，亚体素精度</td>
 <td>FLIP 液体</td>
 </tr>
 <tr class="even">
 <td>Gas Project Non Divergent Adaptive</td>
-<td>八叉树：边界一圈细格子，内部逐级粗化；解完上采样回均匀网格并平滑</td>
+<td>八叉树：边界一圈细格子，内部逐级粗化；解完上采样回均匀格子并平滑</td>
 <td>同 Variational</td>
 <td>大水体（海洋、深水池），需在 FLIP Solver 打开 Solve Pressure with Adaptivity</td>
 </tr>
 </tbody>
 </table></div>
-<p>你纠正过我对这几个节点的介绍：「它求解压力有三个节点，一个多重网格，一个自适应，也就是八叉树，还有一个就是普通的版本。」区别可以一句话记：多重网格是同样的问题算得更快，自适应是把问题本身变小，两者可以叠加。Adaptive 真正的难点在大小格交界：邻居数不对称，邻域不平衡模板怎么写才能保持矩阵对称、让共轭梯度还能用，这是「八叉树在数值求解上的应用」里值得深挖的一块。</p>
-<p>AMG-PCG 在 Houdini 里有：Houdini 22 文档写明 Gas Project Non Divergent Variational 的 Use Multigrid Preconditioner 用的是代数多重网格做预条件，FLIP Solver 的 Solver 页有同一个开关，FLIP 的压力投影走的就是 Variational。Variational 用 AMG 而不用几何多重网格，原因是它按格子被液体、碰撞体覆盖的比例加权（cut-cell），系数在液面和斜面边界不规则，2×2×2 粗合会把边界信息抹掉，AMG 直接读矩阵就自然保留了。AMG 出现在「网格规则但系数不规则」的求解器上；代价是 setup 贵，矩阵每帧变就每帧重建。</p>
-<p>你问过「多重网格法和交错网格法是两种方法吗，那dop的sparse pyro用的也是多重网格multigrid」。它们在不同层：交错网格是离散方式（变量存在哪，决定 7 点模板），多重网格是 Ax = b 的解法（和 PCG、冻结旧态迭代同类），可以任意组合。DOP Sparse Pyro 的投影节点是 gasprojectnondivergentmultigrid（usefmg 开、maxiter 10、reltol 0.001），速度默认按体素中心采样（同位），可以改成 Faces。你接着说「说白了pyro没有用差分法求解压力，所以不需要交错网格，用了同位网格加多重网格」，这句要分开 DOP 和 COP：DOP 用的就是差分（差分写出散度、压力方程、压力梯度，多重网格只负责解），照样有棋盘问题；COP 才真的不解压力方程。值放在格子哪里、同位和交错的取舍，见 <a href="grid-layout.html">同位与交错</a>。</p>
+<p>求解压力的专用节点有三种：多重网格版、自适应（八叉树）版和普通版（Variational 是普通版的体积分数加权形式）。多重网格是把同一个问题算得更快，自适应是把问题本身变小，两者可以叠加。Adaptive 真正的难点在大小格交界：邻居数不对称，邻域不平衡模板要怎样写才能保持矩阵对称、使共轭梯度仍然可用，这是八叉树在数值求解上值得深入的部分。</p>
+<p>Houdini 22 文档写明 Gas Project Non Divergent Variational 的 Use Multigrid Preconditioner 使用代数多重网格做预条件，FLIP Solver 的 Solver 页有同一个开关，FLIP 的压力投影走的就是 Variational。Variational 用代数多重网格而不用几何多重网格，原因是它按格子被液体、碰撞体覆盖的比例加权（cut-cell），系数在液面和斜面边界处不规则，2×2×2 粗合会把边界信息抹掉，代数多重网格直接读矩阵，自然保留了这些信息。代数多重网格用在格子规则但系数不规则的求解器上；代价是 setup 贵，矩阵每帧改变就每帧重建。</p>
+<p>交错网格与多重网格处于不同层次：交错网格是离散方式（变量存放的位置，决定 7 点模板），多重网格是 Ax = b 的解法（与 PCG、冻结旧态迭代同类），两者可以任意组合。DOP Sparse Pyro 的投影节点是 gasprojectnondivergentmultigrid（usefmg 开、maxiter 10、reltol 0.001），速度默认按体素中心采样（同位），可以改成 Faces。DOP Pyro 用的仍是差分：差分写出散度、压力方程和压力梯度，多重网格只负责求解，所以同位采样照样有棋盘问题；真正不解压力方程的是 COP Pyro。</p>
+<h2 id="pcg-并行">PCG 在硬件上怎么并行</h2>
+<p>流体求解能在很短时间内算出千万级格子的压力，原因是预条件共轭梯度天然适合并行，而逐行消元这类直接法是严格串行的。</p>
+<pre class="txt"><code>for k in 0, 1, 2, ...:            # PCG 外层迭代，每轮 2 次全场归约
+    q = A·p                       # 稀疏矩阵乘向量：7 点模板扫描，每格一个线程
+    α = reduce(...)               # 全场归约 #1
+    x, r = 更新(x, r, α)
+    z = M⁻¹·r                     # 预条件：一次多重网格 V-cycle，或近似对称三角预条件
+    β = reduce(...)               # 全场归约 #2
+    p = z + β·p                   # 更新搜索方向</code></pre>
+<p>稀疏矩阵乘向量 q = A·p 是内层最耗时的一步，就是离散邻域不平衡算子：每格只读邻居上一轮的值，格子之间没有依赖，GPU 可以每格一个线程同时计算。点积要对全场求和，各线程先算乘积，再两两相加、四四相加，经 log N 步归约成一个标量。预条件子是并行的难点：近似对称三角预条件（MIC）里当前格依赖左侧和下方格子的最新结果，只能串行，这就是 Gas Project Non Divergent 选 MIC 时只能单线程的原因。绕开的办法是红黑着色：把格子按棋盘分成红黑两色，红格的邻居全是黑格，先并行计算所有红格，再并行计算所有黑格，即时回写式迭代的串行依赖由此拆开。</p>
 <h2 id="静电法">COP Pyro 的静电法：不解方程，直接求和</h2>
-<p>你问：「胡迪二十二出的那个 Cop Pyro……也是解泊松方程嘛，但是它用的是那个叫……库伦……静电静电法，有没有对应的节点呢？」节点是 Pyro Project Non-Divergent Electro Static，Pyro Block End 的 Pressure Projection 页（Iterations、Hourglass Filter、Feather Blocks、Point Pass）和它对应。思路：把每格的散度当成点电荷，压力就是电势（按 1/r 衰减），速度修正就是电场（按 1/r² 衰减）。散度为正的格子像「源」，周围每格都受到一个「往回吸」的修正，近的多远的少，全部加起来，一步「超距作用」。连续形式下也是这样看：散度就是抹开的电荷密度（小盒子穿出减穿入，再除以体积），压力投影就是解一个静电问题，再减掉电场。</p>
-<p>直接两两求和是 N² 的，算不动，所以分层近似：Voxel Kernel Size 范围内的近处逐个精确求和；Block Pass 把远处打包成块，每块的散度压成一对偶极子；Point Pass 再把块合并成更粗的点作用到全场，这就是 Barnes-Hut、快速多极子的思路。核被截断、远场是近似，一次去不干净，靠 Iterations 反复逼近；碰撞用迭代正交投影：每轮先把碰撞体内格子的速度重置为碰撞速度再投影，迭代越多碰撞越「硬」。</p>
-
-<p>你又问：「cop这样求解有什么劣势吗，我感觉这样省了算力的方式，好用的话dop早就用了」。四条：散度清不干净（近场只看 5 个体素、权重凭经验调、远场每个 leaf 只用一对偶极子，没有残差也没有收敛判据，体积不严格守恒，热烟推开空气的大尺度推挤偏弱）；边界和碰撞处理不了（无界空间的响应函数不知道墙在哪，COP 对碰撞体只设内部速度然后跳过，没有镜像电荷，绕障碍、箱内翻滚做不对）；不一定省（近场每体素要累加约 (2r)³ = 1000 个点，远场是体素数乘 leaf 数，而多重网格是 O(N)，分辨率大了反而划算）；hourglass 滤波是四阶平滑，会吃细节。它的真正优势是没有全局同步、没有迭代，全部是并行的局部累加，适合 GPU。</p>
-
-<h2 id="工程补丁教科书没讲但离不开的部分">工程补丁：教科书没讲、但离不开的部分</h2>
-<p>体积分数权重：Variational 和 Adaptive 需要 surfaceweights 和 collisionweights 两个场，通常由 Gas SDF to Fog 生成，记录每个格子（或格面）有多少比例在液体或固体里，这是 cut-cell 方法的输入，见 <a href="weights.html">权重进投影矩阵</a>。Use Sharp Collisions 是更精确的 cut-cell 碰撞，但会让速度不稳定，官方建议默认关闭。Surface Extrapolation Cells 把液面外推进碰撞体，曲面碰撞更稳，代价是流体会略微”粘”在固体上。Surface Pressure Field 让液面的定值边界从 p = 0 变成 p = p_surface，表面张力就是这么接进投影的。</p>
-<p>预条件子的并行性：MIC 收敛最快但是单线程；对角预条件（冻结旧态式）多线程友好，但需要约 6 倍迭代次数（待查），CPU 插槽多时反而可能更快。Adaptive 的热启动用上一步的压力作为初值，深水池里压力随深度线性增加、步间几乎不变，收敛会快很多。Multigrid 不支持碰撞的绕法是手动把碰撞体内的速度清零、再投影一次，重复几轮。中心采样速度场投影后可能残留棋盘、沙漏模式，要用 Gas Filter Hourglass Modes 专门过滤，这是 MAC 天然避免、同位网格必须打补丁的问题。Waterline 把水线以上的封闭边界改成开放边界，水池里的水能自然流出域外。</p>
+<p>Houdini 22 的 COP Pyro 同样是在处理有源平衡方程，但用静电法，对应节点为 Pyro Project Non-Divergent Electro Static，Pyro Block End 的 Pressure Projection 页（Iterations、Hourglass Filter、Feather Blocks、Point Pass）与之对应。思路是把每格的散度当作点电荷，压力就是电势（按 1/r 衰减），速度修正就是电场（按 1/r² 衰减）。散度为正的格子是源，周围每格都受到一个指向它的修正，近处大、远处小，全部叠加，一步完成超距作用。连续形式下同样如此：散度就是抹开的电荷密度（小盒子的流出减流入再除以体积），压力投影就是解一个静电问题，再减去电场；三维自由空间中的点源响应函数就是点电荷的势。</p>
+<p>直接两两求和是 N² 的，无法承受，所以分层近似：Voxel Kernel Size 范围内的近场逐个精确求和；Block Pass 把远处打包成块，每块的散度压缩成一对偶极子；Point Pass 再把块合并成更粗的点作用到全场，这是树状分层远场近似与快速多极子方法的思路。核被截断、远场是近似，一次清除不干净，依靠 Iterations 反复逼近；碰撞用迭代正交投影：每轮先把碰撞体内格子的速度重置为碰撞速度再投影，迭代越多碰撞越硬。</p>
+<p>它的劣势有四点：散度清除不彻底（近场只看 5 个体素、权重凭经验调、远场每个 leaf 只用一对偶极子，没有残差也没有收敛判据，体积不严格守恒，热烟推开空气的大尺度推挤偏弱）；无法处理边界和碰撞（无界空间的点源响应函数不知道墙的位置，COP 对碰撞体只设内部速度然后跳过，没有镜像电荷，绕障碍、箱内翻滚都做不对）；不一定省（近场每体素要累加约 (2r)³ = 1000 个点，远场是体素数乘 leaf 数，而多重网格是 O(N)，分辨率高时多重网格反而更划算）；hourglass 滤波是四阶平滑，会损失细节。精度靠迭代次数换取，不像预条件共轭梯度可以设误差阈值算到收敛。</p>
+<p>它真正的优势是适合 GPU 和稀疏 VDB：每格独立地对周围求和，没有共轭梯度每轮全局点积那样的同步，没有全局迭代，全部是并行的局部累加，适合 OpenCL；多重网格需要规整的粗层级，而块和点的分层天然跟随稀疏数据的分布。</p>
+<p>两种做法的结果差异直接可见：DOP 稀疏 Pyro 的压力投影求解全局线性系统，散度去除更彻底，结果更接近真实的不可压流动，火焰的撕裂感更明显；COP Pyro 的静电法是近似解，达不到同等的散度去除效果。</p>
+<h2 id="工程补丁教科书没讲但离不开的部分">求解器的附加处理</h2>
+<p>体积分数权重：Variational 和 Adaptive 需要 surfaceweights 和 collisionweights 两个场，通常由 Gas SDF to Fog 生成，记录每个格子（或格面）有多大比例在液体或固体中，这是 cut-cell 方法的输入，见<a href="weights.html">权重进投影矩阵</a>。Use Sharp Collisions 是更精确的 cut-cell 碰撞，但会使速度不稳定，官方建议默认关闭。Surface Extrapolation Cells 把液面外推进碰撞体，曲面碰撞更稳，代价是流体会略微粘附在固体上。Surface Pressure Field 使液面的定值边界从 p = 0 变为 p = p_surface，表面张力就是这样接入投影的。</p>
+<p>预条件子的并行性：MIC 收敛最快但只能单线程；对角预条件（冻结旧态式）多线程友好，但需要约 6 倍迭代次数（未核实），CPU 核心多时反而可能更快。Adaptive 的热启动用上一步的压力作初值，深水池中压力随深度线性增加、步间几乎不变，收敛会快得多。Multigrid 版不支持碰撞，变通做法是手动把碰撞体内的速度清零再投影一次，重复几轮。中心采样的速度场投影后可能残留棋盘、沙漏模式，要用 Gas Filter Hourglass Modes 专门过滤，这是 MAC 天然避免、同位网格必须额外处理的问题。Waterline 把水线以上的封闭边界改为开放边界，水池中的水能自然流出域外。</p>
 <h2 id="multigrid信息一次只传一格那就去粗网格">Multigrid：信息一次只传一格，那就去粗网格</h2>
-<p>原页开头的比喻：“压力方程（由散度求压力的方程）最难的地方是信息一次只传一格。多重网格的办法是到粗网格上去，一步跨很远。这个节点把多重网格直接当求解器用；FLIP 的 AMGPCG 则把它当 PCG 的预处理子用。同一个工具，两种用法。”</p>
-<p>一次局部更新等于信息从我这格传到邻居那格，传播 1 格，要横穿 n 格就需要 O(n) 次迭代。“这是硬下限，无法优化，只能绕开。”由散度求压力的方程是椭圆型的，任何一格的压力都受全域影响，所以这个下限躲不掉。所有加速方案本质上都在让信息传得更远：共轭梯度用 k 步搜索方向张成的空间（Krylov 空间）做多项式外推，k 步一次传 k 格；多重网格换粗网格，粗网格上一格等于细网格 2ᵈ 格。</p>
-<p>V-cycle 的流水线：</p>
+<p>压力方程最难之处在于信息一次只传一格。多重网格的办法是到粗层上去，一步跨很远。Gas Project Non Divergent Multigrid 把多重网格直接当求解器用；FLIP 的代数多重网格预条件共轭梯度（AMGPCG）则把它当 PCG 的预条件子用。同一个工具，两种用法。</p>
+<p>一次局部更新把信息从本格传到邻格，传播 1 格，横穿 n 格就需要 O(n) 次迭代。这是不可优化的下限，只能绕开。由散度求压力的方程是椭圆型的，任一格的压力都受全域影响，所以这个下限无法回避。所有加速方案本质上都在让信息传得更远：共轭梯度用 k 步搜索方向张成的矩阵幂次空间做多项式外推，k 步一次传 k 格；多重网格换到粗层，粗层上一格等于细层的 2ᵈ 格。</p>
+<p>V-cycle 的流程：</p>
 <pre class="txt"><code>v_cycle(层 l, 右端 b):
     x = smooth(x, b, ν₁)           # 前磨光：即时回写式迭代，消掉和本层格子尺度相当的高频误差
     r = b − A·x                     # 残差
@@ -1409,8 +1416,8 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
     e_c = (最粗层) ? 直接解 : v_cycle(l+1, r_c)
     x = x + prolong(e_c)            # 粗 → 细，插值放大后叠加修正
     x = smooth(x, b, ν₂)           # 后磨光：消掉插值引入的新高频噪声</code></pre>
-<p>为什么要分层：平滑器只擅长消除和网格尺度相当的高频误差，低频误差在细网格上消得极慢；但同一个低频误差到了粗网格上就变成了高频，又能被很快消掉。每一层只负责自己尺度的那一段频率。</p>
-<p>当预处理子时，外层是 PCG，每轮迭代里调一次 V-cycle 算 z = M⁻¹·r：</p>
+<p>分层的原因：平滑器只擅长消除与格子尺度相当的高频误差，低频误差在细层上消除极慢；同一个低频误差到了粗层上变成高频，又能被很快消除。每一层只负责自己尺度上的那一段频率。</p>
+<p>作为预条件子时，外层是 PCG，每轮迭代调用一次 V-cycle 计算 z = M⁻¹·r（通常只调用一次，不迭代到收敛）：</p>
 <pre class="txt"><code>for k = 0, 1, 2, ...:               # PCG 外层，全局；每轮 2 次全局求和（all-reduce）
     q = A·p                         # 稀疏矩阵乘向量：7 点模板扫描
     α = 全局求和 #1
@@ -1418,8 +1425,8 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
     z = M⁻¹·r                       # 就是一次 AMG V-cycle
     β = 全局求和 #2
     更新搜索方向 p</code></pre>
-<p>你的两条评论：“PCG 是外层，AMG 是里面的预条件子。每做一次 PCG 迭代，就调用一次 AMG V-cycle（通常就 1 次，不迭代到收敛）。”以及：“gas non divergence multigrid 是可以进入到 GPU 运行的。”</p>
-<p>预处理子是什么：矩阵 A 条件数很大时共轭梯度要迭代很多步，于是找一个容易求逆的近似矩阵 M ≈ A，改解 M⁻¹·A·x = M⁻¹·b。M 选得好，M⁻¹·A 就很接近单位矩阵 I，迭代步数大幅下降（原文写”几千步降到几步到几十步”，没有出处，这里删掉具体数字）。</p>
+<p>Gas Project Non Divergent Multigrid 可以在 GPU 上运行（Use OpenCL）。</p>
+<p>预条件子：矩阵 A 条件数很大时共轭梯度要迭代很多步，于是取一个容易求逆的近似矩阵 M ≈ A，改解 M⁻¹·A·x = M⁻¹·b。M 选得好，M⁻¹·A 就接近单位矩阵 I，迭代步数大幅下降。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -1441,7 +1448,7 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 </tr>
 <tr class="even">
 <td>Houdini 里</td>
-<td>本节点（Pyro 用）</td>
+<td>Gas Project Non Divergent Multigrid（Pyro 用）</td>
 <td>FLIP Solver 的 Use Multigrid Preconditioner</td>
 </tr>
 <tr class="odd">
@@ -1461,13 +1468,13 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>为什么本节点不支持碰撞和自由面，文档只说”不支持，但快得多”。原页的推断：几何多重网格靠规则的 2:1 粗化，碰撞体和液面会把格子切成半固体半流体，粗化后一个粗格可能一半在固体里，粗网格上的方程就不再代表细网格的问题；代数多重网格不看几何，只从 A 的非零结构里找耦合关系，所以能处理任意形状的边界，代价是矩阵结构一变就得重建层级（推断，待查）。</p>
-<p>几个参数和补丁：Stencil Field 只在值 &gt; 0.5 的体素上计算；Relative Tolerance 是误差降到初始误差的这个比例就停，场本来就接近无散时相对误差很难达到，用 Absolute Tolerance 兜底；Use Full Multigrid for First Iteration 第一次从粗到细完整走一遍给出好初值，之后用 V-cycle；Use Staggered Pressure Samples for Center-Sampled Velocity 把压力放在格子角点上解，避开中心采样的棋盘伪模态（和 Gas Filter Hourglass Modes 处理的是同一个问题）；Use OpenCL 用 GPU 做投影，驱动没配好或显存不够会失败；Treat Internal Faces as Closed 决定分片计算时内部切面当封闭还是开放，封闭能防止烟在切面处丢失，但会在切面上形成”涡墙”。碰撞的绕法是把碰撞体内的速度显式清零再重复投影，每次投影后再清零一次，来回几轮逼近”不穿墙”，清零这一步正是 Gas Enforce Boundary 的默认行为。</p>
-<p>原 AMGPCG 页的群友讨论”AMG 怕拓扑变化”：接触区域想自动细化，只在碰撞处加节点；但 AMG 的粗化层级和限制、插值矩阵是从原矩阵结构算出来的，节点一变就失效；重建预处理子很贵，可能抵消细化省下的时间；结论是不如在几套预制的固定拓扑网格之间切换。</p>
-<p>PCG 在硬件上怎么并行（稀疏矩阵乘向量、全局求和、MIC 为什么串行、红黑着色）放在 <a href="sparse.html">稀疏与存储</a>。</p>
-<figure class="ixg box"><span class="tag">原页配图 · Gas Project Non Divergent Multigrid</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d2854726800fa120c0afd7afc66a/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2025-11-18_030454.png" alt="原页配图 1" loading="lazy"></div></figure>
+<p>Multigrid 版为何不支持碰撞和自由面，文档只写明不支持但快得多。可能的原因是：几何多重网格依靠规则的 2:1 粗化，碰撞体和液面会把格子切成半固体半流体，粗化后一个粗格可能一半在固体中，粗层上的方程就不再代表细层的问题；代数多重网格不看几何，只从 A 的非零结构中找耦合关系，所以能处理任意形状的边界，代价是矩阵结构一变就要重建层级（未核实）。</p>
+<p>参数：Stencil Field 只在值 &gt; 0.5 的体素上计算；Relative Tolerance 指误差降到初始误差的该比例即停止，场本来就接近无散时相对误差很难达到，用 Absolute Tolerance 兜底；Use Full Multigrid for First Iteration 第一次从粗到细完整走一遍给出好初值，之后用 V-cycle；Use Staggered Pressure Samples for Center-Sampled Velocity 把压力放在格子角点上求解，避开中心采样的棋盘伪模态（与 Gas Filter Hourglass Modes 处理的是同一问题）；Use OpenCL 用 GPU 做投影，驱动未配置好或显存不足时会失败；Treat Internal Faces as Closed 决定分片计算时内部切面视为封闭还是开放，封闭能防止烟在切面处丢失，但会在切面上形成涡墙。碰撞的变通做法是把碰撞体内的速度显式清零再重复投影，每次投影后再清零一次，往返几轮逼近不穿墙，清零这一步正是 Gas Enforce Boundary 的默认行为。</p>
+<p>代数多重网格不适应拓扑变化：若想在接触区域自动细化、只在碰撞处加节点，代数多重网格的粗化层级以及限制、插值矩阵都是从原矩阵结构算出的，节点一变就失效；重建预条件子代价很高，可能抵消细化节省的时间。更可行的做法是在几套预制的固定拓扑格子之间切换。</p>
+<p>PCG 在硬件上的并行方式（稀疏矩阵乘向量、全局求和、MIC 为何串行、红黑着色）见<a href="sparse.html">稀疏与存储</a>。</p>
+<figure class="ixg box"><span class="tag">Gas Project Non Divergent Multigrid</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d2854726800fa120c0afd7afc66a/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2025-11-18_030454.png" alt="配图 1" loading="lazy"></div></figure>
 <h2 id="adaptive压力只在液面附近需要细节">Adaptive：压力只在液面附近需要细节</h2>
-<p>原页一句话：“压力只在液面附近需要细节，深处只需要大致正确。”所以液面附近用细格子，越往里格子越粗（自适应八叉树），压力解完再插值回细网格并平滑。方程和普通版完全一样，只是换了一张网格，未知数的数量大幅减少。需要在 FLIP Solver 上勾选 Solve Pressure with Adaptivity 才会生效；原始论文 a-practical-octree-liquid-simulator-with-adaptive.pdf 是原页附件。</p>
+<p>压力只在液面附近需要细节，深处只需大致正确。因此液面附近用细格子，越往内部格子越粗（自适应八叉树），压力解完再插值回细格子并平滑。方程与普通版完全相同，只是换了一套格子，未知数数量大幅减少。需要在 FLIP Solver 上勾选 Solve Pressure with Adaptivity 才会生效。</p>
 <pre class="txt"><code>octree = 沿液面保留最细的一条带（宽度 Fine-cell Bandwidth）
          往液体内部逐级变粗，最粗格 = 体素 × 2^(Octree Levels)
 p_oct  = solve(A_oct · p = b)                  # 在八叉树上解
@@ -1475,8 +1482,8 @@ for 每一级 (粗 → 细):
     p = upsample(p)                            # 上采样
     p = smooth(p, Clean-up Smoother Iterations)  # 去掉块状误差
 u_new  = u_star − (Δt/ρ)·G(p)</code></pre>
-<p>上采样加平滑这一步和多重网格 V-cycle 的上升阶段是同一个思路。</p>
-<p>“估计这里需要多高精度”在数值分析里叫误差指示器或细化准则，常见四类（原页这张表的绝对值竖线被当成了表格分隔，第三列丢了，这里重写）：</p>
+<p>上采样加平滑这一步与多重网格 V-cycle 的上升阶段是同一思路。</p>
+<p>估计某处需要多高精度，在数值分析中称为误差指示器或细化准则，常见四类：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -1494,17 +1501,17 @@ u_new  = u_star − (Δt/ρ)·G(p)</code></pre>
 <tr class="odd">
 <td>基于距离</td>
 <td>离特征边界的距离 |φ(x)| &lt; d</td>
-<td>液面附近细化，本节点就是这种</td>
+<td>液面附近细化，Adaptive 就是这种</td>
 </tr>
 <tr class="even">
 <td>基于梯度</td>
 <td>物理量变化率 |∇u| 大</td>
-<td>强剪切、涡旋区（补写）</td>
+<td>强剪切、涡旋区</td>
 </tr>
 <tr class="odd">
 <td>基于曲率</td>
 <td>界面曲率 |κ| 大</td>
-<td>薄片、液滴这类高曲率界面（补写）</td>
+<td>薄片、液滴这类高曲率界面</td>
 </tr>
 <tr class="even">
 <td>基于残差（后验）</td>
@@ -1513,15 +1520,13 @@ u_new  = u_star − (Δt/ρ)·G(p)</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>决定细化之后有两种做法：h-refinement 缩小格子尺寸 h，八叉树细分就是这种；p-refinement 格子不变，提高格子内插值多项式的阶数 p。</p>
-<p>为什么距离准则对液体够用：压力的”细节”主要来自边界，即液面的形状、碰撞体的形状；液体内部的压力基本是平滑的静水压分布，粗格子也能表示好，所以只按”离液面多远”决定粗细，已经抓住了误差的主要来源。如果内部也有需要细节的地方（比如强涡旋），Custom Fine-cell Field 里值为 1 的体素也会保留细格子，相当于手动补上一个梯度准则。</p>
-<p>其余参数：Use Gauss Seidel Smoother 选平滑器用即时回写式迭代（每次去噪更多）还是默认的并行冻结旧态迭代，两者每次成本相近；Use Pressure To Warm Start Solver 用上一步压力当初值，静态深水槽最有效；Surface / Surface Weights / Surface Pressure 和 Collision / Collision Weights / Collision Velocity / Use Sharp Collisions 与 Variational 版相同；Valid Field 标记哪些速度面被更新了，供后续外推使用；Surface Extrapolation Cells 在部分被碰撞体占据的体素里把液面延伸进碰撞体再建方程；Output Octree Visualization Geometry 输出八叉树格心点用于调试。限制：只支持均匀密度（变密度在粗化时没法正确合并）；FLIP Solver 文档说明 Enforce Air Incompressibility 不能和压力自适应同时用。什么时候值得开：分辨率高、水槽深时收益最大；浅水或飞溅为主的场景，液面附近的细带本来就占了大部分体素，省不了多少。这里的 Fine-cell Bandwidth 是求解网格的分辨率策略，和 SDF 窄带不是一条带，见 <a href="surface.html">自由液面与窄带</a>。</p>
+<p>决定细化之后有两种做法：h-refinement 缩小格子尺寸 h，八叉树细分即属此类；p-refinement 格子不变，提高格内插值多项式的阶数 p。</p>
+<p>距离准则对液体足够：压力的细节主要来自边界，即液面形状和碰撞体形状；液体内部的压力基本是平滑的静水压分布，粗格子也能很好地表示，所以只按离液面的距离决定粗细，已经抓住了误差的主要来源。若内部也有需要细节的区域（例如强涡旋），Custom Fine-cell Field 中值为 1 的体素也会保留细格子，相当于手动补上一个梯度准则。</p>
+<p>其余参数：Use Gauss Seidel Smoother 选择平滑器用即时回写式迭代（每次去噪更多）还是默认的并行冻结旧态迭代，两者每次成本相近；Use Pressure To Warm Start Solver 用上一步压力作初值，静态深水槽中最有效；Surface / Surface Weights / Surface Pressure 和 Collision / Collision Weights / Collision Velocity / Use Sharp Collisions 与 Variational 版相同；Valid Field 标记哪些速度面被更新，供后续外推使用；Surface Extrapolation Cells 在部分被碰撞体占据的体素中把液面延伸进碰撞体再建方程；Output Octree Visualization Geometry 输出八叉树格心点用于调试。限制：只支持均匀密度（变密度在粗化时无法正确合并）；FLIP Solver 文档说明 Enforce Air Incompressibility 不能与压力自适应同时使用。收益最大的情形是分辨率高、水槽深；浅水或以飞溅为主的场景，液面附近的细带本就占了大部分体素，节省不多。这里的 Fine-cell Bandwidth 是求解格子的分辨率策略，与 SDF 窄带不是同一条带，见<a href="surface.html">自由液面与窄带</a>。</p>
 <h2 id="pyro-和-flip-里的差别">Pyro 和 FLIP 里的差别</h2>
-<p>Pyro 整个域都是流体，没有自由液面，用 Multigrid 版当求解器最划算；FLIP 有自由液面（定值边界）和亚体素边界，用 Variational 或 Adaptive 版，多重网格只当预处理子。两者解的是同一个方程，差别只在边界条件和求解器的选择。</p>
-<blockquote class="src"><p>原笔记（4 篇）：Gas Project Non Divergent、MAC网格（太抽象了真重写并整合，用新的图）、Gas Project Non Divergent Multigrid、Gas Project Non Divergent Adaptive</p>
-</blockquote>
+<p>Pyro 整个域都是流体，没有自由液面，用 Multigrid 版当求解器最划算；FLIP 有自由液面（定值边界）和亚体素边界，用 Variational 或 Adaptive 版，多重网格只当预条件子。两者解的是同一个方程，差别只在边界条件和求解器的选择。</p>
 </article>
-<nav class="pn"><a href="weights.html"><span>← 10</span>权重进投影矩阵：surfaceweights 与 collisionweights</a><a class="n" href="tension.html"><span>12 →</span>表面张力：把曲率写进投影的右端</a></nav>
+<nav class="pn"><a href="../con/vbd.html"><span>←</span>VBD 与 XPBD：以点为中心还是以约束为中心</a><a class="n" href="weights.html"><span>→</span>权重进投影矩阵：surfaceweights 与 collisionweights</a></nav>
 </main>
 </body>
 </html>

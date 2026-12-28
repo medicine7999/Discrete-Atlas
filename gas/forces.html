@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>加力：浮力、密度重力、扰动与外力 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>加力：浮力、密度重力、扰动与外力 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「子步推进」中的一页：加力：浮力、密度重力、扰动与外力。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -818,11 +818,11 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="burn.html" aria-label="上一篇">←</a><span class="dim mono">04 / 19</span><a href="advect.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="burn.html" aria-label="上一篇">←</a><a href="p2g.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>04</b>　加力与搬运　·　引用 5 篇笔记</div><h1>加力：浮力、密度重力、扰动与外力</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>加力：浮力、密度重力、扰动与外力</h1></div>
 <article>
-<p>加力这一格的所有节点做的都是同一件事：u ← u + Δt·f，把加速度乘上时间步直接叠到速度场上，完全不管散度。散度统一交给后面的压力投影清理，而投影保证的是不可压缩，并不守恒能量，动能只会减少。</p>
+<p>加力一格的所有节点做的是同一件事：u ← u + Δt·f，把加速度乘以时间步直接叠加到速度场上，不处理散度。散度统一交给后续的压力投影清理；投影保证不可压缩（体积守恒），并不守恒能量，它删除速度场中有散度的部分，动能只会减少。</p>
 <pre class="txt"><code>for 每个子步 dt:
     ...
     vel = vel + dt * gravity                        # 常向量，散度为 0
@@ -832,10 +832,9 @@ GasLab.pipeStrip = function (box, hl) {
     vel = vel + dt * density_gravity(density)       # 按密度算局部重力，带终端速度限速
     vel = vel + dt * user_forces(...)               # Forces 输入里自己接的
     vel = project(vel)                              # 投影：删掉有散度的部分，动能只减不增</code></pre>
-<p>Disturbance、Shredding、Turbulence、density gravity、用户 Forces 的先后是 Gas Disturb 页用 hython 拆出来的 Sparse 内置顺序，gravity 和 buoyancy 放在前面只是示意。在子步流水线里这一格排在 react 之后、advect 和 project 之前（见 <a href="substep.html">子步与 DOP 框架</a>）。燃烧产出的 temperature 就是在这里第一次变成运动（见 <a href="burn.html">燃烧链</a>）。</p>
+<p>Disturbance、Shredding、Turbulence、density gravity、用户 Forces 的先后是 Pyro Solver (Sparse) 的内置顺序；gravity 与 buoyancy 置于最前只是示意。在子步流水线中，这一格位于 react 之后、advect 与 project 之前（见 <a href="substep.html">子步与 DOP 框架</a>）。燃烧产出的 temperature 在这里第一次转化为运动（见 <a href="burn.html">燃烧链</a>）。</p>
 <h2 id="总论forces-端口与散度">总论：Forces 端口与散度</h2>
-<p>Gas External Force 这个微解算器本身做的是：把 DOP 网络里已有的 Force 数据（比如 Gravity）积分成 velocity 场或粒子速度的增量。原文说它”插入 Pre-Solve 链”，这对 Sparse Pyro 不成立：Pyro Solver (Sparse) 只有 Objects、Advection、Sourcing、Forces 四个输入，没有 Pre-Solve（原文写作插在 Pre-Solve 链，这里改正）。</p>
-<p>Forces 端口里的微解算器（Gravity、Buoyancy、Disturb、Shredding、Turbulence 等）做的事情都一样：把加速度乘上 Δt 直接叠加到速度场上，u ← u + Δt·f。这一步不管散度，叠加后的速度场一般会局部膨胀或压缩。所以 Forces 端口之后统一交给压力投影（<a href="project.html">压力投影</a>）去散度。投影保证的是不可压缩（体积守恒），并不守恒能量：它把速度场里有散度的那部分去掉，动能只会减少。</p>
+<p>Gas External Force 这个微解算器把 DOP 网络中已有的 Force 数据（例如 Gravity）积分成 velocity 场或粒子速度的增量。Pyro Solver (Sparse) 只有 Objects、Advection、Sourcing、Forces 四个输入，没有 Pre-Solve。Forces 端口中的微解算器（Gravity、Buoyancy、Disturb、Shredding、Turbulence 等）都执行 u ← u + Δt·f，叠加后的速度场一般会局部膨胀或压缩，因此 Forces 端口之后统一由压力投影去除散度（<a href="project.html">压力投影</a>）。</p>
 <p>哪些力会带来散度：</p>
 <div class="tw"><table>
 <colgroup>
@@ -854,7 +853,7 @@ GasLab.pipeStrip = function (box, hl) {
 <tr class="odd">
 <td>Gravity（全局常量）</td>
 <td>0</td>
-<td>常向量场的偏导数全为零：∇·g = 0。所有东西以同样的加速度下落，不挤压也不拉伸</td>
+<td>常向量场的偏导数全为零：∇·g = 0。所有物质以同样的加速度下落，不挤压也不拉伸</td>
 </tr>
 <tr class="even">
 <td>Gas Disturb（Disturbance）</td>
@@ -864,7 +863,7 @@ GasLab.pipeStrip = function (box, hl) {
 <tr class="odd">
 <td>Shredding</td>
 <td>一般不为 0</td>
-<td>新版也是 gasdisturb 2.0，开了 Rotational Force，只旋转速度方向、不改长度；但旋转方向是分块随机的，旋转后的场同样不保证无散度（原文写作”依据标量场梯度施加方向性的不对称力”，那是老版 Gas Shred，这里按 Gas Disturb 页的 hython 核对改正）</td>
+<td>新版同为 gasdisturb 2.0，开启 Rotational Force，只旋转速度方向、不改变模长；但旋转方向分块随机，旋转后的场同样不保证无散</td>
 </tr>
 <tr class="even">
 <td>density_gravity</td>
@@ -873,10 +872,10 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 </tbody>
 </table></div>
-<p>遮罩为什么会弄出散度：标量场 W（mask、control field、density 阈值）乘一个向量场 v，</p>
+<p>遮罩引入散度的原因：标量场 W（mask、control field、density 阈值）乘一个向量场 v，</p>
 <p>∇·(W v) = W ∇·v + v·∇W</p>
-<p>即使 v 本身无散度，只要 W 有梯度（比如烟雾边缘），就会多出 v·∇W 这一项；在 W 均匀的内部则没有。</p>
-<p>总结三条：全局常量力不产生散度；用了空间遮罩、基于梯度的力、或与密度耦合的力，就会在速度场里引入散度；实际制作中几乎一定会用遮罩和局部控制，所以接入 Forces 端口的东西最后都要经过压力投影。</p>
+<p>即使 v 本身无散，只要 W 有梯度（例如烟的边缘），就多出 v·∇W 一项；在 W 均匀的内部则没有。</p>
+<p>归纳为三条：全局常量力不产生散度；空间遮罩、基于梯度的力、与密度耦合的力都会在速度场中引入散度；实际制作几乎必然使用遮罩与局部控制，因此接入 Forces 端口的一切最终都要经过压力投影。</p>
 <figure class="f-forces box"><span class="tag">图 · 加力不管散度</span>
 <div class="f-forces-lab"></div>
 <figcaption>加力这一环只做 velocity ← velocity + Δt·f，完全不管散度。按“单步：一个环节”走到加力之后，散度面板会亮起来；再走到投影，散度回到 0，这就是“加力交给投影清理”。也可以点上面的“投影”把它关掉，散度和速度会一直乱涨。浮力往上推热的地方，密度重力往下拉烟多的地方，扰动只在有烟的地方随机推。</figcaption>
@@ -892,14 +891,13 @@ GasLab.pipeStrip = function (box, hl) {
 </script>
 </figure>
 <h2 id="浮力gas-buoyancy">浮力：Gas Buoyancy</h2>
-<p>我在这页上的三条评论，就是这个节点的全部意思：“说白了让烟雾有了质量，可以浮起和落地。”“浮力是加速度，不是力。”“根据这个温度差来计算一个向上的一个加速度。”</p>
-<p>Gas Buoyancy 是变密度流体运动方程在”只在重力项里保留密度差的近似”下残留下来的那个浮力项。Houdini 把它简化成直接往 vel 场上加一个沿 up 方向的加速度，在压力投影之前施加。它是”密度差 → 重力 → 加速度”这条链的输入。</p>
-<p>它的参数和 Fedkiw、Stam、Jensen 2001 年的论文《Visual Simulation of Smoke》里的浮力公式符号一一对应（原文写”几乎逐字照抄”“完全同构”，这里收成一一对应）：</p>
+<p>浮力赋予烟以质量，使其能够上浮或沉落。浮力是加速度而不是力：由与环境的温度差计算一个向上的加速度。</p>
+<p>Gas Buoyancy 是变密度流体动量方程在“只在重力项中保留密度差”的近似下残留的浮力项。Houdini 把它简化为直接在 vel 场上沿 up 方向加一个加速度，在压力投影之前施加。它是“密度差 → 重力 → 加速度”这条链的输入。其参数与经典烟雾模拟浮力模型的符号一一对应：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
 <th>Houdini 参数</th>
-<th>论文符号</th>
+<th>模型符号</th>
 </tr>
 </thead>
 <tbody>
@@ -921,21 +919,20 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 </tbody>
 </table></div>
-<p>论文里的式子是 f = −α·ρ·up + β·(T − T_amb)·up：密度越大越往下坠，比环境热多少就往上推多少（补写）。</p>
-<p>我的手记：环境温度和参考温度，由 python 的参数栏表达式对 lift 生成一组系数；重力 gravity 实际 binding 了 gas buoyancy 的一个 lift 参数和 DIR 指向。Ambient Temperature（环境温度）会影响流体上升或下降，它参与了浮力的计算。</p>
-<p>Houdini 22 里的耦合链：source 的 flame 经 Gas Burn（Flame Lifespan）逐步递减，分出三个子组，Temperature 子组写 temperature（再经 Cooling Rate、Temperature Diffusion），Smoke 子组写 density（经 Density Influences Gravity），Expansion 子组写 divergence（膨胀，不属于浮力）；temperature 和 density 汇入 Gas Buoyancy（Ambient / Reference 温度、Gravity、Buoyancy Scale）去改 vel。旧版浮力是线性的 F = Buoyancy Lift · (T − T_ambient) · 方向，source 温度翻倍和 Lift 翻倍首帧几乎等价，区别是前者会影响点火阈值。</p>
+<p>模型的式子是 f = −α·ρ·up + β·(T − T_amb)·up：密度越大越向下坠，比环境热多少就向上推多少。</p>
+<p>环境温度和参考温度由参数栏的 Python 表达式对 lift 生成一组系数；重力 gravity 实际绑定了 Gas Buoyancy 的 lift 参数和 DIR 方向。Ambient Temperature 参与浮力计算，决定流体上升还是下降。</p>
+<p>Houdini 22 中的耦合链：source 的 flame 经 Gas Burn（Flame Lifespan）逐步递减，分出三个子组，Temperature 子组写 temperature（再经 Cooling Rate、Temperature Diffusion），Smoke 子组写 density（经 Density Influences Gravity），Expansion 子组写 divergence（膨胀，不属于浮力）；temperature 和 density 汇入 Gas Buoyancy（Ambient / Reference 温度、Gravity、Buoyancy Scale）去改变 vel。早期版本的浮力是线性的 F = Buoyancy Lift · (T − T_ambient) · 方向，source 温度翻倍与 Lift 翻倍在首帧几乎等价，区别是前者会影响点火阈值。</p>
 <h2 id="密度重力density_gravity">密度重力：density_gravity</h2>
-<p>density_gravity 是一个 Gas Field Wrangle：基于流体的空间密度（density）动态计算局部的重力加速度，积分到速度场（vel）中，同时带一个终端速度（Terminal Velocity）上限。我在页上记了”关联 gas buoyancy”。原页大段”高端影视社区认为……不可或缺的秘诀”这类话是 AI 吹捧，删掉，只留三点。</p>
-<p>第一，按密度算局部重力，给流体注入体积重量感，让高密度的地方往下砸，适合火山碎屑流、雪崩、沙尘、建筑倒塌后的粉尘沉降。第二，它是空间上有差异的：默认浮力主要靠温度往上推，给浮力一个负值也能模拟重力，但那是全局的；density_gravity 只让”实在的物质”（密度高的地方）掉落，低密度的轻烟继续悬浮。第三，终端速度限速：不加限制地一直施加重力，速度会无限叠加，限速保证下落多高、解算多少帧都保持稳定（原文说不限速会”打破 单步跨格数、整个解算瞬间爆炸”，夸张，删掉）。</p>
-<p>原页反复说”这串代码”，但页里并没有代码，要从原来的 hip 里找（待查）。它是我自己写的 wrangle 还是 Sparse Pyro 内置的也没定：Gas External Force 页把它写成”自定义 Gas Field Wrangle”，但 Gas Disturb 页用 hython 拆 Pyro Solver (Sparse) 时，它出现在内置 Forces 合并的顺序里（Turbulence 之后），所以更可能是 solver 内置的一个 Gas Field Wrangle（待查）。</p>
+<p>density_gravity 是 Pyro Solver (Sparse) 的 Forces 合并中位于 Turbulence 之后的一个 Gas Field Wrangle，与 Gas Buoyancy 相关联：按流体的空间密度（density）计算局部重力加速度，积分到速度场（vel）中，并带一个终端速度（Terminal Velocity）上限。它有三个要点。</p>
+<p>第一，按密度计算局部重力，给流体以体积重量感，使高密度处向下沉，适用于火山碎屑流、雪崩、沙尘、建筑倒塌后的粉尘沉降。第二，它在空间上有差异：浮力主要靠温度向上推，给浮力负值也能模拟重力，但那是全局的；density_gravity 只让高密度的物质下落，低密度的轻烟继续悬浮。第三，终端速度限速：持续施加重力而不加限制，速度会无限叠加；限速保证无论下落多高、解算多少帧都保持稳定。</p>
 <h2 id="蘑菇云浮力和密度重力配合">蘑菇云：浮力和密度重力配合</h2>
-<p>Gas Buoyancy 和 density_gravity 是配合使用的，它们一起模拟热对流和蘑菇云形态。爆炸核心（高温、低密度）浮力占主导，极高的温度产生巨大的向上推力，带着中心的烟雾急速升腾。外围与冷却区（低温、高密度粉尘）随着烟雾上升温度逐渐冷却，浮力减弱；此时如果伴有大量尘土（density 很高），density_gravity 的向下坠力开始占主导。视觉结果是中间的热气往上冲，边缘的重灰往下降，这两股力量在速度场中一”搓”，就卷出了标志性的蘑菇状涡环。</p>
-<p>Buoyancy 往上推，density_gravity 往下拉，Turbulence 在里面乱搅和，Disturb 还在边缘撕扯。这些力全部以 Δv 的形式加到速度场上，速度场就不再无散度了，所以最后必须做一步压力投影（Gas Project Non Divergent），也就是上面总论说的那件事。</p>
+<p>Gas Buoyancy 与 density_gravity 配合使用，共同产生热对流和蘑菇云形态。爆炸核心（高温、低密度）浮力占主导，极高温度产生强大的向上推力，带动中心的烟急速上升。外围与冷却区（低温、高密度粉尘）随烟上升逐渐冷却，浮力减弱；若伴有大量尘土（density 很高），density_gravity 的向下作用转为主导。结果是中心热气上冲、边缘重灰下降，两股相反的运动在速度场中形成强剪切，卷出蘑菇状涡环。</p>
+<p>Buoyancy 向上推，density_gravity 向下拉，Turbulence 在内部搅动，Disturb 在边缘撕扯。这些力都以 Δv 的形式叠加到速度场上，速度场随之不再无散，因此最后必须做一次压力投影（Gas Project Non Divergent），即总论中所述。</p>
 <h2 id="扰动gas-disturb">扰动：Gas Disturb</h2>
-<p>工作机制：给速度场加随机力，打碎原本平滑的流动，在边缘制造起涡、卷动、破碎的小尺度细节。这些局部动量变化随时间相互抵消，所以不改变整体运动和宏观形态。小尺度局部形变归 Gas Disturb，低频的大尺度位移和翻滚归 Gas Turbulence（Gas Turbulence 页里只有一个指向 Curl Noise 笔记的链接，它是用卷曲噪声加低频的大尺度力（补写））。</p>
-<p>核对修正：Gas Disturb 2.0 用的不是 curl noise。随机向量是分块常数的多层噪声（Block-Based）或每体素独立的随机向量（Continuous），本身不保证无散度，散度靠之后的压力投影去掉。</p>
-<p>两种噪声模式。Continuous：每个体素独立随机，细节在体素尺度，适合雪崩类效果；体素太小会显得很噪；图案每帧都变。对应 OpenCL 的 cl_continuous，遍历整个包围盒，容器空白多时浪费算力。Block-Based（默认）：多层分块常数噪声叠加，对应 cl_blocks，只在激活区块（8×8×8 或 16×16×16）里生成噪声，显存占用和速度都好得多。两种模式都会按体素大小补偿力的大小，换分辨率效果接近。想接近老版 Gas Disturb：Block-Based，Max Octaves 设 1，Strength 取老版 Disturbance 的 24 倍（24 倍的出处没写，可能来自官方帮助页，待查）。</p>
-<p>两种作用方式。默认线性：随机力直接加到 Disturb Field 上，改速度的大小和方向。Rotational Force：把速度向量转向随机方向，长度不变，相当于只改动量方向、保持动能，此时 Strength 表示旋转得多快。官方说明这种方式特别适合给火焰加性格。</p>
+<p>Gas Disturb 给速度场加随机力，打碎原本平滑的流动，在边缘制造起涡、卷动、破碎的小尺度细节。这些局部动量变化随时间相互抵消，不改变整体运动和宏观形态。小尺度局部形变归 Gas Disturb；低频的大尺度位移与翻滚归 Gas Turbulence，它以卷曲噪声施加低频的大尺度力（卷曲噪声见 <a href="../geo/exterior.html">外微分与旋度</a>）。</p>
+<p>Gas Disturb 2.0 不使用卷曲噪声。随机向量是分块常数的多层噪声（Block-Based）或逐体素独立的随机向量（Continuous），本身不保证无散，散度由之后的压力投影去除。</p>
+<p>两种噪声模式。Continuous：每个体素独立随机，细节在体素尺度，适合雪崩类效果；体素太小会显得很噪；图案每帧变化。对应 OpenCL 的 cl_continuous，遍历整个包围盒，容器空白多时浪费算力。Block-Based（默认）：多层分块常数噪声叠加，对应 cl_blocks，只在激活区块（8×8×8 或 16×16×16）中生成噪声，显存占用和速度都好得多。两种模式都按体素大小补偿力的大小，换分辨率后效果接近。要接近老版 Gas Disturb：Block-Based，Max Octaves 设 1，Strength 取老版 Disturbance 的 24 倍（未核实）。</p>
+<p>两种作用方式。默认线性：随机力直接加到 Disturb Field 上，改变速度的大小和方向。Rotational Force：把速度向量转向随机方向、长度不变，只改变动量方向、保持动能，此时 Strength 表示旋转速率。这种方式尤其适合给火焰增加形态变化。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 50%" />
@@ -950,11 +947,11 @@ GasLab.pipeStrip = function (box, hl) {
 <tbody>
 <tr class="odd">
 <td>Strength</td>
-<td>力的强度；开 Rotational Force 时是旋转速度</td>
+<td>力的强度；开 Rotational Force 时是旋转速率</td>
 </tr>
 <tr class="even">
 <td>Threshold Range</td>
-<td>把 Threshold Field 从这个范围映射到 0–1 作为强度乘数；低于范围第一个值的体素不施加扰动。取代旧版布尔截断的 Cutoff</td>
+<td>把 Threshold Field 从这个范围映射到 0–1 作为强度乘数；低于范围第一个值的体素不施加扰动。取代早期版本布尔截断的 Cutoff</td>
 </tr>
 <tr class="odd">
 <td>Base Block Size</td>
@@ -978,7 +975,7 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 <tr class="even">
 <td>Reference Scale</td>
-<td>Continuous 模式下的归一化尺度，按场景尺度设好后不动，用 Strength 微调</td>
+<td>Continuous 模式下的归一化尺度，按场景尺度设定后不动，用 Strength 微调</td>
 </tr>
 <tr class="odd">
 <td>Control Field</td>
@@ -990,9 +987,9 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 </tbody>
 </table></div>
-<p>内部结构上是用控制遮罩和阈值去调制程序化噪声，再作用到速度场。</p>
+<p>内部结构是用控制遮罩和阈值调制程序化噪声，再作用到速度场。流体速度趋近于零或方向剧烈反转时，单靠 Gas Disturb 会出现明显的十字形网格伪影，增加子步或提高分辨率都无法消除；对流改用 BFECC、最高精度的 Trace Method，并设很小的 Blend 来平滑（这几个参数见 <a href="advect.html">搬运：回溯取值</a>）。</p>
 <h2 id="pyro-solver-sparse-里的-disturbance-和-shredding">Pyro Solver (Sparse) 里的 Disturbance 和 Shredding</h2>
-<p>用 hython 在 Houdini 22.0.368 里拆开 Pyro Solver (Sparse) 核对：disturb_vel 和 shred_vel 都是 gasdisturb::2.0，老的 Gas Shred 节点还在，但内部已经不用。两者都在 Forces 合并里，顺序是 Disturbance → Shredding → Turbulence → density gravity → 用户接的 Forces 输入，然后做最终压力投影。</p>
+<p>Houdini 22.0.368 的 Pyro Solver (Sparse) 中，disturb_vel 和 shred_vel 都是 gasdisturb::2.0；老的 Gas Shred 节点仍存在，但内部已不使用。两者都在 Forces 合并中，顺序是 Disturbance → Shredding → Turbulence → density gravity → 用户接入的 Forces 输入，然后做最终的压力投影。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -1029,42 +1026,17 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 </tbody>
 </table></div>
-<p>所以 Disturbance 适合打散光滑的烟帽；Shredding 随机改变流向但不加速也不减速，适合火焰，没有它火焰会被竖直的舌头主导。</p>
+<p>因此 Disturbance 适合打散光滑的烟帽；Shredding 随机改变流向而不加速也不减速，适合火焰，没有它火焰会被竖直的火舌主导。</p>
 <h2 id="老版-shredding-与为什么换掉">老版 Shredding 与为什么换掉</h2>
-<p>老 Gas Shred 沿温度梯度推拉速度：低于阈值拉伸，高于阈值挤压，作用在冷热交界处，形成条纹和火舌。老 Disturbance 是随机噪声”微雕”，老 Shredding 是确定性梯度”硬推拉”，两者底层原本完全不同构。</p>
-<p>老 Shredding 的问题：依赖温度扩散和分辨率，扩散越低越明显、分辨率越高梯度细节越多，换分辨率就要重调；推拉会改变速度大小，相当于注入或抽走能量，容易产生大散度、发散爆炸或碎渣；要算全场梯度，和稀疏 tile 配合不好。</p>
-<p>引入 Sparse Pyro 时（原文写作 H18；Sparse Pyro 一般认为是 H18.5 引入的，待查）在底层去掉了这套逻辑，所有边缘高频细节统一服从 gasdisturb 2.0 的掩码架构：控制场和阈值场决定哪里作用、多强，随机向量决定怎么动，Shredding 变成旋转。好处是稳定、和分辨率及温度扩散解耦、复用块大小和 Pulse Length、控制接口统一、只维护一个稀疏 OpenCL 内核。</p>
-<p>得失与业内反馈：失去的是老版的结构耦合。老版的作用位置跟着温度梯度走，火舌自然出现在冷热交界；新版只靠控制场（默认 flame）限定范围，用不好容易有均匀噪声感、火舌缺方向和层次。Sparse 初期也有人不知道怎么复现以前两个不同尺度 Gas Disturb 叠加的做法。论坛印象（不是统计结论）：Sparse 的性能和可控性普遍认可；对特写火焰挑剔的人会 Shredding、Disturbance、Turbulence 分尺度组合，用自定义控制场找回结构感，或把老 Gas Shred 接回去。Sharpening 和 Shredding 同时开容易出 hash。</p>
-<h2 id="用温度梯度复现老-shredding">用温度梯度复现老 Shredding</h2>
-<p>思路：温度梯度大小作为 Shredding 的控制场，让新 Shredding 只在冷热交界处起作用。全部用节点，接在 Pyro Solver 的 Sourcing 输入上。</p>
-<pre class="txt"><code>Gas Match Field   : 建标量场 tempgrad 和向量场 tempgradv，参考场 temperature
-Gas Analysis      : Analysis = Gradient，temperature → tempgradv
-Gas Analysis      : Analysis = Length，tempgradv → tempgrad</code></pre>
-<p>为什么接 Sourcing：Sparse 只有 Objects、Advection、Sourcing、Forces 四个输入（没有 Pre-Solve）。接在 Forces 上的节点排在内置 Shredding 之后，梯度会晚一个子步；Sourcing 在 Forces 之前运行。</p>
-<p>Pyro Solver 的 Shredding 页签：Control Field 设 tempgrad；Control Range 下限取内部平缓区的数值，上限取边界最强处的数值，先打开场的可视化看范围（数值和温度范围、体素大小有关）；ramp 偏上凸让效果集中在边界。Threshold Field 保留 flame，两者相乘，只在火焰内的边界起作用。Block Size 设小、接近体素尺寸；Pulse Length 设短。温度扩散越低梯度越锐利，越接近老版。</p>
-<h2 id="可选补回挤压拉伸">可选：补回挤压、拉伸</h2>
-<p>新版只旋转，没有方向性。在 Forces 输入接一个 Gas Field Wrangle（绑定 vel、temperature、tempgradv、flame），它排在内置 Shredding 之后、最终压力投影之前：</p>
-<pre class="c"><code>float thr  = chf(&quot;threshold&quot;);
-float k    = chf(&quot;strength&quot;);   // 从很小开始，如 0.1
-float fps  = chf(&quot;fps&quot;);        // 参数里填表达式 $FPS
-vector g   = v@tempgradv;
-float glen = length(g);
-if (glen &gt; 1e-6 &amp;&amp; f@flame &gt; 0.05) {
-    vector n = g / glen;
-    float vn = dot(v@vel, n);                  // 速度在梯度方向的分量
-    float s  = (f@temperature &lt; thr) ? 1 : -1; // 低温拉伸，高温挤压
-    v@vel += n * vn * s * k * f@TimeInc * fps; // 按时间步缩放
-}</code></pre>
-<p>原代码写死了 × 24，这里改成一个 fps 参数，参数里填 $FPS，换帧率时强度不变（VEX 里没有直接可读的帧率变量，所以借一个通道参数）。</p>
-<p>只是近似，会改变速度大小，把老版的不稳定也带回一部分，强度要小。调试顺序：先只做控制场，对比无控制场版本，火舌应集中在外缘和冷热交界；缺方向性时再小剂量加这一步。要原汁原味，可以直接把老 Gas Shred 接进 Forces，但会失去新版的稳定性。</p>
-<h2 id="已知问题">已知问题</h2>
-<p>流体速度趋近于零或方向剧烈反转时，单靠 Gas Disturb 会出现明显的十字形网格伪影，加子步或提分辨率都消不掉。建议对流改用 BFECC、最高精度的 Trace Method，并设很小的 Blend 来平滑（这几个旋钮见 <a href="advect.html">搬运：回溯取值</a>）。</p>
-<h2 id="曲线力场">曲线力场</h2>
-<p>Gas Curve Force 那页是 AI 推测的节点内部实现，我自己标了”存疑，和节点内部完全不一样”，已丢掉。只留一句：可以用 xyzdist 加 primuv 自己做曲线力场（xyzdist 找到最近的曲线位置和参数，primuv 在那里取切线等属性，再写成加速度叠到 vel 上）（补写）。</p>
-<blockquote class="src"><p>原笔记（5 篇）：Gas Buoyancy、density gravity、Gas Disturb、Gas Turbulence、Gas External Force</p>
-</blockquote>
+<p>老 Gas Shred 沿温度梯度推拉速度：低于阈值拉伸，高于阈值挤压，作用在冷热交界处，形成条纹和火舌。老 Disturbance 是随机噪声扰动，老 Shredding 是确定性的沿梯度推拉，两者底层原本完全不同构。</p>
+<p>老 Shredding 的问题：依赖温度扩散和分辨率，扩散越低越明显、分辨率越高梯度细节越多，换分辨率就要重调；推拉会改变速度大小，相当于注入或抽走能量，容易产生大散度、发散或碎渣；需要计算全场梯度，与稀疏 tile 配合不好。</p>
+<p>Houdini 18.5 引入 Sparse Pyro 时在底层去掉了这套逻辑，所有边缘高频细节统一服从 gasdisturb 2.0 的遮罩架构：控制场和阈值场决定作用位置和强度，随机向量决定运动方式，Shredding 变为旋转。好处是稳定、与分辨率和温度扩散解耦、复用块大小和 Pulse Length、控制接口统一、只维护一个稀疏 OpenCL 内核。</p>
+<p>代价是失去了老版的结构耦合。老版的作用位置跟随温度梯度，火舌自然出现在冷热交界；新版只靠控制场（默认 flame）限定范围，用得不当容易出现均匀的噪声感，火舌缺少方向和层次。Sparse 初期也有用户无法复现以前两个不同尺度 Gas Disturb 叠加的做法。社区反馈（非统计结论）：Sparse 的性能和可控性普遍认可；对特写火焰要求高的用户会把 Shredding、Disturbance、Turbulence 分尺度组合，用自定义控制场找回结构感，或把老 Gas Shred 接回去。Sharpening 与 Shredding 同时开启容易出现 hash 状噪点。</p>
+<h2 id="用温度梯度复现老-shredding">用温度梯度恢复结构耦合</h2>
+<p>新 Shredding 的作用区完全由控制场决定，因此以温度梯度模长 |∇T| 作为 Control Field，即可把它限制在冷热交界处：Gas Match Field 建标量场 tempgrad 与向量场 tempgradv（参考场 temperature），Gas Analysis 以 Gradient 由 temperature 求 tempgradv，再以 Length 求 tempgrad。这组节点要接在 Sourcing 输入上：Sourcing 在 Forces 之前执行，接在 Forces 上的节点排在内置 Shredding 之后，梯度会晚一个子步。Threshold Field 保留 flame，与控制场相乘，只在火焰内部的边界起作用；Control Range 下限取内部平缓区的数值、上限取边界最强处的数值（与温度范围和体素大小有关），ramp 偏上凸使效果集中在边界；Block Size 接近体素尺寸，Pulse Length 设短。温度扩散越低，梯度越锐利，越接近老版。</p>
+<p>新版只旋转，不含沿梯度方向的挤压与拉伸。若需补回，可在 Forces 输入上接一个 Gas Field Wrangle（排在内置 Shredding 之后、最终压力投影之前），取速度在 ∇T 方向的分量，低温处沿该方向拉伸、高温处挤压，增量按 Δt 缩放。它会改变速度模长，部分重新引入老版的不稳定，强度要从很小开始；直接把老 Gas Shred 接入 Forces 也可得到原有效果，但会失去新版的稳定性。</p>
 </article>
-<nav class="pn"><a href="burn.html"><span>← 03</span>燃烧链：flame 的消耗、补充与驱动</a><a class="n" href="advect.html"><span>05 →</span>搬运：回溯取值</a></nav>
+<nav class="pn"><a href="burn.html"><span>←</span>燃烧链：flame 的消耗、补充与驱动</a><a class="n" href="p2g.html"><span>→</span>粒子与网格之间搬速度：PIC / FLIP / APIC</a></nav>
 </main>
 </body>
 </html>

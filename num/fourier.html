@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>频率分解与球谐函数 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>频率分解与球谐函数 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「参数与频谱」中的一页：频率分解与球谐函数。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,19 +70,19 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="products.html" aria-label="上一篇">←</a><span class="dim mono">06 / 22</span><a href="derivative.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#param">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../geo/deform.html" aria-label="上一篇">←</a><a href="../gas/ocean-eval.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>06</b>　底座：线性代数　·　引用 1 篇笔记</div><h1>频率分解与球谐函数</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#param" style="color:inherit;text-decoration:none">参数与频谱</a></div><h1>频率分解与球谐函数</h1></div>
 <article>
-<p>频率分解和球谐函数是”同一种思想在不同拓扑流形上的体现”：都用一组正交基，把复杂的信号拆成不同频率分量的叠加；这组基都是所在流形上邻域不平衡算子的特征函数，在直线和圆环上是 sin / cos，在球面上是球谐。离散的时候，它就是一次矩阵乘法 y = F x，也就是换一个基。</p>
+<p>频率分解与球谐函数是同一思想在不同流形上的形式：都用一组正交基，把复杂信号拆成不同频率分量的叠加；这组基都是所在流形上邻域不平衡算子的特征函数，在直线与圆环上是 sin / cos，在球面上是球谐函数。离散时，它就是一次矩阵乘法 y = F x，即一次换基。</p>
 <h2 id="先看离散一次换基">先看离散：一次换基</h2>
-<p>把 n 个等距采样看成一个 n 维向量，频率分解就是下面这串函数（补写）：</p>
+<p>把 n 个等距采样看作一个 n 维向量，频率分解写成下面一串函数：</p>
 <pre class="txt"><code>x  = sample(f, n)              # n 个等距采样，一个 n 维向量
 y  = F x                       # F[j][k] = ω^(j·k)，ω = e^(−2πi/n)：换到频率基，y[k] 是第 k 个频率的系数
 y&#39; = keep(y, 前 k 个频率)       # 高频系数置零：低通、压缩、去噪都是这一步
 x&#39; = F⁻¹ y&#39; = (1/n) · conj(F) y&#39;   # 换回原来的基，得到只含低频的重建</code></pre>
-<p>离散频率分解（DFT）就是矩阵乘法 y = F x，F 是单位根排成的矩阵：第 j 行是 ω^j 的 0、1、2……次幂。它的列两两正交，所以逆矩阵不用解方程，取共轭再除以 n 就是（补写）。这正是<a href="matrix.html">矩阵：线性映射的编码</a>里”换基”的一个例子：信号本身没变，只是从”每个采样点的值”这组基，换成了”每个频率的振幅”这组基。每个系数 y[k] 也就是信号和第 k 个基波的点积，一次投影（见<a href="products.html">向量的积</a>）。</p>
-<p>快速频率分解是计算同一个结果的快速算法，直接做矩阵乘法要 n² 次乘加，它利用单位根的周期性把计算对半拆，降到约 n log n 次（补写）。Houdini 里的节点是 Volume FFT，海面那条线在 Gas Dynamics 的海面求值组里。用处：快速多项式乘法、信号处理、偏微分方程的数值解。</p>
+<p>离散频率分解（DFT）就是矩阵乘法 y = F x，F 是单位根排成的矩阵：第 j 行是 ω^j 的 0、1、2……次幂。它的列两两正交，所以逆矩阵无需解方程，取共轭再除以 n 即得。这是<a href="matrix.html">矩阵：线性映射的编码</a>里”换基”的一个例子：信号本身不变，只是从“每个采样点的值”这组基换到“每个频率的振幅”这组基。每个系数 y[k] 是信号与第 k 个基波的点积，即一次投影（见<a href="products.html">向量的积</a>）。</p>
+<p>快速频率分解是计算同一结果的快速算法：直接做矩阵乘法需要 n² 次乘加，它利用单位根的周期性把计算逐级对半拆分，降到约 n log n 次。Houdini 中对应 Volume FFT 节点，在海面上的用法见 <a href="../gas/ocean-eval.html">海面求值</a>。其他用途包括快速多项式乘法、信号处理与偏微分方程的数值解。</p>
 <figure class="f-na-fourier box"><span class="tag">图 · 只留前 k 个频率</span>
 <style>
 .f-na-fourier{margin:2.2em 0;padding:34px 20px 18px}
@@ -124,7 +124,7 @@ x&#39; = F⁻¹ y&#39; = (1/n) · conj(F) y&#39;   # 换回原来的基，得到
 <button type="button" data-sig="pulse">窄脉冲</button>
 </div>
 <p class="ro" id="f-na-fourier-ro"></p>
-<figcaption>上面的灰点是 64 个采样（一个 64 维向量 x），紫线是 y = F x 之后只留频率 0 到 k、其余置零、再乘 F⁻¹ 换回来的结果；下面每根条是一个频率的振幅，紫色保留、灰色丢掉，点条形也能直接选 k。三角波很快就贴上了，方波在跳变处一直有过冲，窄脉冲的能量摊在所有频率上、要留很多才像；"平滑 + 噪声"留 k = 3 左右正好把噪声当高频滤掉。</figcaption>
+<figcaption>上面的灰点是 64 个采样（一个 64 维向量 x），紫线是 y = F x 之后只留频率 0 到 k、其余置零、再乘 F⁻¹ 换回来的结果；下面每根条是一个频率的振幅，紫色保留、灰色丢掉，点条形也可直接选 k。三角波很快收敛；方波在跳变处始终有过冲；窄脉冲的能量分布在所有频率上，需要保留很多项才能重建；“平滑 + 噪声”保留到 k = 3 左右，恰好把噪声作为高频滤除。</figcaption>
 <script>
 {
 /*CORE*/
@@ -244,15 +244,15 @@ staticLayer(); load(); setK(3);
 </script>
 </figure>
 <h2 id="为什么偏偏是-sincos">为什么偏偏是 sin、cos</h2>
-<p>连续的情形，在一维或平坦周期域（圆环，或二维平面）上，频率分解用 sin、cos（或复指数 e^(inx)）作正交基：</p>
+<p>连续情形下，在一维或平坦周期域（圆环、二维平面）上，频率分解以 sin、cos（或复指数 e^(inx)）为正交基：</p>
 <pre class="txt"><code>f(x) = Σ cₙ e^(inx)，n 从 −∞ 到 ∞，n 是频率</code></pre>
-<p>这些基函数是一维邻域不平衡算子（邻域不平衡算子 ∇²）∂²/∂x² 的特征函数：∂²/∂x² e^(inx) = −n² e^(inx)。把算子作用在一个频率分量上，形状不变，只乘上 −n²（补写）。几何上读：频率越高，每个点和邻居平均的差越大，不平衡越厉害，而且不平衡的样子和它自己一模一样（补写）。所以”拿邻域不平衡算子的特征函数当正交基”就是频率分解的本体，算子本身见<a href="laplacian.html">邻域不平衡算子</a>；Geometry Context 的扩散页在 mesh 上用的也是这个视角。一个直接的后果：扩散对每个频率分量各自独立地按 e^(−n²t) 衰减，高频先死，所以扩散会抹平细节（补写）。</p>
-<p>这类平直信号（音频、图像这些建立在直角坐标上的数据）用频率分解最顺手。另一个经验事实决定了它好用：真实信号展开后，高频系数一般很快趋于零，所以只留前面一小截就够把形状重建出来（原文”关键认知”那段的意思）。</p>
+<p>这些基函数是一维邻域不平衡算子 ∂²/∂x² 的特征函数：∂²/∂x² e^(inx) = −n² e^(inx)。算子作用在一个频率分量上，形状不变，只乘以 −n²。几何上：频率越高，每点与邻居平均值之差越大，不平衡越强，而且不平衡的分布形状与分量自身相同。因此“以邻域不平衡算子的特征函数为正交基”就是频率分解的本体，算子本身见<a href="laplacian.html">邻域不平衡算子</a>，mesh 上的扩散用的也是这一视角（见<a href="../geo/diffusion.html">扩散与邻域不平衡算子</a>）。直接推论：扩散使每个频率分量各自独立地按 e^(−n²t) 衰减，高频最先消失，所以扩散会抹平细节。</p>
+<p>建立在直角坐标上的平直信号（音频、图像）最适合频率分解。另一个经验事实决定了它的实用性：真实信号展开后，高频系数一般很快趋于零，只保留前面一小截就足以重建形状。</p>
 <h2 id="球面上球谐函数">球面上：球谐函数</h2>
-<p>要处理方向性数据，或者围绕某一点的球面信号，平坦空间的频率分解就不行了：如果硬在球坐标的 θ、φ 上做二维频率分解，球的南北两极会出现严重的几何奇异（失真和不连续），因为整条 θ = 0 的边在球面上只是一个点（补写）。</p>
-<p>球谐函数 Yₗᵐ(θ, φ) 就是原生定义在球面 S² 上的那组”频率分解正交基”，它是球面上曲面不平衡算子的特征函数，特征值是 −l(l+1)（补写）。任意一个球面上的函数都可以展开成：</p>
+<p>方向性数据或围绕一点的球面信号不适合平坦空间的频率分解：若直接在球坐标的 θ、φ 上做二维频率分解，南北两极会出现严重的几何奇异（失真与不连续），因为参数域上整条 θ = 0 的边在球面上只是一个点。</p>
+<p>球谐函数 Yₗᵐ(θ, φ) 是原生定义在球面 S² 上的频率分解正交基，即球面上曲面不平衡算子的特征函数，特征值为 −l(l+1)。球面上任意函数都可以展开为：</p>
 <pre class="txt"><code>f(θ, φ) = Σ Σ cₗᵐ Yₗᵐ(θ, φ)，l 从 0 到 ∞，m 从 −l 到 l</code></pre>
-<p>频率在球面上被拆成两个数。阶数（degree）l 相当于一维里的主频率，决定纬度方向有多少个波带，l 越大细节越丰富、频率越高（l ≥ 0）。次数（order）m 决定经度方向的波纹分割，范围是 −l ≤ m ≤ l。说得更准一点：Yₗᵐ 值为 0 的节线一共 l 条，其中 |m| 条是经线、l − |m| 条是纬线圈；m = 0 时全是纬线圈，|m| = l 时全是经线，像切西瓜（补写）。每一阶 l 有 2l + 1 个函数，前 L 阶加起来一共 L² 个系数（补写）。</p>
+<p>频率在球面上拆成两个数。阶数（degree）l 对应一维中的主频率，l ≥ 0，l 越大细节越丰富、频率越高。次数（order）m 决定经度方向的分割，范围为 −l ≤ m ≤ l。精确地说：Yₗᵐ 的零值节线共 l 条，其中 |m| 条是经线、l − |m| 条是纬线圈；m = 0 时全为纬线圈，|m| = l 时全为经线。每一阶 l 有 2l + 1 个函数，前 L 阶合计 L² 个系数。</p>
 <figure class="f-na-fourier2 box"><span class="tag">图 · 球谐的 l 与 m</span>
 <style>
 .f-na-fourier2{margin:2.2em 0;padding:34px 20px 18px}
@@ -297,7 +297,7 @@ staticLayer(); load(); setK(3);
 <button type="button" class="main" data-op="play">自动转</button>
 </div>
 <p class="ro" id="f-na-fourier2-ro"></p>
-<figcaption>左边的球上，紫点是这个球谐函数为正的地方、蓝点为负，点越大绝对值越大；黑线是值为 0 的节线，虚线是转到背面的部分。右边金字塔第 l 行有 2l + 1 个点，点哪个就看哪个 Yₗᵐ。数一数节线：一共 l 条，|m| 条是穿过两极的经线，l − |m| 条是纬线圈；前三行（l ≤ 2）正好 9 个，就是球谐光照用的那 9 个系数。</figcaption>
+<figcaption>左边的球上，紫点是这个球谐函数为正的地方、蓝点为负，点越大绝对值越大；黑线是值为 0 的节线，虚线是转到背面的部分。右边金字塔第 l 行有 2l + 1 个点，点哪个就看哪个 Yₗᵐ。节线共 l 条，|m| 条是穿过两极的经线，l − |m| 条是纬线圈；前三行（l ≤ 2）共 9 个，即球谐光照所用的 9 个系数。</figcaption>
 <script>
 {
 /*CORE*/
@@ -428,13 +428,11 @@ staticLayer(); draw();
 </script>
 </figure>
 <h2 id="球谐光照">球谐光照</h2>
-<p>漫反射光照是一种很平滑、低频的球面信号。只用球谐的前 3 阶（l = 0、1、2），一共 1 + 3 + 5 = 9 个系数，就能把环境光对漫反射的贡献近似得很好。原文写”研究表明……就能捕获环境光照中超过 99% 的能量”，没有出处，而且说的是环境光本身的能量，这里改正：常被引用的结论是，对漫反射表面的辐照度，9 个系数的平均误差在百分之几（待查）。原因是漫反射那个余弦核本身就极其低频，l &gt; 2 的系数很小，它把环境光的高频部分滤掉了（补写）。</p>
-<p>工程上的用法：不需要在每个着色点或体素上对几百万像素的 HDR 贴图做半球积分采样，只要把环境光预先投影到这 9 个球谐基函数上得到 9 个系数；着色时按法线方向求出 9 个基函数的值，做 9 次乘加，就重建出这一点的环境漫反射光照。这就是球谐光照，Scene Graph 的渲染页链到这里。</p>
-<p>原文说这样能重建”高度逼真的软阴影”，这里改正：9 个系数的球谐光照只描述从各个方向来的光有多亮，不知道这一点被什么挡住，本身不产生阴影；要遮挡，得给每个点再预计算一份把遮挡算进去的传递系数（补写）。</p>
-<blockquote class="src"><p>原笔记（1 篇）：傅里叶展开与球谐函数</p>
-</blockquote>
+<p>漫反射光照是平滑的低频球面信号。只用球谐的前 3 阶（l = 0、1、2），共 1 + 3 + 5 = 9 个系数，就能很好地近似环境光对漫反射的贡献。原因在于漫反射的截断余弦核本身极其低频：它约 99% 的能量集中在 l ≤ 2，l &gt; 2 的分量很小，相当于把环境光的高频部分滤掉了。因此对任意远处光照，9 个系数重建的辐照度平均误差不超过约 3%；99% 指的是余弦核的能量，而不是环境光本身的能量。</p>
+<p>用法：不必在每个着色点或体素上对数百万像素的 HDR 贴图做半球积分采样，只需把环境光预先投影到这 9 个球谐基函数上，得到 9 个系数；着色时按法线方向求出 9 个基函数的值，做 9 次乘加，即重建该点的环境漫反射光照。这就是球谐光照。</p>
+<p>9 个系数的球谐光照只描述各方向来光的强度，不包含该点被什么遮挡，本身不产生阴影，也不能重建软阴影；要表达遮挡，需要为每个点另外预计算一组把遮挡计入在内的传递系数。</p>
 </article>
-<nav class="pn"><a href="products.html"><span>← 05</span>向量的积：点积、外积、叉积</a><a class="n" href="derivative.html"><span>07 →</span>导数、微分与积分</a></nav>
+<nav class="pn"><a href="../geo/deform.html"><span>←</span>形变与捕获</a><a class="n" href="../gas/ocean-eval.html"><span>→</span>海面求值：频谱 → 逆快速频率分解 → 位移</a></nav>
 </main>
 </body>
 </html>

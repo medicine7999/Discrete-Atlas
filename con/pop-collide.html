@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>POP 碰撞后的行为 · 约束动力学笔记</title>
-<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<title>POP 碰撞后的行为 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「粒子与约束」中的一页：POP 碰撞后的行为。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,13 +70,13 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="pop-step.html" aria-label="上一篇">←</a><span class="dim mono">13 / 13</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#part">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="pop-step.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>13</b>　POP　·　引用 3 篇笔记</div><h1>POP 碰撞后的行为</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#part" style="color:inherit;text-decoration:none">粒子与约束</a></div><h1>POP 碰撞后的行为</h1></div>
 <article>
-<p>POP 撞到东西之后做什么，由 Collision Behavior 选五种之一；其中粘（Stick）和滑（Slide）不是一次性的反应，而是靠粒子身上记住的”锚点”（pospath / posprim / posuv）每一步把粒子重新吸回表面。粘就是每步回到锚点；滑就是每步沿法线反方向打一条射线，找新的锚点，直到速度朝外离开表面。</p>
+<p>POP 粒子碰撞后的处理由 Collision Behavior 在五种行为中选择；其中粘附（Stick）和滑动（Slide）不是一次性的响应，而是依靠粒子记录的锚点（pospath / posprim / posuv）每一步把粒子重新吸回表面。粘附是每步回到锚点；滑动是每步沿法线反方向发射一条射线寻找新锚点，直到速度朝外离开表面。</p>
 <h2 id="五种行为">五种行为</h2>
-<p>Collision Behavior 决定碰撞后的行为：Unchanged 不做任何改变；Die 立即死亡；Stop 在碰撞发生那一刻立即停下——用户原话：“因为碰撞检测精度的原因，停止的位置不一定在碰撞表面”；Stick 粘在碰撞表面；Slide 顺着碰撞表面滑动，类似雨水滑落。它们在 POP Solver 一步里属于碰撞预测之后的碰撞响应阶段，见 <a href="pop-step.html">POP 一步的流程</a>。</p>
+<p>Unchanged 不做任何改变；Die 立即死亡；Stop 在碰撞发生的时刻立即停止，受碰撞检测精度限制，停止位置不一定恰在碰撞表面上；Stick 粘在碰撞表面；Slide 沿碰撞表面滑动，如雨水沿表面滑落。它们在 POP Solver 一步中属于碰撞预测之后的碰撞响应阶段，见 <a href="pop-step.html">POP 一步的流程</a>。</p>
 <figure class="f-pop-collide box"><span class="tag">图 · 碰撞后的行为</span>
 <style>
 .f-pop-collide{margin:2.2em 0;padding:34px 20px 18px}
@@ -118,7 +118,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <button id="f-pop-collide-reset">重置</button>
 </div>
 <p class="ro" id="f-pop-collide-ro"></p>
-<figcaption>粒子从上方落到一块折线斜面（/obj/ramp，两个 prim）和地面（/obj/ground）上。上排按钮选碰撞后的行为。Stop 停下的位置由检测那一刻决定，不一定恰在面上，图里量出偏差 δ；Stick 记住锚点 pospath / posprim / posuv，每步用 primuv 取点再 ptransform 回当前空间，打开"面在动"时粘住的粒子跟着面走，而 Stop 停下的留在原地；Slide 时速度去掉法向分量沿切线走，每步从 P + 2d·N 沿 −N 打一条长 4d 的射线找新锚点，到折角处速度朝外就松手（sliding = 2，下一步降为 0），射线打空也松手。点一颗粒子看它的状态和锚点。</figcaption>
+<figcaption>粒子从上方落到一块折线斜面（/obj/ramp，两个 prim）和地面（/obj/ground）上。上排按钮选碰撞后的行为。Stop 停下的位置由检测那一刻决定，不一定恰在面上，图里量出偏差 δ；Stick 记住锚点 pospath / posprim / posuv，每步用 primuv 取点再 ptransform 回当前空间，打开"面在动"时粘住的粒子跟着面走，而 Stop 停下的留在原地；Slide 时速度去掉法向分量沿切线走，每步从 position + 2d·normal 沿 −normal 打一条长 4d 的射线找新锚点，到折角处速度朝外就松手（sliding = 2，下一步降为 0），射线打空也松手。点一颗粒子看它的状态和锚点。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-pop-collide');
@@ -391,7 +391,7 @@ if (!reduce && 'IntersectionObserver' in window) {
 </script>
 </figure>
 <h2 id="stick每步吸回锚点">Stick：每步吸回锚点</h2>
-<p>把粒子重新吸附到 <span class="citation" data-cites="pospath">@pospath</span> / <span class="citation" data-cites="posprim">@posprim</span> / <span class="citation" data-cites="posuv">@posuv</span> 记下的那块几何面上，并同步它的速度：</p>
+<p>把粒子重新吸附到 <code>pospath</code> / <code>posprim</code> / <code>posuv</code> 记录的那块几何面上，并同步其速度：</p>
 <pre class="c"><code>if (s@pospath != &quot;&quot; &amp;&amp; i@posprim &gt;= 0)            // 防御：刚释放或数据无效时不访问
 {
     string oppath = s@pospath;                     // ① 目标几何的路径
@@ -402,20 +402,15 @@ if (!reduce && 'IntersectionObserver' in window) {
     @v = primuv(oppath, &quot;v&quot;, i@posprim, v@posuv);  // ④ 在几何本地空间取插值后的速度
     @v = vtransform(oppath, &quot;space:current&quot;, @v);  // ⑤ 向量用 vtransform（不含平移）
 }</code></pre>
-<p>primuv 的参数顺序是 (geometry, attrib, primnum, uv)，返回值在几何本地空间。对三角形它按重心坐标插值，对四边形是双线性插值，对 NURBS / 细分曲面按曲面公式（原文写作”对 polygon 做三角重心插值”，四边形并不是，这里改正）。</p>
-<p>点用 ptransform，向量用 vtransform。ptransform 处理点坐标，包括旋转、缩放、平移和父级层级（space:current 指当前 DOP / OBJ 空间）；vtransform 只应用旋转和缩放、不加平移。漏了 vtransform 的隐患：目标 mesh 恰好和世界坐标对齐时看不出问题，一旦 mesh 有缩放、旋转或层级嵌套，没转换的 <span class="citation" data-cites="v">@v</span> 就在错误的空间里，下游的摩擦、阻尼、后续碰撞会出现”滑”或”穿”。只要几何体有动画，或者粒子所在的 DOP / OBJ 有不同的父子层级，这一步就必须做。</p>
-<p>防御式写法 s@pospath != “” &amp;&amp; i@posprim &gt;= 0 放在外面，既避免访问非法几何，也方便以后在同一个 Wrangle 里扩展”脱离曲面”的逻辑——下面的 Slide 就是这个扩展。</p>
-<h2 id="slide三态状态机-沿-n-射线再投影">Slide：三态状态机 + 沿 −N 射线再投影</h2>
-<p>这段代码实际跑在 POP Wrangle 里，驱动的是 Stick-on-Collision / Sliding 那类行为（原笔记标题写”Vellum”不准确；FLIP 求解器里也有同名但机制不同的 Stick on Collision）。粒子用 <span class="citation" data-cites="sliding">@sliding</span> 三种整数状态让其他节点快速判断走哪条分支：</p>
+<p>primuv 的参数顺序是 (geometry, attrib, primnum, uv)，返回值位于几何本地空间。对三角形按重心坐标插值，对四边形按双线性插值，对 NURBS / 细分曲面按曲面公式求值。</p>
+<p>点用 ptransform，向量用 vtransform。ptransform 处理点坐标，包括旋转、缩放、平移和父级层级（space:current 指当前 DOP / OBJ 空间）；vtransform 只应用旋转和缩放，不加平移。若遗漏 vtransform：目标 mesh 恰好与世界坐标对齐时看不出问题，一旦 mesh 有缩放、旋转或层级嵌套，未转换的 velocity 就处在错误的空间中，下游的摩擦、阻尼和后续碰撞会出现滑移或穿透。只要几何体有动画，或粒子所在的 DOP / OBJ 有不同的父子层级，这一步就必须执行。</p>
+<p>防御式条件 <code>s@pospath != "" &amp;&amp; i@posprim &gt;= 0</code> 放在最外层，既避免访问非法几何，也便于在同一个 Wrangle 中扩展“脱离曲面”的逻辑，下面的 Slide 就是这一扩展。</p>
+<h2 id="slide三态状态机-沿-n-射线再投影">Slide：三态状态机 + 沿 −normal 射线再投影</h2>
+<p>这段代码运行在 POP Wrangle 中，驱动 Stick-on-Collision / Sliding 一类行为（FLIP 求解器中也有同名但机制不同的 Stick on Collision）。粒子用 <code>sliding</code> 的三种整数状态让其他节点快速判断走哪条分支：</p>
 <div class="tw"><table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
 <thead>
 <tr class="header">
-<th><span class="citation" data-cites="sliding">@sliding</span></th>
+<th><code>sliding</code></th>
 <th>含义</th>
 <th>本段代码做什么</th>
 </tr>
@@ -428,8 +423,8 @@ if (!reduce && 'IntersectionObserver' in window) {
 </tr>
 <tr class="even">
 <td>1</td>
-<td>已粘附、正在滑</td>
-<td>检查是否脱离；没脱离就重新投影到曲面</td>
+<td>已粘附、正在滑动</td>
+<td>检查是否脱离；未脱离则重新投影到曲面</td>
 </tr>
 <tr class="odd">
 <td>2</td>
@@ -448,14 +443,14 @@ if (!reduce && 'IntersectionObserver' in window) {
     射线: 起点 P + 2d·N, 方向 −N, 长度 4d   (在几何本地空间求交)
     命中: 新锚点 = 命中点, P = 锚点, sliding = 1
     未命中: 彻底松手 (sliding = 0, 清锚点)</code></pre>
-<p>整理后的 VEX：</p>
+<p>VEX 实现：</p>
 <pre class="c"><code>// 持久化的 per-particle 属性
 int    @sliding = 0;   // 0 = 未粘附  1 = 正在滑动  2 = 本帧刚脱离
 string @pospath = &quot;&quot;;  // 被粘附目标的 SOP/DOP 路径
 int    @posprim = -1;  // 目标几何的 primitive 编号
 vector @posuv   = 0;   // 该 primitive 上的 (u,v)
 
-// 刚脱离的粒子下一帧回到 0（补）
+// 刚脱离的粒子下一帧回到 0
 if (@sliding == 2) { @sliding = 0; return; }
 if (@sliding != 1 || @pospath == &quot;&quot; || @posprim &lt; 0) return;
 
@@ -492,7 +487,7 @@ iray   = vtransform(oppath, iray);
 
 vector pos;
 float  iu, iv;
-int iprim = intersect(oppath, istart, iray, pos, iu, iv);   // 原文缺 int iprim 声明，这里补上
+int iprim = intersect(oppath, istart, iray, pos, iu, iv);
 
 if (iprim &gt;= 0)
 {
@@ -501,7 +496,7 @@ if (iprim &gt;= 0)
     @posuv   = set(iu, iv, 0);
     @P = primuv(oppath, &quot;P&quot;, iprim, @posuv);
     @P = ptransform(oppath, &quot;space:current&quot;, @P);
-    @sliding = 1;               // 原文没写 sliding = 1 放在哪，这里补在命中分支
+    @sliding = 1;
 }
 else
 {
@@ -511,11 +506,9 @@ else
     @posprim = -1;
     @posuv   = 0;
 }</code></pre>
-<p>几点说明。脱离判定里 dot(N, v) / length(v) 是速度方向抬离表面角度的正弦，阈值 0.01 约等于 0.57°，用来防数值噪声误判；一旦脱离立即清空锚点。射线起点：原文注释一处说”把起点移到粒子背后”、一处说”起点在粒子前方”，互相矛盾；实际是 istart = P − iray = P + 2d·N，起点在表面外侧，沿 −N 朝表面打，这样不会先撞到背面（这里改正）。搜索长度按本帧位移自适应放大，曲面曲率大时也能打中。空间转换是一个来回：primuv 从几何空间取数据 → 转到当前空间判断 → 求交前再把射线转回几何空间。ntransform 之后补了 normalize，因为有缩放时法线长度不再是 1；开头两行”2 → 0”和”只处理 1”也是补的，原文只说”由外部逻辑跳过”“下一帧自动降为 0”，没给代码。</p>
-<blockquote class="src"><p>原笔记（3 篇）：Collision Behavior、Sticking、Stick-on-Collision / Sliding（Vellum）</p>
-</blockquote>
+<p>记 position 为 P、normal 为 N。脱离判定中 dot(N, v) / length(v) 是速度方向抬离表面角度的正弦，阈值 0.01 约等于 0.57°，用于防止数值噪声造成误判；一旦脱离立即清空锚点。射线起点 istart = P − iray = P + 2d·N 位于表面外侧，沿 −N 射向表面，这样不会先命中背面。搜索长度按本帧位移自适应放大，曲面曲率较大时也能命中。空间转换是一个来回：primuv 从几何空间取数据 → 转到当前空间做判断 → 求交前再把射线转回几何空间。ntransform 之后需要 normalize，因为有缩放时法线长度不再为 1。开头两行负责“2 → 0”的降级和“只处理 1”的过滤。</p>
 </article>
-<nav class="pn"><a href="pop-step.html"><span>← 12</span>POP 一步的流程</a><div></div></nav>
+<nav class="pn"><a href="pop-step.html"><span>←</span>POP 一步的流程</a></nav>
 </main>
 </body>
 </html>

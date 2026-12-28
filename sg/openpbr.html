@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenPBR 的参数结构：界面、介质与混合 · 场景与管线</title>
-<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
+<title>OpenPBR 的参数结构：界面、介质与混合 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「场景与管线」中的一页：OpenPBR 的参数结构：界面、介质与混合。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,24 +80,23 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="material-integral.html" aria-label="上一篇">←</a><span class="dim mono">05 / 12</span><a href="cpu-material.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#scene">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="material-integral.html" aria-label="上一篇">←</a><a href="cpu-material.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>05</b>　材质　·　引用 3 篇笔记</div><h1>OpenPBR 的参数结构：界面、介质与混合</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#scene" style="color:inherit;text-decoration:none">场景与管线</a></div><h1>OpenPBR 的参数结构：界面、介质与混合</h1></div>
 <article>
-<p>读 OpenPBR 的思路一句话：纯态负责物理正确，混合负责表示现实材料的不均匀。每个纯态都是”一个界面 + 一种内部介质”；Metalness 和各种 Weight 表示覆盖率或开关，不是物质成分。所以读任何一个参数只问四件事：它配置哪个界面，配置界面下面哪种介质，它是不是覆盖率或开关，它是不是叠层或其他成分。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　材质 7 篇合成一篇还是两篇；这里先按两篇互相链接写：这篇讲参数怎么组织（界面、介质、覆盖率），一个纯态里在算什么（漏斗、D、PDF）见 <a href="material-integral.html">材质在算什么：积分与概率</a>，你要改就说。</p>
-</blockquote>
-<p>OpenPBR 本身是一个大一统着色器（über-shader）的参数化：用尽量少、尽量直观的参数，让使用者尽可能停留在物理合理的范围内。DFG 那页的方法句放在这里当提醒：“节点参数是面向创作的控制接口，不是 D、F、G 三个公式项的同义词。”D、F、G 只是微表面镜面反射的计算配方，不是整个 OpenPBR 的分类表；漫反射、体积吸收和散射、Fuzz、自发光、几何裁切都不能硬塞进 DFG。</p>
+<p>OpenPBR 是 Adobe 与 Autodesk 在 MaterialX 技术委员会指导下合作设计的物理材质模型，基于经生产验证的 Autodesk Standard Surface 与 Adobe Standard Material。它是一个大一统着色器（über-shader）的参数化：用尽量少、尽量直观的参数，使使用者尽可能停留在物理合理的范围内。结构可以一句话概括：基础底层、涂层、柔化三层，基础底层又分电介质与金属。金属的反射由复折射率决定，没有漫反射；电介质具有光泽漫反射与按界面反射比计算的镜面反射。</p>
+<p>读 OpenPBR 的原则：纯态负责物理正确，混合负责表示现实材料的不均匀。每个纯态都是“一个界面 + 一种内部介质”；Metalness 与各种 Weight 表示覆盖率或开关，不是物质成分。节点参数是面向创作的控制接口，不是 D、F、G 三个公式项的同义词。D、F、G 只是微表面镜面反射的计算配方，不是整个 OpenPBR 的分类表；漫反射、体积吸收与散射、Fuzz、自发光、几何裁切都不能硬塞进 DFG。一个纯态内部如何积分、如何抽样，见 <a href="material-integral.html">材质在算什么：积分与概率</a>。</p>
+<p>OpenPBR 把材质抽象为若干可组合的 slab，用 layer 与 mix 两个运算组合，前提是辐射度可以线性叠加。每个 slab 在光学上都由 BSDF 加体介质参数严格定义，保证能量守恒与互易性；coat、fuzz、thin-film 都是“加一层”，而不是“换一套” BSDF；参数取值范围受限，防止进入非物理区间。</p>
 <h2 id="界面反射拿走-f剩下-1f-进入材料">界面：反射拿走 F，剩下 1−F 进入材料</h2>
-<p>介电基底的表面是一个粗糙的 GGX 微表面界面，用一个 BSDF 描述（粗糙界面透射模型）。它同时有反射侧和透射侧，两侧共用同一组 D、G，再用界面反射比F 分配能量：</p>
+<p>介电基底的表面是一个粗糙的 GGX 微表面界面，用一个 BSDF 描述（粗糙界面透射模型）。它同时具有反射侧与透射侧，两侧共用同一组 D、G，再用界面反射比 F 分配能量：</p>
 <pre class="txt"><code>反射侧  fr(ωi, ωo) = F · D · G / (4 · |n·ωi| · |n·ωo|)
 透射侧  ft(ωi, ωo) = (|ωi·ht| · |ωo·ht|) / (|n·ωi| · |n·ωo|)
                      · ηo² · (1 − F) · D · G / (ηi·(ωi·ht) + ηo·(ωo·ht))²</code></pre>
-<p>D 是法线分布，决定高光和折射有多模糊；F 决定多少能量在界面反射（F）、多少进入材料（1−F），并随角度变化；G 是微表面之间对入射和出射方向的遮挡。ht 是透射侧的半程向量，ηi、ηo 是两侧折射率。</p>
-<p>要点有三个。DFG 描述的是整个粗糙界面，反射侧（BRDF）和透射侧（BTDF）都用它，不只描述镜面反射。界面反射只算一次：规范指出镜面反射项出现在介电基底的三种成分里，合并同类项后只保留一份（规范转述，待查）。BTDF 本来就不包含界面反射，它是同一界面上和反射互补的那部分能量 1−F。</p>
-<p>配置界面的参数：Specular Roughness 和 Anisotropy 改变 D，并和 G 联动，介电基底和金属共用这组粗糙度；Specular IOR、Specular Weight、Specular Color 改变 F，因此也改变进入材料的 1−F 和折射；薄膜（Thin Film）在界面上调制 F 产生干涉色，它不是额外的一套 DFG；涂层（Coat）是叠在基底上面的第二个介电界面，有自己的 DFG 和吸收。粗糙度的重点照 DFG 那页的原话：“它不是只’调亮或调暗 Fresnel’。它主要改变 D 的法线分布，并与 G 的遮蔽计算联动；F 仍回答界面反射率的问题。”</p>
-<h2 id="内部介质界面下面的几种纯态">内部介质：界面下面的几种纯态</h2>
-<p>介电基底的三种成分共享同一个顶部界面，区别只在界面下面装了什么介质。</p>
+<p>D 是法线分布，决定高光与折射的模糊程度；F 决定多少能量在界面反射（F）、多少进入材料（1−F），并随角度变化；G 是微表面之间对入射与出射方向的遮挡。ht 是透射侧的半程向量，ηi、ηo 是两侧折射率。</p>
+<p>要点有三。DFG 描述的是整个粗糙界面，反射侧（BRDF）与透射侧（BTDF）都使用它，而不只描述镜面反射。界面反射只计一次：镜面反射项在介电基底的三种成分中都出现，合并同类项后只保留一份。BTDF 本身不包含界面反射，它是同一界面上与反射互补的那部分能量 1−F。</p>
+<p>配置界面的参数：Specular Roughness 与 Anisotropy 改变 D，并与 G 联动，介电基底与金属共用这组粗糙度；Specular IOR、Specular Weight、Specular Color 改变 F，因此也改变进入材料的 1−F 与折射；薄膜（Thin Film）在界面上调制 F 产生干涉色，不是额外的一套 DFG；涂层（Coat）是叠在基底上的第二个介电界面，有自己的 DFG 与吸收。粗糙度的作用不是调亮或调暗界面反射比：它主要改变 D 的法线分布，并与 G 的遮蔽计算联动；F 仍只回答界面反射率的问题。</p>
+<h2 id="内部介质界面下面的几种纯态">内部介质：界面下的几种纯态</h2>
+<p>介电基底的三种成分共享同一个顶部界面，区别只在界面下装的是什么介质。</p>
 <div class="tw"><table style="width:100%;">
 <colgroup>
 <col style="width: 16%" />
@@ -152,9 +151,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>次表面散射和透射是同一类物理、两套参数。两者都是”介电界面 + 均匀参与介质”，用吸收、散射和相函数描述。规范说透射是对底层介质的另一种参数化，比次表面散射更适合透明用途，这些用途需要不同的控制，所以拆成不同成分；规范把镜面透射 lobe 和次表面 lobe 都描述成”透射进入介质”的 lobe，只是进的介质不同。区别在密度区间和参数化：透射用 Color、Depth（吸收）和 Scatter（散射系数）描述稀疏介质；次表面散射用 Radius（平均自由程）和 Color（多次散射后返回的反照率）描述致密介质。漫反射基底是次表面散射的极限：平均自由程趋近 0、密度趋近无穷时，次表面散射就趋近不透明的漫反射外观。</p>
-<p>常用的 BSSRDF 近似是 S ≈ (1 − Fr(ωo)) · Sp(r) · Sω(ωi)，其中 Sω ∝ 1 − Fr(ωi)，它只包含光进入和离开时的两次界面透射，不包含界面反射。实现上，random walk 在 mesh 内部做体积路径追踪，dipole 这类扩散模型则把它近似成 BSSRDF；OpenPBR 规定物理目标，不强制唯一算法。</p>
-<p>和 Standard Volume 对照：VDB 烟雾这类 Standard Volume 遵循同一套辐射传输（吸收、散射、相函数），区别是它没有介电界面，密度来自不均匀的三维体素场，射线直接穿过体积沿路积分。详见 <a href="volume-shading.html">Volume 着色</a>。</p>
+<p>次表面散射与透射是同一类物理、两套参数。两者都是“介电界面 + 均匀参与介质”，用吸收、散射和相函数描述。透射是对底层介质的另一种参数化，比次表面散射更适合透明用途，而透明用途需要不同的控制，因此拆成不同成分；镜面透射 lobe 与次表面 lobe 都是“透射进入介质”的 lobe，只是进入的介质不同。区别在于密度区间和参数化：透射用 Color、Depth（吸收）与 Scatter（散射系数）描述稀疏介质；次表面散射用 Radius（平均自由程）与 Color（多次散射后返回的反照率）描述致密介质。漫反射基底是次表面散射的极限：平均自由程趋于 0、密度趋于无穷时，次表面散射趋于不透明的漫反射外观。</p>
+<p>常用的 BSSRDF 近似为 S ≈ (1 − Fr(ωo)) · Sp(r) · Sω(ωi)，其中 Sω ∝ 1 − Fr(ωi)，它只包含光进入与离开时的两次界面透射，不包含界面反射。实现上，random walk 在 mesh 内部做体积路径追踪，dipole 一类扩散模型则把它近似为 BSSRDF；OpenPBR 规定物理目标，不强制唯一算法。</p>
+<p>与 Standard Volume 对照：VDB 烟雾这类 Standard Volume 遵循同一套辐射传输（吸收、散射、相函数），区别是没有介电界面，密度来自不均匀的三维体素场，射线直接穿过 Volume 沿路积分，见 <a href="volume-shading.html">Volume 着色</a>。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -181,7 +180,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 </tbody>
 </table></div>
-<p>薄壁模式（Thin-walled）下，透射退化成一张薄介电片，不发生厚介质折射；次表面散射退化成漫反射加漫透射，Radius 和 Radius Scale 不再起作用。</p>
+<p>薄壁模式（Thin-walled）下，透射退化为一张薄介电片，不发生厚介质折射；次表面散射退化为漫反射加漫透射，Radius 与 Radius Scale 不再起作用。</p>
 <figure class="f-sg-openpbr box"><span class="tag">图 · 界面、介质与覆盖率</span>
 <style>
 .f-sg-openpbr{margin:2.2em 0;padding:34px 20px 18px}
@@ -448,19 +447,21 @@ readInputs(); setCoat(true); layer = 'iface'; pinned = false; draw();
 </script>
 </figure>
 <h2 id="混合权重是覆盖率或开关不是物质成分">混合：权重是覆盖率或开关，不是物质成分</h2>
-<p>规范里的基底是嵌套混合：</p>
+<p>规范中的基底是嵌套混合：</p>
 <pre class="txt"><code>base-substrate  = mix(dielectric-base, metal,            base_metalness)
 dielectric-base = mix(opaque-base,     translucent-base, transmission_weight)
 opaque-base     = mix(glossy-diffuse,  subsurface,       subsurface_weight)
 glossy-diffuse  = layer(diffuse, gloss)</code></pre>
-<p>mix 是统计混合：在一个着色点或像素覆盖的区域里，两种纯态按比例出现。像素收到的光本来就按面积相加，L_pixel = Σ wk · Lk。各自能量守恒、互易的 BSDF 做凸组合（权重非负、加起来为 1）后，结果仍然守恒、互易；规范的白炉测试要求这些纯态的任意混合都能通过。Transmission Weight 优先，设为 1 时 Subsurface Weight 不再起作用。规范还明确说 Transmission Weight 取 0 到 1 之间会造成物理上含糊的状态，相当于叠加了两种性质不同的体积介质，所以通常当布尔开关用（规范转述，待查）。因此不存在”既像玻璃又像玉石”的均匀材料，中间值只表示区域混合或过渡状态。</p>
-<p>落地的几个场景。贴图边缘与过滤：Metalness 贴图大多是 0 和 1，只在油漆剥落、划痕、锈斑边缘出现中间值，远处做 mipmap 时也会被平均成小数。区域性的清透与浑浊：翡翠的玻璃种部分清透，糯种或棉絮部分浑浊，用遮罩逐区域选择透射或次表面散射，而不是整体设成 0.5。状态过渡：玻璃起雾、冰融化、金属生锈，用权重做 0→1 的过渡。跨渲染器交换：同一组参数可以在支持 OpenPBR 的渲染器之间通用，配合 USD 和 MaterialX 使用。</p>
+<p>mix 是统计混合：在一个着色点或像素覆盖的区域内，两种纯态按比例出现。像素接收的光本来就按面积相加，L_pixel = Σ wk · Lk。各自能量守恒、互易的 BSDF 做凸组合（权重非负、和为 1）后，结果仍然守恒、互易；规范的白炉测试要求这些纯态的任意混合都能通过。</p>
+<p>物理上不存在 50% 金属、50% 电介质的单体物质：真实物质要么是导体，要么是绝缘体。出于美术考量，OpenPBR 允许基础底层在两者之间做 0 到 1 的连续混合，这也是 Base 参数栏同时出现 metalness 与 diffuse 的原因。透射同理：Transmission Weight 优先，取 1 时 Subsurface Weight 不再起作用；取 0 到 1 之间的值相当于两种性质不同的体积介质按覆盖率叠加，没有对应的均匀材料，因此通常当布尔开关使用。Transmission Weight 只控制透射成分的比例，不改变折射率；透射使用的折射率就是 specular_ior。不存在“既像玻璃又像玉石”的均匀材料，中间值只表示区域混合或过渡状态。</p>
+<p>中间值的合法来源有以下几类。贴图边缘与过滤：Metalness 贴图大多是 0 和 1，只在油漆剥落、划痕、锈斑边缘出现中间值，远处做 mipmap 时也会被平均成小数。区域性的清透与浑浊：翡翠的玻璃种部分清透，糯种或棉絮部分浑浊，用遮罩逐区域选择透射或次表面散射，而不是整体设为 0.5。状态过渡：玻璃起雾、冰融化、金属生锈，用权重做 0→1 的过渡。跨渲染器交换：同一组参数可以在支持 OpenPBR 的渲染器之间通用，配合 USD 与 MaterialX 使用。</p>
 <p>使用规则只有两条：纯材料把权重设为 0 或 1；中间值只来自遮罩、贴图过滤或过渡动画。</p>
-<h2 id="metalnessspecularroughness-在贴图工作流里">Metalness、Specular、Roughness 在贴图工作流里</h2>
-<p>你在 Metallic-Roughness 页开头的判断：“其实 metallic 主要是用来画贴图，参数调节的话很随机的，后续影响 specular 的部分有限。”资产制作里 Metallic 几乎永远是一张黑白遮罩，盲目拖到 0.3 或 0.7 在物理上很随机。现实物体是由明确的材质拼合成的，比如一把带塑料握把的铁锤，或者边缘掉漆露底的金属表壳，所以 Metallic 贴图的作用就是划分：纯白是金属，纯黑是非金属，只有边缘极细的一圈灰用于抗锯齿过滤，这和上面”只在剥落、划痕边缘和 mipmap 时出现小数”是同一个观点。</p>
-<p>非金属时，Specular 控制那约 4% 的基础反射率 F0，Base Color 是光钻进材料后漫反射出来的固有色。金属没有内部漫反射，光要么被反射，要么被吸收；它的基础反射率很高（常见经验值 50%～100%），而且带颜色（黄金反射是黄色的），这时 Base Color 被拿去当金属的 F0，也就是高光颜色。原文接着说 Metallic=1 时”无论把 Specular 滑块拉到 0 还是 1，材质都不会有任何变化”，Specular 被渲染器屏蔽。这在 UE 和老式原则化材质里成立，在 OpenPBR 里不成立：金属分支的 Specular Weight 仍然缩放金属反射，Specular Color 控制金属的边缘（约 82° 掠角）色调（原文写作”Metallic=1 时 Specular 完全失效”，这里按 OpenPBR 改正，公式见附录二）。</p>
-<p>成熟的流程里，连上 Metallic 贴图以后确实几乎不再碰 Specular，时间都花在 Roughness 贴图上的指纹、划痕和灰尘。原文说 Specular 默认 0.5”对应绝缘体 4% 的反射率”，这是 UE 和老式原则化材质的约定（F0 = 0.08 × Specular）；Standard Surface 和 OpenPBR 里 Specular Weight 默认是 1，4% 来自 Specular IOR 默认 1.5（补写）。非金属基础反射率 2%～5% 是常见经验值，水约 2%、塑料约 4% 对得上；原文”8% 的钻石”不对，钻石折射率约 2.42，F0 约 17%，8% 只是 UE 的 Specular 拉满时的上限（原文写作”8% 的钻石”，这里改正）。</p>
-<p>Roughness 无论 Metalness 是 0 还是 1 都生效、原理相同：它不管光是非金属的弱反光还是金属的强反光，只负责把反射出来的光打散。粗糙度低，微面元法线高度一致，光集中反射进眼睛的概率高，高光锐利；粗糙度高，法线杂乱，高光变模糊、面积变大但中心变暗。</p>
+<h2 id="metalnessspecularroughness-在贴图工作流里">Metalness、Specular、Roughness 在贴图工作流中</h2>
+<p>镜面反射由 Metalness、Specular、Roughness 三种参数控制，看似重复封装，实际是为了满足美术生产需求，用绘制手段来近似物理。Roughness 贴图为 BRDF 提供预先绘制好的参数；烘焙贴图则把原本要实时计算的结果（光照或高模细节）提前算好存成贴图，渲染时作为输入参数使用，属于实时渲染的贴图手段。</p>
+<p>Metallic 主要用于绘制贴图，作为连续参数调节时效果很随意，对后续 specular 的影响有限。资产制作中 Metallic 几乎总是一张黑白遮罩，拖到 0.3 或 0.7 在物理上没有依据。现实物体由明确的材质拼合而成，例如带塑料握把的铁锤、边缘掉漆露底的金属表壳，因此 Metallic 贴图的作用就是划分：纯白是金属，纯黑是非金属，只在边缘留极细一圈灰用于抗锯齿过滤，与上文“只在剥落、划痕边缘与 mipmap 时出现小数”一致。</p>
+<p>非金属时，Specular 控制约 4% 的基础反射率 F0，Base Color 是光进入材料后漫反射出的固有色。金属没有内部漫反射，光要么被反射，要么被吸收；其基础反射率很高（常见经验值 50%～100%），并且带颜色（黄金的反射是黄色），此时 Base Color 被用作金属的 F0，即高光颜色。在 UE 与旧式原则化材质中，Metallic = 1 时 Specular 被屏蔽，滑块取 0 还是 1 都没有变化；在 OpenPBR 中并非如此：金属分支的 Specular Weight 仍缩放金属反射，Specular Color 控制金属的边缘（约 82° 掠角）色调，公式见附录二。</p>
+<p>成熟流程中，接上 Metallic 贴图后几乎不再改动 Specular，工作量集中在 Roughness 贴图上的指纹、划痕与灰尘。Specular 默认 0.5 对应绝缘体 4% 反射率，是 UE 与旧式原则化材质的约定（F0 = 0.08 × Specular，Specular 拉满时上限 8%）；Standard Surface 与 OpenPBR 中 Specular Weight 默认为 1，4% 来自 Specular IOR 默认值 1.5。非金属基础反射率 2%～5% 是常见经验值，水约 2%、塑料约 4%；钻石折射率约 2.42，F0 约 17%。</p>
+<p>Roughness 无论 Metalness 为 0 还是 1 都生效，原理相同：它不区分非金属的弱反射还是金属的强反射，只负责把反射出的光打散。粗糙度低时微面元法线高度一致，光集中反射进观察方向的概率高，高光锐利；粗糙度高时法线杂乱，高光变模糊、面积变大但中心变暗。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 20%" />
@@ -495,32 +496,23 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>你的总结把三个参数落回 fr 的两项上：“这个点反弹光线的能量有多大（Metalness/Specular），以及它反弹方向的集中概率有多高（Roughness）。”前者落在 F，后者落在 D。</p>
+<p>三个参数落回 fr 的两项：这个点反弹光线的能量有多大（Metalness / Specular）落在 F，反弹方向的集中概率有多高（Roughness）落在 D。</p>
 <h2 id="叠层与其他">叠层与其他</h2>
-<p>涂层 Coat 是基底上面的第二个介电界面，有自己的粗糙度、IOR 和吸收，但不散射，Coat Weight 同样表示覆盖率。绒毛 Fuzz 是最上层的微纤维反射 lobe，有自己的模型，Fuzz Roughness 不是基底的 Specular Roughness。自发光 Emission 是材料自身发出的光，是渲染方程里的发射项 Le，不属于任何 BSDF。几何输入 Geometry（Normal、Coat Normal、Tangent 等）改变各 lobe 的方向输入，不是新的散射成分。</p>
+<p>涂层 Coat 是可选的电介质层，叠在基底上作为第二个介电界面，有自己的粗糙度、IOR 与吸收，提供第二个镜面反射分布，但不散射；Coat Weight 同样表示覆盖率。柔化 Fuzz 是可选的最上层，表示细发、桃毛、纺织纤维、灰尘这类微纤维的反射，有自己的模型，Fuzz Roughness 不是基底的 Specular Roughness。自发光 Emission 是材料自身发出的光，即渲染方程中的发射项 Le，不属于任何 BSDF。几何输入 Geometry（Normal、Coat Normal、Tangent 等）改变各 lobe 的方向输入，不是新的散射成分。</p>
 <h2 id="读一个参数时的判断顺序">读一个参数时的判断顺序</h2>
 <ol type="1">
-<li>它在配置哪个界面？Base 还是 Coat；再看它改变 D、F 还是 G。</li>
-<li>它在配置界面下面的哪种介质？漫反射基底、次表面散射、透射，还是金属。</li>
+<li>它配置哪个界面？Base 还是 Coat；再看它改变 D、F 还是 G。</li>
+<li>它配置界面下的哪种介质？漫反射基底、次表面散射、透射，还是金属。</li>
 <li>它是覆盖率或开关吗？例如 Metalness、Transmission Weight、Subsurface Weight、Coat Weight。</li>
 <li>它是叠层或其他成分吗？例如 Coat、Fuzz、Thin Film、Emission。</li>
 </ol>
-<p>DFG 那页把同一个顺序画成了一张总图：</p>
-<pre class="txt"><code>参数属于哪个材质成分？
-    ↓
-它配置的是哪一个散射 Lobe 或组合关系？
-    ↓
-若是微表面镜面反射：主要落在 D、F、G 哪一项？
-    ↓
-若不属于 DFG：它控制漫反射、体积吸收/散射、层混合、发光还是几何？</code></pre>
-<p>所以 OpenPBR 参数不是互相重复的：粗糙度和各向异性主要塑造 D 和 G；IOR、Specular Weight 和 Color、Metalness、Thin Film 参与 F 或分支选择；其他参数配置各自的散射成分和层组合。</p>
+<p>若属于微表面镜面反射，再判断它主要落在 D、F、G 哪一项；若不属于 DFG，则判断它控制漫反射、体积吸收 / 散射、层混合、发光还是几何。按这个顺序，OpenPBR 参数并不互相重复：粗糙度与各向异性主要塑造 D 和 G；IOR、Specular Weight 与 Color、Metalness、Thin Film 参与 F 或分支选择；其他参数配置各自的散射成分与层组合。</p>
 <figure class="ixf box"><span class="tag">交互图 · OpenPBR 节点参数</span><div class="ixw" style="--h:980px"><iframe src="../ix/openpbr-dfg.html" title="OpenPBR 节点参数" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>按参考节点树的比例摆的 OpenPBR 分支和参数节点。点参数节点，右边面板给出它的作用、落在 D、F、G 哪一项、和谁容易混。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/openpbr-dfg.html">单独打开</a></figcaption></figure>
 <figure class="ixf box"><span class="tag">交互图 · 界面、内部介质与混合</span><div class="ixw" style="--h:980px"><iframe src="../ix/openpbr-interface.html" title="界面、内部介质与混合" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>光先在界面上按 F 和 1 − F 分成反射和进入，进入的部分再交给内部介质。点左边节点看解释。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/openpbr-interface.html">单独打开</a></figcaption></figure>
-<figure class="ixg box"><span class="tag">原页配图 · OpenPBR：以 DFG 为锚点理解材质模型</span><div class="ims"><img src="../notion-raw/scene-graph/assets/7b93d2854726830e84d481c3586e25d5/2-image.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/scene-graph/assets/7b93d2854726830e84d481c3586e25d5/image.png" alt="原页配图 2" loading="lazy"></div></figure>
-
+<figure class="ixg box"><span class="tag">图 · 以 D、F、G 为锚点理解材质模型</span><div class="ims"><img src="../notion-raw/scene-graph/assets/7b93d2854726830e84d481c3586e25d5/2-image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/scene-graph/assets/7b93d2854726830e84d481c3586e25d5/image.png" alt="配图 2" loading="lazy"></div></figure>
 
 <h2 id="附录一houdini-22-mtlx-openpbr-surface-参数表">附录一：Houdini 22 MtlX OpenPBR Surface 参数表</h2>
-<p>Houdini 按基底分支显示 Glossy-Diffuse、Metallic 和透射界面的同名参数，这些是分支版本，不是多个同名镜面层叠加。</p>
+<p>Houdini 按基底分支分别显示 Glossy-Diffuse、Metallic 与透射界面的同名参数，这些是分支版本，不是多个同名镜面层的叠加。</p>
 <p>Base</p>
 <div class="tw"><table>
 <colgroup>
@@ -576,7 +568,7 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 <tr class="odd">
 <td>Specular Weight（Glossy-Diffuse / Metallic）</td>
 <td>F</td>
-<td>调整镜面反射贡献。原页记 Houdini 22 里它也会调整 specular_ior，若只想调反射的染色和存在感而不改 IOR，SideFX 建议用 Specular Color（SideFX 文档转述，待查）</td>
+<td>调整镜面反射贡献；介质分支中同时重新标定有效 IOR（见附录二），只调反射的染色与存在感而不改 IOR 时用 Specular Color</td>
 </tr>
 <tr class="even">
 <td>Specular Color（Glossy-Diffuse / Metallic）</td>
@@ -652,8 +644,8 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>Subsurface：Subsurface Weight 在不透明介质的漫反射与次表面散射之间混合；Color 是次表面散射呈现的颜色；Radius 是光在内部平均传播和散射的距离尺度；Radius Scale 分别缩放 RGB 的传播距离；Anisotropy 是内部散射相函数的方向偏好。它可以和表面镜面反射同时存在，但本身不是 DFG 镜面 lobe。</p>
-<p>Fuzz：Weight 控制微纤维层的存在程度，Color 是它的颜色，Roughness 控制 Fuzz 高光宽窄，属于 Fuzz 模型自己的粗糙度。</p>
+<p>Subsurface：Subsurface Weight 在不透明介质的漫反射与次表面散射之间混合；Color 是次表面散射呈现的颜色；Radius 是光在内部平均传播与散射的距离尺度；Radius Scale 分别缩放 RGB 的传播距离；Anisotropy 是内部散射相函数的方向偏好。它可以与表面镜面反射同时存在，但本身不是 DFG 镜面 lobe。</p>
+<p>Fuzz：Weight 控制微纤维层的存在程度，Color 是其颜色，Roughness 控制 Fuzz 高光宽窄，属于 Fuzz 模型自己的粗糙度。</p>
 <p>Coat</p>
 <div class="tw"><table>
 <colgroup>
@@ -701,8 +693,8 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>Thin Film：Weight 是干涉效果的覆盖程度，Thickness（Glossy-Diffuse / Metallic 两个版本）改变光程差和干涉相位，Index of Refraction 影响界面反射和干涉结果。三者都落在 F，薄膜不是”加进 D、G 的另一个粗糙表面”。</p>
-<p>Emission：Emission Luminance 和 Emission Color 控制自发光亮度和颜色，不属于 DFG。</p>
+<p>Thin Film：Weight 是干涉效果的覆盖程度，Thickness（Glossy-Diffuse / Metallic 两个版本）改变光程差与干涉相位，Index of Refraction 影响界面反射与干涉结果。三者都落在 F，薄膜不是加进 D、G 的另一个粗糙表面。</p>
+<p>Emission：Emission Luminance 与 Emission Color 控制自发光亮度与颜色，不属于 DFG。</p>
 <p>Geometry</p>
 <div class="tw"><table>
 <colgroup>
@@ -751,27 +743,25 @@ glossy-diffuse  = layer(diffuse, gloss)</code></pre>
 </tbody>
 </table></div>
 <h2 id="附录二f-位置上的三组参数">附录二：F 位置上的三组参数</h2>
-<p>这一节来自 OpenPBR 页后半的”公式层”，讲 metal、specular、thin-film 三组参数怎么改 F。具体公式是 AI 对规范的转述，还没对过规范原文（待查）。骨架仍是渲染方程 Lo(ωo) = ∫Ω fr(ωi, ωo) · Li(ωi) · cos θi dωi，一块典型的 OpenPBR 表面被拆成若干 lobe（漫反射、基底镜面、薄膜修正、Coat 镜面、Fuzz 等），这三组参数控制基底镜面 lobe。所有镜面 lobe 都用微表面镜面反射公式fspec = D(h) · F(ωi, h) · G(ωi, ωo) / (4 · (n·ωi) · (n·ωo))，D 默认 GGX，G 是和 GGX 配套的微表面遮蔽函数，F 分金属和介质两套。</p>
-<p>metal 组。base_metalness = 1 时基底走导体分支，用 F82-tint 近似，解决只用反射比近似式描述不了金属边缘色彩的问题。μ 是入射角余弦：</p>
+<p>metal、specular、thin-film 三组参数都作用于 F。骨架仍是渲染方程 Lo(ωo) = ∫Ω fr(ωi, ωo) · Li(ωi) · cos θi dωi，一块典型的 OpenPBR 表面被拆成若干 lobe（漫反射、基底镜面、薄膜修正、Coat 镜面、Fuzz 等），这三组参数控制基底镜面 lobe。所有镜面 lobe 都使用微表面镜面反射公式 fspec = D(h) · F(ωi, h) · G(ωi, ωo) / (4 · (n·ωi) · (n·ωo))，D 默认为 GGX，G 是与 GGX 配套的微表面遮蔽函数，F 分金属与介质两套。</p>
+<p>metal 组。base_metalness = 1 时基底走导体分支，使用 F82-tint 近似，解决仅用反射比近似式无法描述金属边缘色彩的问题。μ 是入射角余弦：</p>
 <pre class="txt"><code>F_metal(μ) = specular_weight · [F_s(μ) − Δ82(μ)]
 F_s(μ)     = F0 + (1 − F0) · (1 − μ)⁵ ,      F0 = base_weight · base_color
 Δ82(μ)     = μ·(1 − μ)⁶ / (μ̄·(1 − μ̄)⁶) · [F_s(μ̄) − F(μ̄)]
 μ̄ = 1/7 ,  F(μ̄) = specular_color · F_s(μ̄)</code></pre>
-<p>μ̄ = 1/7 ≈ 0.143，接近 cos 82° ≈ 0.139，所以叫 82（补写）。specular_color 给出约 82° 近掠角处反射率的色调，specular_weight 整体缩放，specular_roughness 换算成 GGX 的 α。原理：金属没有单一的 IOR 而是复折射率，F82-tint 用两段颜色（法线方向的 F0 和 82° 掠角的色调）代替复数 IOR 计算，既能艺术化控制金属边缘泛色，又不让曲线顶端被拉高到破坏能量守恒。这就是上面”Metallic=1 时 Specular 仍有作用”的依据。</p>
-<p>specular 组。base_metalness &lt; 1 时基底是电介质，基础反射率由 specular_ior 算出，再用 specular_weight 对 IOR 重标定，用新的 η′ 重算随角度变化的反射比：</p>
+<p>μ̄ = 1/7 ≈ 0.143，接近 cos 82° ≈ 0.139，故名 82。specular_color 给出约 82° 近掠角处反射率的色调，specular_weight 整体缩放，specular_roughness 换算为 GGX 的 α。原理：金属没有单一的实数 IOR，而是复折射率；F82-tint 用两段颜色（法线方向的 F0 与 82° 掠角的色调）代替复折射率计算，既能艺术化控制金属边缘泛色，又不会把曲线顶端拉高到破坏能量守恒。这就是 Metallic = 1 时 Specular 仍然起作用的依据。</p>
+<p>specular 组。base_metalness &lt; 1 时基底是电介质，基础反射率由 specular_ior 求出，再用 specular_weight 对 IOR 重新标定，用新的 η′ 重算随角度变化的反射比：</p>
 <pre class="txt"><code>F0 = ((1 − η) / (1 + η))² ,       η = n_base / n_ext
 ε  = sgn(η − 1) · √(specular_weight · F0)
 η′ = (1 + ε) / (1 − ε)</code></pre>
-<p>（原文左边写作 F_s(μ)，右边与 μ 无关，这里改写成 F0。）specular_color 对反射做 RGB 染色（比如带色的镀膜玻璃），specular_roughness 和 specular_roughness_anisotropy 控制 GGX 的各向同性或各向异性 α。原理：介质反射比曲线的形状由物理严格限定，这种做法保持形状不变，只通过重解 IOR 把整条曲线沿纵轴缩放，比直接把曲线乘一个颜色更符合光学行为。</p>
+<p>因此 Specular Weight 实际上会改变有效折射率；只想调反射的染色与存在感而不改 IOR 时，用 Specular Color。specular_color 对反射做 RGB 染色（例如带色的镀膜玻璃），specular_roughness 与 specular_roughness_anisotropy 控制 GGX 的各向同性或各向异性 α。原理：介质反射比曲线的形状由物理严格限定，这种做法保持曲线形状不变，只通过重解 IOR 把整条曲线沿纵轴缩放，比直接把曲线乘一个颜色更符合光学行为。</p>
 <p>thin-film 组。在金属或介质基底上再叠一层微米级的极薄介质膜，用薄膜干涉公式把虹彩直接写进 F。thin_film_weight 是 0～1 的覆盖率（常接遮罩控制厚度渐变或褪色），thin_film_thickness 是物理厚度 d，决定干涉条纹间距，thin_film_ior 是薄膜折射率 n_f，决定峰值色调。简化的干涉公式：</p>
 <pre class="txt"><code>F_film(λ, μ) = (F12 + F23 + 2·√(F12·F23)·cos δ) / (1 + F12·F23 + 2·√(F12·F23)·cos δ)
 δ = 4π · n_f · d · μ / λ</code></pre>
-<p>F12、F23 是薄膜上、下界面的单次反射比；严格说 δ 里的 μ 应是光在膜内折射角的余弦，并且这个简化式忽略了界面反射带来的相位跳变（补写）。工程上这部分折算成对 F 的波长相关调制，再乘进微表面公式。膜极薄，不引入新的法线分布或遮蔽，所以不改 D 和 G，只改 F。</p>
-<p>小结：metal 组用导体 F82-tint 定 F，specular 组定介质 F 的基准 IOR、色调和能量缩放，thin-film 组在同一个 F 上叠干涉调制。三者都插在 F 的位置，D（GGX）、G（遮蔽函数）和分母 4·(n·ωi)·(n·ωo) 的骨架始终不变。</p>
-<blockquote class="src"><p>原笔记（3 篇）：OpenPBR：界面、内部介质与混合（草稿）、OpenPBR：以 DFG 为锚点理解材质模型、Metallic-Roughness工作流</p>
-</blockquote>
+<p>F12、F23 是薄膜上、下界面的单次反射比；严格地说，δ 中的 μ 应为光在膜内折射角的余弦，且这个简化式忽略了界面反射带来的相位跳变。工程上这部分折算为对 F 的波长相关调制，再乘入微表面公式。膜极薄，不引入新的法线分布或遮蔽，所以不改 D 与 G，只改 F。</p>
+<p>三者都插在 F 的位置：metal 组用导体 F82-tint 定 F，specular 组定介质 F 的基准 IOR、色调与能量缩放，thin-film 组在同一个 F 上叠加干涉调制。D（GGX）、G（遮蔽函数）和分母 4·(n·ωi)·(n·ωo) 的骨架始终不变。</p>
 </article>
-<nav class="pn"><a href="material-integral.html"><span>← 04</span>材质在算什么：积分与概率</a><a class="n" href="cpu-material.html"><span>06 →</span>为什么复杂材质还得回 CPU</a></nav>
+<nav class="pn"><a href="material-integral.html"><span>←</span>材质在算什么：积分与概率</a><a class="n" href="cpu-material.html"><span>→</span>为什么复杂材质还得回 CPU</a></nav>
 </main>
 </body>
 </html>

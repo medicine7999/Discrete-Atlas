@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>燃烧链：flame 的消耗、补充与驱动 · Gas Dynamics 笔记</title>
-<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
+<title>燃烧链：flame 的消耗、补充与驱动 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「子步推进」中的一页：燃烧链：flame 的消耗、补充与驱动。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -828,12 +828,12 @@ GasLab.pipeStrip = function (box, hl) {
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="field-ops.html" aria-label="上一篇">←</a><span class="dim mono">03 / 19</span><a href="forces.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><a href="forces.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>03</b>　补源与反应　·　引用 5 篇笔记</div><h1>燃烧链：flame 的消耗、补充与驱动</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>燃烧链：flame 的消耗、补充与驱动</h1></div>
 <article>
-<p>flame 在 Gas Burn 里只会被消耗，不会膨胀。它能一直存在，是因为 sourcing 在持续补；它能传到远处，是因为被速度场平流。整条燃烧链就是：source 补 flame → Gas Burn 把 flame 换成烟、热和膨胀 → 热和膨胀决定速度场 → 速度场把所有场一起搬走。</p>
-<p>在子步流水线里，Gas Burn 落在 react 那一格：标量自己变，还没碰速度。它产出的 temperature 和 divergence 要到后面的加力和投影才变成运动（见 <a href="substep.html">子步与 DOP 框架</a>）。</p>
+<p>flame 在 Gas Burn 中只会被消耗，不会膨胀。它能持续存在，是因为 sourcing 在持续补充；它能到达远处，是因为被速度场平流。整条燃烧链是：source 补充 flame → Gas Burn 把 flame 转换为烟、热和膨胀 → 热和膨胀决定速度场 → 速度场把所有场一起平流。</p>
+<p>在子步流水线中，Gas Burn 位于 react 一格：标量自身变化，尚未作用于速度。它产出的 temperature 和 divergence 要到后面的加力与投影才转化为运动（见 <a href="substep.html">子步与 DOP 框架</a>）。</p>
 <pre class="txt"><code>for 每个子步 dt:
     flame, temperature, density = source(...)           # Volume Source，flame 用 Maximum 刷回源值
     flame, density, temperature, divergence = burn(flame, dt)
@@ -842,14 +842,14 @@ GasLab.pipeStrip = function (box, hl) {
     vel = project(vel, divergence)                      # 投影：divergence 让速度在燃烧处向外流
     flame, temperature, density, vel = advect(..., vel, dt)
                                                         # 同一个速度场把所有场一起搬走</code></pre>
-<p>我在这页上的评论：“涉及到了整体，还是为解算器链条好清楚。”所以这页先讲链条，再讲 Gas Burn 节点本身，然后对照真实燃烧，最后是自己的实践记录。</p>
+<p>Sparse Pyro 的多个微解算器中，核心是两个：Gas Burn 以 flame 为输入近似化学燃烧，Gas Buoyancy 以 temperature 驱动浮力；平流与黏性项同样不可缺。</p>
 <h2 id="整条链">整条链</h2>
 <ol type="1">
 <li>sourcing 补充 flame 和 temperature</li>
 <li>Gas Burn 消耗 flame，产出烟（→ density）、升温（→ temperature）、膨胀（→ divergence）</li>
 <li>temperature 产生浮力、divergence 产生向外流动，共同决定速度场</li>
 <li>速度场把 density、temperature、flame 一起平流</li>
-<li>渲染：flame 管发光强度，temperature 管颜色，density 管吸收和散射</li>
+<li>渲染：flame 决定发光强度，temperature 决定颜色，density 决定吸收与散射（体积着色见 <a href="../sg/volume-shading.html">体积着色</a>）</li>
 </ol>
 <figure class="f-burn box"><span class="tag">图 · flame 只被消耗</span>
 <div class="f-burn-lab"></div>
@@ -868,35 +868,29 @@ GasLab.pipeStrip = function (box, hl) {
 </script>
 </figure>
 <h2 id="消耗与补充">消耗与补充</h2>
-<p>Gas Burn 每一步按 Flame Lifespan 消耗 flame，flame 只能靠 sourcing 补充。持续燃烧的火源（篝火、火盆）：Volume Source 每个子步用 Maximum 把源区域的 flame 刷回 1，根部永远是满的，被消耗的只是离开源、正在上升的部分。爆炸：只在开头 source 一次 burn，之后不补，flame 用完火球就熄，这就是”一次性”的感觉来源。</p>
+<p>Gas Burn 每一步按 Flame Lifespan 消耗 flame，flame 只能由 sourcing 补充。持续燃烧的火源（篝火、火盆）：Volume Source 每个子步以 Maximum 把源区域的 flame 刷回 1，根部始终是满值，被消耗的只是离开源、正在上升的部分。爆炸：只在开始时 source 一次 burn，之后不再补充，flame 耗尽火球即熄灭，这就是爆炸“一次性”的来源。</p>
 <h2 id="火焰有多高">火焰有多高</h2>
-<p>每一团 flame 从源出发，被速度场带着走，同时匀速减少。flame 值 f 要 Lifespan × f 秒才耗尽，所以：</p>
+<p>每一团 flame 从源出发，被速度场带走，同时匀速减少。flame 值 f 需要 Lifespan × f 秒才耗尽，因此：</p>
 <p>火焰高度 ≈ 上升速度 × Lifespan × 源的 flame 值</p>
-<p>例：上升 2 m/s、Lifespan 0.5、源值 1，火焰大约走 1 米消失。</p>
+<p>例：上升速度 2 m/s、Lifespan 0.5、源值 1，火焰约在 1 米处消失。</p>
 <h2 id="为什么-temperature-和-flame-范围差不多">为什么 temperature 和 flame 范围差不多</h2>
-<p>同一个源出发、被同一个速度场平流，形状本来就一样。temperature 大部分是 flame 给的：Gas Burn 温度输出默认 Pull，flame 还在的地方就把温度拉向反应温度，温度基本在描 flame 的形状。flame 耗尽后温度按 Cooling Rate 慢慢冷却，叠加温度扩散向四周模糊。</p>
-<p>所以 temperature = flame 的范围 + 一条冷却尾巴 + 一圈扩散边。</p>
-<p>想让火焰明显比热空气短：缩短 Flame Lifespan（最直接，高度和它成正比）；降低源的 flame 值；温度输出的 Flame Range 只放在寿命前段，flame 后半段不再加热，温度提前冷却；渲染时提高 Fire 的 Source Range 最小值，低 flame 值不发光，不用重新模拟。反过来，想让热空气走得更远（热浪扭曲），调低 Cooling Rate（Cooling Rate 本身就是绑定了 temperature 的 Gas Dissipate，见 <a href="field-ops.html">逐体素运算、归约与衰减</a>）。</p>
+<p>两者从同一个源出发、被同一个速度场平流，形状本就一致。temperature 的主要部分来自 flame：Gas Burn 的温度输出默认 Pull，flame 存在处把温度拉向反应温度，温度基本复现 flame 的形状。flame 耗尽后，温度按 Cooling Rate 冷却，同时温度扩散向四周模糊。</p>
+<p>因此 temperature = flame 的范围 + 一条冷却尾迹 + 一圈扩散边。</p>
+<p>要使火焰明显短于热空气区：缩短 Flame Lifespan（最直接，高度与之成正比）；降低源的 flame 值；把温度输出的 Flame Range 只放在寿命前段，flame 后半段不再加热，温度提前冷却；渲染时提高 Fire 的 Source Range 最小值，使低 flame 值不发光，无需重新模拟。反之，要使热空气传得更远（热浪扭曲），降低 Cooling Rate（Cooling Rate 是绑定 temperature 的 Gas Dissipate，见 <a href="field-ops.html">逐体素运算、归约与衰减</a>）。</p>
 <h2 id="膨胀不是-flame-在扩张">膨胀不是 flame 在扩张</h2>
-<p>Gas Burn 的膨胀输出写的是 divergence，不是 flame。divergence 进入压力投影后让速度在那里向外流，再把所有场（包括 flame）平流出去。火球变大 = divergence 让速度向外 + 速度把 flame 带出去。投影怎么吃进 divergence 见 <a href="project.html">压力投影</a>。</p>
+<p>Gas Burn 的膨胀输出写入 divergence，而不是 flame。divergence 进入压力投影后使该处速度向外，再把所有场（包括 flame）平流出去。火球变大 = divergence 使速度向外 + 速度把 flame 带出去。燃烧膨胀就是在投影中放置正的目标散度；FLIP 的体积修正同样是放置源项。任何速度场都可拆成从源发散的部分（由散度决定）与旋转的部分（由涡度决定），压力投影删除的是前者（见 <a href="project.html">压力投影</a>）。</p>
 <h2 id="浮力推的是谁">浮力推的是谁</h2>
-<p>都推，不是二选一。temperature 通过浮力给速度加向上的力，压力投影后，平流（Gas Advect Field 一类）把 density、temperature、flame 用同一个速度场一起带走，速度场也平流自己。火和烟跟着同一个速度场走，所以是连在一起的。浮力本身见 <a href="forces.html">加力</a>，平流见 <a href="advect.html">搬运：回溯取值</a>。</p>
-<h2 id="着色">着色</h2>
-<p>Pyro Bake Volume / Karma Pyro Shader 的 Fire 分量要指定 Intensity Volume（发光强度）和 Color Volume（颜色），常见做法是强度用 flame、颜色用 temperature（Color Ramp 或 Blackbody 都读这个场）。Bake Fire Density：把火的发光以 maximum 叠到 smoke 场，只发光没有 density 的火渲染没有 alpha。</p>
-<p>你的判断：「houdini的sparse pyro内部有多个微解算器，核心我认为是gas burn燃烧模型依赖flame输入近似一个化学燃烧的现象，gas buoyancy浮力模型用temperature驱动，当然其它的advect项目 viscosity项也很重要，但是我重点想知道solver面板上的哪些参数和这两个解算器有关的」。要更正一处：Ignition Temperature、Burn Rate、Fuel Inefficiency、Gas Release 属于旧 Pyro Solver 2.0 的 fuel 燃烧模型（Gas Combustion），Houdini 22 起弃用。H22 Sparse Pyro 的 Gas Burn 不模拟化学反应：flame 场存的是「随流动输运的反应物剩余寿命」，按固定速率耗掉，再把耗掉的过程映射成三种输出。燃烧膨胀就是故意放正电荷（目标散度为正），FLIP 的体积修正也是放源：任何速度场 = 从源冒出的部分（散度决定）+ 打转的部分（涡度决定），压力投影删掉的是前者。</p>
-
-<p>渲染时真正起作用的场，你问过：「体积渲染中真实作用的场就smoke scatter fire，分别是vdf edf edf，对吗」。在 Pyro Bake Volume 的语境下对：density 对应 VDF（消光 = 吸收 + 散射，按 albedo 分，带相函数的 anisotropy）；烘焙出来的 scatter 场对应 EDF，它来自火的发光经过模糊扩散再乘 density 遮罩，是假的多次散射，不会随遮挡正确变化；fire 对应 EDF，是真的自发光。Karma 算得起的话，可以让发光体积真实地照明，就不需要 scatter 场，两者同时开会重复。你接着问「所以单纯的fire并没有散射，就是很透明」：对，纯 fire 只发光不消光，完全透明、不接受照明、不投影，沿视线累加像 add 模式；真实火焰的可见光主要来自炽热碳烟颗粒的黑体辐射，会轻微吸收和散射。</p>
+<p>浮力作用在速度场上，而速度场同时平流所有场。temperature 通过浮力给速度加向上的加速度；压力投影之后，平流（Gas Advect Field 一类）用同一个速度场把 density、temperature、flame 一起带走，速度场也平流自身。火与烟随同一个速度场运动，因此始终连在一起。浮力本身见 <a href="forces.html">加力</a>，平流见 <a href="advect.html">搬运：回溯取值</a>。</p>
 <h2 id="gas-burn参数与内部实现">Gas Burn：参数与内部实现</h2>
-<p>Gas Burn 是 Sparse Pyro 的燃烧节点：读取燃烧场，按燃烧场的剩余寿命把它转化为烟（density）、温度（temperature）、膨胀（divergence）三种输出，同时把燃烧场本身消耗掉。Pyro Solver 的 Flames 页签内部就是它（hython 在 H22.0.368 核对：Pyro Solver (Sparse) 里的 gasburn1 挂在 FLAMES 开关下，属于 Sourcing 合并）。</p>
-<p>燃烧场就是 flame：它存的是反应物（燃料）的剩余寿命，被速度场平流，靠 sourcing 补充，由解算器按 Flame Lifespan 消耗并产生输出。Gas Burn 的 Source 绑定默认就是 flame。Flame Lifespan 越大反应越慢：Lifespan 为 2 时，flame 值 1 要 2 秒才耗尽。flame 也可以直接作为渲染的发光场。在 SOP 里燃烧场、温度场可以随便命名和绘制，在 Volume Source 里映射到对应名字即可。温度是数值模拟的核心，驱动浮力和平流，让整个模拟动起来。</p>
-<p>老版和新版的区别（核对修正）：H18 以前用 fuel 场，燃料在高温处点燃，产生瞬时 burn 场，再刷新 heat，这套已经被取代。说 flame 只用于渲染、从温度场插值得来、不影响数值模拟，那是老版 Pyro 的情况；Sparse Pyro 里 flame 会通过 Gas Burn 产生温度、膨胀和烟，所以会影响模拟。现在的推荐流程：瞬时的 burn 在 SOP 里做好，作为 sourcing 带进来，合并到 flame 和 divergence 上（例子是 Sparse Fireball 工具架：burn 体积作为初始爆炸的源）。好处是可预测、可控，比如想让燃料上升，直接按想要的速度去动画 burn 源。蔓延的火用 Pyro Source Spread SOP 在点云上模拟蔓延，对应 Spreading Fire 工具架。往 flame 里 source 时，Volume Source 的合并方式推荐 Maximum：源处的 flame 被刷新，又不会像 Add 那样过度累积。</p>
-<p>默认值（三篇原文里重复了三次，这里只留一份）：消耗模式 Lifespan；Smoke 的 Operation 默认 Maximum，另一个是 Add；温度的 Operation 默认 Pull，另一个是 Add。原页那张”默认的 field 绑定关系”截图放在下面。</p>
-<figure class="ixg box"><span class="tag">原页配图 · Gas Burn</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/2923d285472680ca8920dad8b1466e01/image.png" alt="原页配图 1" loading="lazy"></div></figure>
-
-<p>烟（Smoke 输出 → density）是燃烧重要的视觉效果之一：火焰顶部、外缘逸出的黑烟，就是反应物快耗尽时生成的碳烟。flame 值先从 Flame Range 映射到 0–1，再可选经过 Flame Ramp，乘以 Emission Amount。把烟的 Flame Range 放在寿命后段（比如 flame 以 1 发射时设 0.1–0.4，配一个山形 ramp），反应物年轻时只放热，快用完时才冒烟，就形成下面是火、上面是烟，烟也不会挡住火焰根部。ramp 端点不为 0 时，范围外那一侧的 flame 值也会产生输出；想只在范围内冒烟，两端要为 0。Emission Amount 决定烟看起来有多厚。合并方式：Maximum（默认）只在还没饱和的地方补烟，防止 density 无限增长；Add 不管已有多少直接累加，按时间步归一化，Emission Amount 表示每个标准帧（1/24 秒）加多少，适合重型爆炸、大烟柱。燃料越”脏”、供氧越不足，碳烟越多（汽油、橡胶、塑料）：观察真实火焰后，把烟输出调多。</p>
-<p>温度输出（Temperature → temperature）模拟放热反应，让火球保持高温、持续上升，爆炸里特别有用。Temperature Amount 控制总量。Pull（默认）按时间步无关的方式向输出值靠拢，只在输出高于当前温度的地方起作用，只加热、不降温，最多把气体加热到反应温度，Strength 越大靠得越紧；Add 按时间步累加。</p>
-<p>膨胀输出（Expansion → divergence）产生向外的速度，让爆炸在初始爆轰之后继续膨胀；上升火球加一点会有”翻滚”感，并且可控地持续膨胀。Expansion Rate 越大膨胀越快。</p>
-<p>燃烧场的消耗方式（Mode）有四种，和 Gas Dissipate 的四种 Mode 一一对应（见 <a href="field-ops.html">逐体素运算、归约与衰减</a>）：</p>
+<p>Gas Burn 是 Sparse Pyro 的燃烧节点：读取燃烧场，按其剩余寿命把它转化为烟（density）、温度（temperature）、膨胀（divergence）三种输出，同时消耗燃烧场本身。Pyro Solver 的 Flames 页签内部就是它：在 Houdini 22.0.368 的 Pyro Solver (Sparse) 中，gasburn1 挂在 FLAMES 开关下，属于 Sourcing 合并。</p>
+<p>燃烧场即 flame：它存储随流动输运的反应物（燃料）剩余寿命，被速度场平流，由 sourcing 补充，由解算器按 Flame Lifespan 消耗并产生输出。Gas Burn 的 Source 绑定默认就是 flame。Flame Lifespan 越大反应越慢：Lifespan 为 2 时，flame 值 1 需要 2 秒耗尽。flame 也可直接作为渲染的发光场。在 SOP 中燃烧场、温度场可任意命名和绘制，在 Volume Source 中映射到对应名字即可。温度是数值模拟的核心，驱动浮力与平流，使整个模拟运动起来。</p>
+<p>Gas Burn 不模拟化学反应：它把 flame 按固定速率耗掉，再把耗掉的过程映射成三种输出。Ignition Temperature、Burn Rate、Fuel Inefficiency、Gas Release 属于旧 Pyro Solver 2.0 的 fuel 燃烧模型（Gas Combustion），Houdini 22 起弃用。H18 以前的流程用 fuel 场：燃料在高温处点燃，产生瞬时 burn 场，再刷新 heat。那套流程中 flame 只用于渲染、由温度场插值得来、不影响模拟；Sparse Pyro 中 flame 经 Gas Burn 产生温度、膨胀和烟，直接影响模拟。现行流程把瞬时的 burn 在 SOP 中做好，作为 sourcing 带入，合并到 flame 和 divergence 上（例如 Sparse Fireball 工具架：burn 体积作为初始爆炸的源）。这样可预测、可控，例如要让燃料上升，直接按需要的速度对 burn 源做动画。蔓延的火由 Pyro Source Spread SOP 在 Point Cloud 上模拟蔓延，对应 Spreading Fire 工具架。往 flame 里 source 时，Volume Source 的合并方式用 Maximum：源处 flame 被刷新，又不会像 Add 那样过度累积。</p>
+<p>默认设置：消耗模式 Lifespan；Smoke 的 Operation 默认 Maximum，可选 Add；Temperature 的 Operation 默认 Pull，可选 Add。默认的场绑定关系见下图。</p>
+<figure class="ixg box"><span class="tag">图 · Gas Burn 默认的场绑定</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/2923d285472680ca8920dad8b1466e01/image.png" alt="配图 1" loading="lazy"></div></figure>
+<p>烟（Smoke 输出 → density）是燃烧的主要视觉特征之一：火焰顶部、外缘逸出的黑烟，是反应物将耗尽时生成的碳烟。flame 值先从 Flame Range 映射到 0–1，再可选地经过 Flame Ramp，乘以 Emission Amount。把烟的 Flame Range 放在寿命后段（例如 flame 以 1 发射时设 0.1–0.4，配山形 ramp），反应物年轻时只放热、将耗尽时才生烟，形成下火上烟的结构，烟也不遮挡火焰根部。ramp 端点不为 0 时，范围外那一侧的 flame 值也会产生输出；要只在范围内生烟，两端须为 0。Emission Amount 决定烟的视觉厚度。合并方式：Maximum（默认）只在未饱和处补烟，防止 density 无限增长；Add 不论已有多少直接累加，按时间步归一化，Emission Amount 表示每个标准帧（1/24 秒）的增量，适合重型爆炸、大烟柱。燃料越不洁净、供氧越不足，碳烟越多（燃气灶几乎无烟，汽油、橡胶、塑料生成浓黑烟），此时烟输出应调高。</p>
+<p>温度输出（Temperature → temperature）模拟放热反应，使火球保持高温、持续上升，对爆炸尤为重要。Temperature Amount 控制总量。Pull（默认）以与时间步无关的方式向输出值靠拢，只在输出高于当前温度处起作用，只加热、不降温，最高把气体加热到反应温度，Strength 越大靠拢越紧；Add 按时间步累加。</p>
+<p>膨胀输出（Expansion → divergence）产生向外的速度，使爆炸在初始爆轰之后继续膨胀；上升的火球加少量膨胀会产生翻滚，并可控地持续扩张。Expansion Rate 越大膨胀越快。</p>
+<p>燃烧场的消耗方式（Mode）有四种，与 Gas Dissipate 的四种 Mode 一一对应（见 <a href="field-ops.html">逐体素运算、归约与衰减</a>）：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -923,9 +917,9 @@ GasLab.pipeStrip = function (box, hl) {
 </tr>
 </tbody>
 </table></div>
-<p>还可以用 Control Field（比如密度、温度）和 Bound（沿某个轴的范围）限制燃烧的强度和区域，各输出也都有自己的控制场。</p>
-<p>理论背景：把燃烧简化成”燃尽时间（flame lifespan）+ 燃烧阶段（flame range）+ ramp”的思路，原型来自 Nguyen、Fedkiw、Jensen 2002 年的《Physically Based Modeling and Animation of Fire》（原文还写”后来 Bridson 和 Fedkiw 用简化的 reaction-diffusion 加 progress variable 进一步强化”，出处对不上，这里删掉）。核心是不做复杂化学反应链，只用一个随时间衰减的标量场驱动升温、生烟、膨胀。可以这样对着看：flame lifespan 是反应进度那个标量的衰减时间常数；flame range 加 ramp 是把 0–1 映射到烟、温度、膨胀量的输出函数；几种消耗模式是反应速率的不同近似（线性、指数、比例）。这组对应是类比，不是论文原文的符号对照（待查）。</p>
-<p>内部实现（原页折叠块里的 VEX，都是删节版）。初始化与消耗：</p>
+<p>还可以用 Control Field（如密度、温度）和 Bound（沿某轴的范围）限制燃烧的强度和区域，各输出也有各自的控制场。</p>
+<p>这一燃烧模型不展开化学反应链，只用一个随时间衰减的标量场驱动升温、生烟与膨胀。对应关系是：flame lifespan 是反应进度标量的衰减时间常数；flame range 加 ramp 是把 0–1 映射到烟、温度、膨胀量的输出函数；几种消耗模式是反应速率的不同近似（线性、指数、比例）。</p>
+<p>内部实现的 VEX（删节版）。初始化与消耗：</p>
 <pre class="c"><code>float timestep = @TimeInc;
 float dt = timestep;
 float tmod = 1;           // 时间缩放系数，用于衰减后的通道修正
@@ -947,7 +941,7 @@ if (ch(&quot;temperature_remapsource&quot;))
     trate = chramp(&quot;temperature_sourceramp&quot;, trate);
 // Add:  f@temperature += trate * dt * 24;
 // Pull: f@temperature = lerp(trate, f@temperature, exp(-strength * dt));</code></pre>
-<p>这里 Pull 那行只写了 lerp，体现不出正文说的”只在输出高于当前温度的地方起作用、只加热不降温”，也没乘 Temperature Amount；这是删节，真实节点里应该还有一个取较大值的判断（待查）。烟那段同样没写 Emission Amount 的乘法。</p>
+<p>Pull 一行只写了 lerp，未体现“只在输出高于当前温度处起作用、只加热不降温”的取较大值判断，也未乘 Temperature Amount；烟一段同样省略了 Emission Amount 的乘法。真实节点中应有该取较大值的判断（未核实）。</p>
 <p>膨胀：</p>
 <pre class="c"><code>float erate = fit(source, chf(&quot;div_sourcerangemin&quot;), chf(&quot;div_sourcerangemax&quot;), 0, 1);
 if (ch(&quot;div_remapsource&quot;))
@@ -955,23 +949,20 @@ if (ch(&quot;div_remapsource&quot;))
 erate *= chf(&quot;div_amount&quot;);
 if (ch(&quot;docooling&quot;)) erate *= tmod;
 f@divergence += erate;</code></pre>
-<p>原页还有一张 mermaid 图，意思是：燃料源 → 衰减计算 → 用 tmod 修正后分三路，分别生成烟、提升温度、产生膨胀推力。</p>
+<p>整体结构：按 Mode 算出消耗量，以 tmod 修正时间后分为三路，分别生成烟、提升温度、产生膨胀。</p>
 <h2 id="flame-作为火焰也作为发射源对照真实燃烧">flame 作为火焰也作为发射源：对照真实燃烧</h2>
-<p>燃料受热分解，释放出可燃气体。真正燃烧的是这些气体，而不是固体木头本身。燃料 + 反应区 + 发光碳烟合并成一个 flame 场。</p>
-<p>混合燃烧所需的时间：燃料气体必须和周围卷进来的氧气混合才能燃烧，反应发生在一层很薄的反应面上。火焰有多高，主要取决于燃料要多久才能和足够的氧气混合完，这一点用 Houdini 里 flame 的 lifespan 来近似。</p>
-<p>放热，气体膨胀：燃烧放出的热让气体温度升到一千多度，密度大幅下降、体积膨胀，于是往上升。这正对应 Houdini 里的 divergence 和浮力，也就是 gas burn 的 expansion 参数和 temperature。</p>
-<p>碳烟：黄橙色的光主要来自燃烧中生成的微小碳烟颗粒被加热后发出的热辐射，接近黑体辐射。蓝色部分则是化学反应本身发的光（化学发光），比如蜡烛火焰底部。对应原本就输入的 density 场，在 LOP 内作为体积发生散射，制造不透明的感觉。</p>
-<p>没烧完的碳烟：碳烟颗粒如果在火焰里被氧化，就消失了；如果还没烧完就离开了高温区、温度降下来，就会从火焰顶端逸出变成黑烟。燃烧产生的二氧化碳和水蒸气其实是看不见的。对应 gasburn 输出的那部分 density 场。</p>
-<p>同一种碳烟颗粒在火里发光、冷却后变成吸光的黑烟。Houdini 把发光（flame、temperature）和吸光（density）拆成两个场，是为了控制和渲染的简化，所以火焰边缘要有一些 density 并被火光照亮，火和烟的交界才自然。</p>
-<p>为什么有了 flame 还要 density：寿命不同，flame 是反应物剩余寿命，由 Flame Lifespan 控制，离开燃烧区很快耗尽；density 是烟和碳黑，被速度场带着上升扩散，火灭后还存在很久。渲染分工不同，flame 配合温度驱动自发光；density 驱动吸收和散射，烟挡火光、被火从下方照亮、边缘暗色碳黑轮廓都靠它。解算上，Reference Fields 设为 density 时，稀疏活跃区域集中在有碳黑的地方，所以要设 Clamp Below，否则低密度残留撑大活跃区域；只有 flame 没有初始 density 时，要确认参考场包含 flame（稀疏活跃区见 <a href="sparse.html">稀疏与存储</a>）。驱动上升的主要是 temperature，不是 flame 或 density。density 也不是必须：燃气灶、酒精火、无烟篝火这类可以只用 flame 和 temperature。</p>
-<p>燃料越”脏”、供氧越不足，碳烟越多：燃气灶几乎不冒烟，汽油火、橡胶、塑料冒浓黑烟。这时 Gas Burn 的烟输出要调多。</p>
-<p>不经过火焰的烟。真实燃烧的烟有两类来源。第一类就是上面没烧完的碳烟，跟着火焰寿命走，从火焰尖端和外缘冒出，偏黑。第二类和火焰位置、寿命没有直接关系，用独立的 density 源来做：热解（木头、塑料受热分解，放出焦油类气溶胶，白色或灰色；火焰还没蔓延到的区域先冒烟就是这个）；阴燃（炭火、烟头、闷烧的木头，没有明火但烟量可以很大）；水蒸气（湿木头、灭火时的白烟）；扬起的灰烬和灰尘，火灭后物体继续冒的余烟。</p>
-<p>用法：普通火焰只输入 flame 和 temperature，打开烟输出并放在寿命后段，火不会被烟挡住。需要独立控制的烟，额外输入 density 源，一般比火焰源稍大、稍往上偏，或在火焰外缘发射；密度从低起步。两种方式可以同时用。黑烟、白烟可以用额外的场标记来源，在 shader 里分开着色。</p>
-<figure class="ixg box"><span class="tag">原页配图 · 观察真实的pyro燃烧</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927220059.png" alt="原页配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927223619.png" alt="原页配图 2" loading="lazy"></div></figure>
-<blockquote class="src"><p>原笔记（5 篇）：flame 的消耗、补充与驱动链、Gas Burn、flame作为火焰也作为发射源、实测、观察真实的pyro燃烧</p>
-</blockquote>
+<p>燃料受热分解，释放可燃气体；真正燃烧的是这些气体，而不是固体木材本身。Houdini 把燃料、反应区和发光碳烟合并成一个 flame 场。</p>
+<p>混合所需的时间：燃料气体必须与卷入的氧气混合才能燃烧，反应发生在很薄的反应面上。火焰高度主要取决于燃料与足量氧气混合完成所需的时间，这一点由 flame 的 lifespan 近似。</p>
+<p>放热与膨胀：燃烧放出的热使气体升至一千多度，密度大幅下降、体积膨胀，因而上升。这对应 Houdini 中的 divergence 与浮力，即 Gas Burn 的 expansion 参数与 temperature。</p>
+<p>碳烟：黄橙色的光主要来自燃烧中生成的微小碳烟颗粒受热后的热辐射，接近黑体辐射；蓝色部分是化学反应本身的化学发光，例如蜡烛火焰底部。碳烟在渲染中由 density 场表示，在 LOP 中作为体积散射，形成不透明感。</p>
+<p>未燃尽的碳烟：碳烟颗粒若在火焰中被氧化即消失；若未燃尽便离开高温区、温度下降，就从火焰顶端逸出成为黑烟。燃烧产生的二氧化碳和水蒸气不可见。这对应 Gas Burn 输出的那部分 density。</p>
+<p>同一种碳烟颗粒在火中发光、冷却后成为吸光的黑烟。Houdini 把发光（flame、temperature）和吸光（density）拆成两个场，是为了控制与渲染上的简化；因此火焰边缘需要有一些被火光照亮的 density，火与烟的交界才自然。</p>
+<p>有了 flame 仍需要 density 的原因：寿命不同，flame 是反应物剩余寿命，由 Flame Lifespan 控制，离开燃烧区后很快耗尽，density 是烟和碳黑，随速度场上升扩散，火灭后仍长期存在；渲染分工不同，flame 配合温度驱动自发光，density 驱动吸收与散射，烟遮挡火光、被火从下方照亮、边缘的暗色碳黑轮廓都依赖它；解算上，Reference Fields 设为 density 时，稀疏活跃区集中在有碳黑处，因此要设 Clamp Below，否则低密度残留会撑大活跃区，只有 flame 而无初始 density 时要确认参考场包含 flame（稀疏活跃区见 <a href="sparse.html">稀疏与存储</a>）。驱动上升的主要是 temperature，而不是 flame 或 density。density 也并非必需：燃气灶、酒精火、无烟篝火可以只用 flame 和 temperature。</p>
+<p>不经过火焰的烟。真实燃烧的烟有两类来源。第一类是上述未燃尽的碳烟，跟随火焰寿命，从火焰尖端和外缘冒出，偏黑。第二类与火焰位置、寿命没有直接关系，用独立的 density 源表示：热解（木材、塑料受热分解，放出焦油类气溶胶，呈白色或灰色；火焰尚未蔓延到的区域先冒烟即属此类）；阴燃（炭火、烟头、闷烧的木材，无明火但烟量可以很大）；水蒸气（湿木、灭火时的白烟）；扬起的灰烬与灰尘，以及火灭后物体继续释放的余烟。</p>
+<p>用法：普通火焰只输入 flame 和 temperature，开启烟输出并放在寿命后段，火不被烟遮挡。需要独立控制的烟额外输入 density 源，一般比火焰源稍大、稍向上偏，或在火焰外缘发射，密度从低值开始。两种方式可同时使用。黑烟、白烟可以用额外的场标记来源，在 shader 中分别着色。</p>
+<figure class="ixg box"><span class="tag">图 · 真实燃烧的观察</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927220059.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927223619.png" alt="配图 2" loading="lazy"></div></figure>
 </article>
-<nav class="pn"><a href="field-ops.html"><span>← 02</span>逐体素运算、归约与衰减</a><a class="n" href="forces.html"><span>04 →</span>加力：浮力、密度重力、扰动与外力</a></nav>
+<nav class="pn"><a href="substep.html"><span>←</span>子步与 DOP 框架</a><a class="n" href="forces.html"><span>→</span>加力：浮力、密度重力、扰动与外力</a></nav>
 </main>
 </body>
 </html>

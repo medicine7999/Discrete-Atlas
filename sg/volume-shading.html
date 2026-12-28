@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Volume 着色：Standard Volume 与 Whitewater · 场景与管线</title>
-<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
+<title>Volume 着色：Standard Volume 与 Whitewater · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「场景与管线」中的一页：Volume 着色：Standard Volume 与 Whitewater。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -80,15 +80,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="cpu-material.html" aria-label="上一篇">←</a><span class="dim mono">07 / 12</span><a href="camera.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#scene">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="cpu-material.html" aria-label="上一篇">←</a><a href="camera.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>07</b>　材质　·　引用 4 篇笔记</div><h1>Volume 着色：Standard Volume 与 Whitewater</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#scene" style="color:inherit;text-decoration:none">场景与管线</a></div><h1>Volume 着色：Standard Volume 与 Whitewater</h1></div>
 <article>
-<p>渲染器不是把 Volume 的格子一个个画成小方块，而是把网格当成一个连续函数来采样，“格子只是存储方式，不是显示方式”。Volume 着色就是沿一条光线一路采样这个连续函数：每走一步，按吸收和散射扣掉一部分透射率，再把这一步散射进来的光和自发光乘上当前透射率加进像素。Standard Volume 的参数（吸收、散射、相函数、发光）、Pyro 的曲线映射、白水的两层叠加，都是在定义这一步里加什么、扣什么。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　Gas Dynamics 的渲染页是否接收、放在哪；这里先按建议把”渲染器如何渲染烟雾体积”并进开头、“Karma Pyro Shader 的曲线映射”做成”Pyro 着色”一节，你要改就说。</p>
-</blockquote>
-<h2 id="一条光线一步一步怎么算">一条光线一步一步怎么算</h2>
-<p>先看渲染器沿一条光线实际做的事，写成流水线（补写）：</p>
+<p>渲染器不会把 Volume 的格子逐个画成小方块，而是把格点数据视为一个连续函数来采样：格子只是存储方式，不是显示方式。Volume 着色就是沿一条光线对这个连续函数逐步采样：每走一步，按吸收与散射扣除一部分透射率，再把这一步散射进来的光与自发光乘上当前透射率累加进像素。Standard Volume 的参数（吸收、散射、相函数、发光）、Pyro 的曲线映射、白水的两层叠加，都是在定义这一步加什么、扣什么。</p>
+<h2 id="一条光线一步一步怎么算">一条光线的计算步骤</h2>
 <pre class="txt"><code>T = 1, L = 0                                    # 透射率从 1 开始，像素亮度从 0 开始
 for t in 0, Δt, 2Δt, … , D:                      # 光线在 Volume 里走过的距离，走几十到几百步
     x      = ray(t)
@@ -100,12 +97,11 @@ for t in 0, Δt, 2Δt, … , D:                      # 光线在 Volume 里走�
     T     *= exp(−σt · Δt)                       # 再扣掉这一步的吸收和散射
     if T &lt; 很小: break                           # 后面的东西已经看不见了
 pixel = L + T · background</code></pre>
-<p>把 Δt 取到无穷小，就是原页的核心方程。原页的写法插了换行标签、花括号结构也坏了（原文写作带 underbrace 的 LaTeX，中间夹着 <code>&lt;br /&gt;</code>，这里改正），用纯文本重写：</p>
+<p>令 Δt 趋于无穷小，得到体积着色的核心方程：</p>
 <pre class="txt"><code>L(x, ω) = ∫₀ᴰ T(t) · σs(t) · ∫S² p(ω′, ω) · L_in(t, ω′) dω′ dt    # 散射贡献
         + ∫₀ᴰ T(t) · σe(t) dt                                       # 自发光贡献
-
 T(t) = exp(−∫₀ᵗ σt(s) ds)，σt = σa + σs</code></pre>
-<p>原页的话：“体积着色不是单一事件，而是沿光线路径积分（光在路径中不断与介质相互作用）。最终光强 = 散射贡献 + 自发光贡献。”T(t) 就是流水线里那个一路乘下来的 T：光从 t 处走到相机还剩多少，按指数衰减吸收累积。控制各向异性的是散射积分里的相函数 p(ω′, ω)：里面那层 ∫S² p(ω′, ω)·L_in dω′ 决定散射方向的分布。</p>
+<p>体积着色不是单一事件，而是沿光线路径的积分，光在路径中不断与介质相互作用；最终光强等于散射贡献加自发光贡献。T(t) 即流水线中逐步相乘的 T：光从 t 处走到相机还剩多少，按指数衰减吸收累积。控制各向异性的是散射积分中的相函数 p(ω′, ω)：内层的 ∫S² p(ω′, ω)·L_in dω′ 决定散射方向的分布。</p>
 <figure class="f-sg-volume-shading box"><span class="tag">图 · 光线步进</span>
 <style>
 .f-sg-volume-shading{margin:2.2em 0;padding:34px 20px 18px}
@@ -305,12 +301,12 @@ staticLayer(); recompute(false);
 </script>
 </figure>
 <h2 id="格子只是存储方式不是显示方式">格子只是存储方式，不是显示方式</h2>
-<p>你在 Gas 库里问过：“为什么pyro的网格存储的是一格子一格子的，渲染出来确实很丝滑没有锯齿的边缘”。原页给了四个原因。</p>
-<p>第一是插值，格子之间是连续的。渲染时光线穿过体积，在任意位置采样密度，这个位置通常落在几个体素中心之间，渲染器用周围 8 个体素做三线性插值（有的支持更高阶的滤波）。所以采到的密度在空间里平滑变化，不会出现”这一格 0.3、下一格突然 0.8”的台阶。如果把体积滤波设成最近邻（box、宽度很小），就能看到一块块的方格感，这时候格子的真面目才会露出来。</p>
-<p>第二，烟本身就没有硬边。锯齿出现在”突变”的地方。烟的密度从浓到淡逐渐衰减，模拟里的平流和扩散又会进一步把它抹平，所以插值很容易把它表现得很顺。液体正好相反：它有一个锐利的界面，直接在网格上插值会糊或者出台阶，所以 FLIP 要先转成 level set 再变成表面（见 Gas Dynamics 的自由液面与窄带页）。</p>
-<p>第三，体积积分在做平均。一条光线会在体积里采几十到几百个样本，累积透射率和散射光，每个像素的颜色是沿途很多次采样的加权结果，本身就带很强的平滑作用。再加上像素滤波、每像素多次采样和运动模糊，单个体素的边界基本不可能显现出来。</p>
-<p>第四，体素通常比像素小或差不多大。以常见的分辨率，一个体素投影到屏幕上往往不到几个像素。只有镜头贴得很近、体素分辨率又低的时候，才会看到”糊”或者”块状”，而且通常先看到的是糊（插值把细节抹平），而不是锯齿。</p>
-<p>什么时候会穿帮：分辨率太低时烟会像一团棉花，缺少细节；镜头贴近烟的边缘时，偶尔能看出体素的格子纹理。前者靠提高分辨率或上采样解决，后者在渲染器里把体积滤波换成更宽的钟形或三次滤波通常就能抹掉。插值本身的理论在 Geometry Context 的 Volume 笔记里。</p>
+<p>Pyro 的 Volume 逐格存储，渲染结果却平滑、没有锯齿边缘，原因有四。</p>
+<p>第一，插值使格子之间连续。光线穿过 Volume 时在任意位置采样密度，该位置通常落在几个体素中心之间，渲染器用周围 8 个体素做三线性插值（部分渲染器支持更高阶滤波），因此采到的密度在空间中平滑变化，不会出现“这一格 0.3、下一格突然 0.8”的台阶。把 Volume 滤波设为最近邻（box、宽度很小）时，才会显出块状方格。插值本身见 <a href="../num/interp.html">插值：嵌套 lerp</a>。</p>
+<p>第二，烟本身没有硬边。锯齿出现在突变处。烟的密度由浓到淡逐渐衰减，模拟中的平流与扩散又进一步把它抹平，插值很容易表现得平滑。液体相反：它有锐利的界面，直接在格点上插值会发糊或出台阶，所以 FLIP 要先转成 level set 再提取表面，见 <a href="../gas/surface.html">自由液面与窄带</a>。</p>
+<p>第三，体积积分本身在做平均。一条光线在 Volume 中采几十到几百个样本，累积透射率与散射光，每个像素的颜色是沿途多次采样的加权结果，自带很强的平滑作用；再加上像素滤波、每像素多次采样与运动模糊，单个体素的边界基本无法显现。</p>
+<p>第四，体素通常比像素小或相当。常见分辨率下，一个体素投影到屏幕上往往不足几个像素。只有镜头贴得很近且体素分辨率又低时，才会看到发糊或块状，并且通常先看到的是糊（插值抹平细节），而非锯齿。</p>
+<p>穿帮的两种情形：分辨率过低时烟呈棉团状、缺少细节，靠提高分辨率或上采样解决；镜头贴近烟的边缘时偶尔可见体素纹理，把 Volume 滤波换成更宽的钟形核或三次滤波通常即可消除。</p>
 <h2 id="参数吸收散射相函数发光">参数：吸收、散射、相函数、发光</h2>
 <p>体积着色基于辐射传输方程（Radiative Transfer Equation），核心包含三个过程：</p>
 <div class="tw"><table>
@@ -344,11 +340,11 @@ staticLayer(); recompute(false);
 </tr>
 </tbody>
 </table></div>
-<p>能量损失来自两个系数：吸收系数控制光被吸收的概率，散射系数控制光被随机散射的概率，二者单位都是 m⁻¹，也就是每走一米发生一次的期望次数。它们在流水线里乘上 density，所以 density 越大、这一步扣掉的透射率越多。</p>
-<p>体积分布函数（Volume Distribution Function, VDF）描述参与介质中光的散射分布。原页写”VDF 总是归一化——对所有方向积分为 1.0，只控制光线改变方向的概率，不改变能量总量”，这句说的其实是相函数：相函数 p 对所有方向积分为 1，只决定散射后往哪个方向走、不改变能量；VDF 除了相函数还带着吸收和散射系数，能量损失正是它管的（原文把相函数的性质写在了 VDF 上，这里改正）。</p>
-<p>相函数是定义在球面上的函数（输入方向 ω′、输出方向 ω），可以用球谐函数（Spherical Harmonics）展开表示；BRDF 表示各向异性反射时也可以在角度空间里用球谐函数展开。MaterialX 用的是单参数前后向相函数，一个 anisotropy 参数就够：−1 是全部往回散（后向），0 是各向同性，+1 是全部往前散（前向）。烟和云一般偏前向，所以逆光看烟边会亮（补写）。</p>
-<p>体积自身也可以发光，用发光分布函数（Emission Distribution Function, EDF）。体积发光的单位是 W·m⁻³·sr⁻¹，和面光源 EDF 的单位（W·m⁻²·sr⁻¹）不同（原文单位写成被 $ 包进中文括号的残缺公式，这里改正）：体积发光是”每走一米加多少辐射亮度”，沿光线积分一段长度才变成像素上的亮度，所以多一个 m⁻¹（补写）。这个单位是否和 MaterialX 规范原文一致（待查）。</p>
-<p>MaterialX 里和体积有关的几种类型：</p>
+<p>能量损失来自两个系数：吸收系数控制光被吸收的概率，散射系数控制光被随机散射的概率，二者单位都是 m⁻¹，即每走一米发生一次事件的期望次数。它们在流水线中乘以 density，因此 density 越大，这一步扣除的透射率越多。</p>
+<p>体积分布函数（Volume Distribution Function, VDF）描述参与介质中光的散射分布。VDF 包含吸收与散射系数，能量损失由它决定；其中的相函数 p 对所有方向积分为 1，只决定散射后的方向分布，不改变能量。</p>
+<p>相函数是定义在球面上的函数（输入方向 ω′、输出方向 ω），可以用球谐函数展开；BRDF 表示各向异性反射时同样可以在角度空间中用球谐函数展开。MaterialX 使用单参数前后向相函数，一个 anisotropy 参数即可：−1 为全部后向散射，0 为各向同性，+1 为全部前向散射。烟与云一般偏前向散射，所以逆光时烟的边缘发亮。</p>
+<p>体积自身也可以发光，由发光分布函数（Emission Distribution Function, EDF）描述。体积发光的单位是 W·m⁻³·sr⁻¹，与面光源 EDF 的单位 W·m⁻²·sr⁻¹ 不同：体积发光表示每走一米增加多少辐射亮度，需沿光线积分一段长度才成为像素上的亮度，因此多一个 m⁻¹。</p>
+<p>MaterialX 中与体积有关的类型：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -402,28 +398,19 @@ staticLayer(); recompute(false);
 </tr>
 </tbody>
 </table></div>
-<p>Standard Volume 和材质里的透射、次表面散射是同一套辐射传输（吸收、散射、相函数），区别只在边界和介质：透射和次表面有 mesh 表面的介电界面、内部介质均匀，Standard Volume 没有界面、密度来自不均匀的 VDB 场，射线直接穿过体积沿路积分。三行对照表在 <a href="openpbr.html">OpenPBR 的参数结构</a>。表面材质那边的积分和抽样见 <a href="material-integral.html">材质在算什么</a>。</p>
+<p>Standard Volume 与材质中的透射、次表面散射遵循同一套辐射传输（吸收、散射、相函数），区别只在边界与介质：透射与次表面有 mesh 表面的介电界面、内部介质均匀；Standard Volume 没有界面，密度来自不均匀的 VDB 场，射线直接穿过 Volume 沿路积分。对照见 <a href="openpbr.html#内部介质界面下面的几种纯态">OpenPBR 的内部介质</a>；表面材质的积分与抽样见 <a href="material-integral.html">材质在算什么</a>。</p>
 <h2 id="pyro-着色曲线映射">Pyro 着色：曲线映射</h2>
-<p>用 Source Range 选定一段温度，映射到曲线的横轴上，再用曲线高度决定这段温度的亮度或颜色。</p>
-<p>你录的原话：“曲线跟这个 temperature 的值。 source range 从左到右会根据我输入的这个值去 temp 把 temperature 场这一这一排的数组给映射进去。如果说它 temperature 场它高于二，那我这个场就映射不到，那我这个曲线就映射不到了。”整理成一句：Source Range 把一段温度映射到曲线横轴，超出最大值（这里是 2）的温度在曲线上没有自己的位置。下面一节会写清楚，“映射不到”不等于不发光：高于最大值的温度被钳到最右端，仍然发光，只是彼此没有亮度差别。</p>
+<p>Source Range 选定一段温度，把 temperature 场的数值映射到曲线横轴上，再由曲线高度决定这段温度的亮度或颜色。曲线两端对应 Source Range 的两个固定数值，而不是每帧场的最小值与最大值，不做自动归一化。范围固定，同一温度在每一帧才对应同一亮度，火变冷时自然变暗。</p>
 <figure class="ixf box"><span class="tag">交互图 · Source Range 与 ramp 曲线</span><div class="ixw" style="--h:760px"><iframe src="../ix/pyro-source-range.html" title="Source Range 与 ramp 曲线" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>拖 Source Range 的最小值、最大值和某点的 temperature，看它落在曲线哪里；超出范围的温度被钳到曲线两端。 可以直接在图里点、拖；框的下沿可以往下拉高。<a href="../ix/pyro-source-range.html">单独打开</a></figcaption></figure>
-
-<p>调曲线：</p>
+<p>超出范围的温度被钳到曲线两端：</p>
 <ul>
-<li>高温更强：拉高右边</li>
-<li>低温更弱：压低左边</li>
-<li>中温更亮：抬高中间</li>
-<li>火变细：左端压到 0，或提高 Source Range 最小值</li>
-</ul>
-<p>Source Range：曲线两端对应 Source Range 这两个固定数值，不是每帧场的最小值和最大值，不会自动归一化。范围固定，同一温度在每帧才是同一亮度，火变冷时自然变暗。</p>
-<ul>
-<li>高于最大值：钳到最右端，仍然发光，但彼此没有亮度差别</li>
+<li>高于最大值（例如 2）：钳到最右端，仍然发光，但彼此之间没有亮度差别；在曲线上没有自己的位置不等于不发光</li>
 <li>低于最小值：钳到最左端，最左端高度为 0 时不发光</li>
-<li>最大值设太大：曲线右段用不到，调了没反应</li>
-<li>最大值设太小：高温全被钳平，火芯糊成一片</li>
+<li>最大值设得过大：曲线右段用不到，调整无反应</li>
+<li>最大值设得过小：高温全被钳平，火芯糊成一片</li>
 </ul>
-<p>最大值用 Compute Range（Pyro Bake Volume / Pyro Solver SOP）查，它只算当前帧，要多看几个关键帧；也可以用 Volume Reduce。最小值不必照抄，按想要的火焰边缘调。</p>
-<p>补充三条。设计目的是模拟和外观分开，改曲线不用重新模拟；Pyro 的 temperature 通常不是真实开尔文温度。映射出的 Le 是体积发光系数，像素亮度还要沿光线累加，并受透射率影响：L = ∫ T(s)·Le(x(s)) ds，就是上面核心方程的自发光那一项，也就是流水线里的 σe(x)。Blackbody 模式下颜色不走 ramp；Planck Blackbody 高温时功率增长很快，可能要压低强度。火盆工程（pcgfire）里调的就是这一套。</p>
+<p>曲线形状与外观的对应：抬高右端使高温更强，压低左端使低温更弱，抬高中段使中温更亮；把左端压到 0 或提高 Source Range 最小值，火焰变细。最大值可用 Compute Range（Pyro Bake Volume / Pyro Solver SOP）查询，它只计算当前帧，需要查看多个关键帧；也可用 Volume Reduce。最小值不必照搬，按所需的火焰边缘设定。</p>
+<p>这套设计的目的是把模拟与外观分离，改曲线无须重新模拟；Pyro 的 temperature 通常不是真实的热力学温度。映射出的 Le 是体积发光系数，像素亮度还要沿光线累加并受透射率影响：L = ∫ T(s)·Le(x(s)) ds，即核心方程的自发光项、流水线中的 σe(x)。黑体辐射模式下颜色不走 ramp；按黑体辐射定律，高温时辐射功率增长很快，可能需要压低强度。</p>
 <figure class="f-sg-volume-shading-2 box"><span class="tag">图 · Pyro 曲线映射</span>
 <style>
 .f-sg-volume-shading-2{margin:2.2em 0;padding:34px 20px 18px}
@@ -583,17 +570,18 @@ staticLayer(); draw();
 }
 </script>
 </figure>
+<p>Pyro Bake Volume / Karma Pyro Shader 的 Fire 分量要指定 Intensity Volume（发光强度）和 Color Volume（颜色），常见做法是强度用 flame、颜色用 temperature（Color Ramp 与 Blackbody 都读取 temperature）。Bake Fire Density 把火的发光以 maximum 叠加到 smoke 场；只发光而没有 density 的火，渲染结果没有 alpha。</p>
+<p>在 Pyro Bake Volume 的语境下，体积渲染中真正起作用的场是 smoke、scatter、fire，分别对应 VDF、EDF、EDF。density 对应 VDF（消光 = 吸收 + 散射，按 albedo 分配，相函数带 anisotropy）；烘焙出的 scatter 场对应 EDF，它由火的发光经模糊扩散再乘 density 遮罩得到，是近似的多次散射，不会随遮挡正确变化；fire 对应 EDF，是真实的自发光。Karma 的计算预算允许时，可以让发光体积真实地照明场景，此时不需要 scatter 场，两者同时开启会重复计光。纯 fire 只发光、不消光，完全透明、不接受照明、不投射阴影，沿视线的累加效果等同于 add 合成；真实火焰的可见光主要来自炽热碳烟颗粒的黑体辐射，伴有轻微的吸收与散射。</p>
 <h2 id="whitewater同一个采样点叠两层">Whitewater：同一个采样点叠两层</h2>
-<p>核心思路新旧通用：白水粒子先栅格化成 density 体积，再按体积渲染，“不是粒子一套 shader、体积一套 shader”。同一个体积采样点上叠加两层：体积层是散射 + 吸收，给出雾状、透光、厚度感；反射层是用 gradient 当法线的光泽反射，给出泡沫表面的高光。Density 控制体积的不透明度和厚度（主导雾化感）；Gradient 是因为”体积里本来没有表面法线”，用 density（或 SDF）的梯度方向充当法线，反射层才有高光。白水粒子从哪来（FLIP 白水）留在 Gas Dynamics 的白水笔记里，梯度怎么求的理论见 Geometry Context 的 Volume 笔记。</p>
-<p>旧版是 Basic Whitewater（VEX，Mantra / Karma CPU）：<code>volumeshadercore1</code>（Volume Shader Core）负责体积层，density 控制雾化与不透明度；<code>pbrreflect1</code>（PBR Non-Metallic）负责反射层，法线接 gradient。Karma XPU 不能用。</p>
-<p>新版是 Karma Whitewater VOP（原文写”H21 起”，版本待查；MaterialX）。一个节点把体积层和反射层合在一起，输出 <code>volumeshader</code>，接 volume material；Karma CPU 和 XPU 都能用，有 Karma Whitewater Material 预设可一键生成。输入：</p>
+<p>白水着色的核心思路在两种实现中通用：白水粒子先栅格化成 density Volume，再按 Volume 渲染，而不是粒子与 Volume 各用一套 shader。同一个 Volume 采样点上叠加两层：体积层是散射加吸收，给出雾状、透光与厚度感；反射层是以 gradient 作法线的光泽反射，给出泡沫表面的高光。Density 控制 Volume 的不透明度与厚度，主导雾化感；Volume 内部本没有表面法线，因此用 density（或 SDF）的梯度方向充当法线，反射层才有高光。梯度的计算见 <a href="../geo/gradient-normal.html">梯度与法线</a>。</p>
+<p>VEX 实现是 Basic Whitewater（VEX，Mantra / Karma CPU）：<code>volumeshadercore1</code>（Volume Shader Core）负责体积层，density 控制雾化与不透明度；<code>pbrreflect1</code>（PBR Non-Metallic）负责反射层，法线接 gradient。Karma XPU 不可用。</p>
+<p>MaterialX 实现是 Karma Whitewater VOP（MaterialX）。一个节点合并体积层与反射层，输出 <code>volumeshader</code>，接 volume material；Karma CPU 与 XPU 均可用，有 Karma Whitewater Material 预设。输入：</p>
 <ul>
-<li>Absorption / Scattering：物理系数（单位 m⁻¹），可按 RGB 分别设；density 不再直接接入，要自己乘到这两个系数上</li>
-<li>Anisotropy：−1～1，负值后向散射，正值前向散射，0 均匀；超过 ±0.8 容易出 fireflies（经验值，待查）</li>
-<li>Reflect Color / Reflect Roughness：反射层染色和粗糙度（没有旧版 PBR Non-Metallic 的 IOR / 界面反射比等参数）</li>
-<li>Gradient：世界空间法线，只给反射层用</li>
+<li>Absorption / Scattering：物理系数（单位 m⁻¹），可按 RGB 分别设置；density 不再直接接入，需自行乘到这两个系数上</li>
+<li>Anisotropy：−1～1，负值后向散射，正值前向散射，0 为均匀；绝对值超过约 0.8 时容易出现萤火虫噪点（经验值）</li>
+<li>Reflect Color / Reflect Roughness：反射层的染色与粗糙度（没有 PBR Non-Metallic 的 IOR、界面反射比等参数）</li>
+<li>Gradient：世界空间法线，只供反射层使用</li>
 </ul>
-<p>新旧对比：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -635,12 +623,9 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<p>搭建要点：SOP 里准备好两个场，density（标量 VDB）和 gradient（矢量 VDB，可用 VDB Analysis 对 density 或 SDF 求梯度）；材质里读入 density 乘到 scattering / absorption 上，gradient 接到 Gradient 输入。</p>
-<p>放回上面的流水线看，新版”density 要自己乘到系数上”就是那一行 σa, σs = ρ·absorption, ρ·scattering 交给你自己连；反射层是在同一个 x 上多加一项按 gradient 当法线算的镜面反射（补写）。</p>
-<blockquote class="src"><p>原笔记（4 篇）：Standard Volume、Whitewater Shader、渲染器如何渲染烟雾体积、Karma Pyro Shader 的曲线映射</p>
-</blockquote>
+<p>SOP 中需要准备两个场：density（标量 VDB）与 gradient（矢量 VDB，可用 VDB Analysis 对 density 或 SDF 求梯度）；材质中把 density 乘到 scattering / absorption 上，gradient 接到 Gradient 输入。放回上面的流水线，“density 需自行乘到系数上”就是 σa, σs = ρ·absorption, ρ·scattering 这一行交由材质网络连接；反射层是在同一个 x 上多加一项以 gradient 为法线的镜面反射。</p>
 </article>
-<nav class="pn"><a href="cpu-material.html"><span>← 06</span>为什么复杂材质还得回 CPU</a><a class="n" href="camera.html"><span>08 →</span>USD 相机与 Lens Model</a></nav>
+<nav class="pn"><a href="cpu-material.html"><span>←</span>为什么复杂材质还得回 CPU</a><a class="n" href="camera.html"><span>→</span>USD 相机与 Lens Model</a></nav>
 </main>
 </body>
 </html>

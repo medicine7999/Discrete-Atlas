@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>导数、微分与积分 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>导数、微分与积分 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「局部线性化」中的一页：导数、微分与积分。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,26 +70,20 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="fourier.html" aria-label="上一篇">←</a><span class="dim mono">07 / 22</span><a href="jacobian.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#lin">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="products.html" aria-label="上一篇">←</a><a href="jacobian.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>07</b>　局部线性化　·　引用 1 篇笔记</div><h1>导数、微分与积分</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#lin" style="color:inherit;text-decoration:none">局部线性化</a></div><h1>导数、微分与积分</h1></div>
 <article>
-<p>速度和位置也是互为时间的微分和积分，也是互相可以逆运算</p>
-<p>微分和积分是互为逆运算。<br />
-微分表示求变化率，积分表示把变化率累加回去。</p>
-<h2 id="导数-vs-微分率-vs-量">1. 导数 vs 微分：率 vs 量</h2>
+<p>微分与积分互为逆运算：微分求变化率，积分把变化率累加回去。速度与位置就是这样一对：位置对时间求导得到速度，速度对时间积分得回位置。</p>
+<h2 id="导数-vs-微分率-vs-量">导数 vs 微分：率 vs 量</h2>
 <ul>
-<li>导数是「变化率」：一个商（如 df/dt），描述一个量对另一个量有多敏感。它本身是一个确定大小的物理量。流体里真正要算的——某一刻的速度、加速度、温度变化率——都是「率」。</li>
-<li>微分是「变化量」：一个无限小的改变量（如 df、dt），是线性近似给出的增量。</li>
-<li>两者的关系：df = f′ dx，量 = 率 × 步长。所以不能拿「微小的距离」去取代「时速」这个概念。</li>
+<li>导数是变化率：一个商（如 df/dt），描述一个量对另一个量的敏感程度，本身是一个确定大小的量。流体中真正要计算的某一时刻的速度、加速度、温度变化率都是率。</li>
+<li>微分是变化量：一个无穷小的改变量（如 df、dt），是线性近似给出的增量。</li>
+<li>两者的关系：df = f′ dx，量 = 率 × 步长。因此微小位移与速度是两个不同的量，前者不能替代后者。</li>
 </ul>
-<p>几何上看，它们是同一条切线的两种读法。在 x 处画一条切线：</p>
-<ul>
-<li>导数 f′(x)：切线的斜率，是一个比率。像仪表盘上的时速 100 km/h。</li>
-<li>微分 df = f′(x) dx：沿切线走 dx 之后上升的高度，是一个增量。像极短时间里走的那一小段距离 ds。</li>
-</ul>
-<p>微分是线性近似给出的增量，导数是这个线性近似的系数。多元时 df = ∇f · dx（向量函数是 J dx，J 是局部拉伸矩阵），导数就换成梯度或局部拉伸矩阵（见<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
-<p>数值计算里两者都在用：切线一步外推 Δf ≈ f′ Δt，就是拿导数乘步长得到增量。</p>
+<p>几何上，两者是同一条切线的两种读法。在 x 处作切线：导数 f′(x) 是切线的斜率，是一个比率；微分 df = f′(x) dx 是沿切线走 dx 之后上升的高度，是一个增量。</p>
+<p>微分是线性近似给出的增量，导数是这一线性近似的系数。多元时 df = ∇f · dx，向量值函数时 df = J dx，J 是局部拉伸矩阵，导数相应换成梯度或局部拉伸矩阵（见 <a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
+<p>数值计算中两者同时使用：切线一步外推 Δf ≈ f′ Δt，就是用导数乘步长得到增量。</p>
 <figure class="f-na-derivative box"><span class="tag">图 · 率与量</span>
 <style>
 .f-na-derivative{margin:2.2em 0;padding:34px 20px 18px}
@@ -239,26 +233,24 @@ staticLayer(); draw();
 }
 </script>
 </figure>
-<h2 id="物质导数跟着流体微团看变化">2. 物质导数：跟着流体微团看变化</h2>
+<h2 id="物质导数跟着流体微团看变化">物质导数：跟着流体微团看变化</h2>
 <pre class="txt"><code>Df/Dt = ∂f/∂t + v · ∇f</code></pre>
 <ul>
-<li>∂f/∂t：站在空间中一个固定点看到的变化（定点视角）。</li>
-<li>v · ∇f：流体流过来，把别处的值带到这里（对流项）。</li>
-<li>Df/Dt：跟着一个流体微团一起走时看到的变化（跟随视角）。</li>
+<li>∂f/∂t：在空间中一个固定点观察到的变化（定点视角）。</li>
+<li>v · ∇f：流体流动把别处的值带到此处（对流项）。</li>
+<li>Df/Dt：随一个流体微团一起运动时观察到的变化（跟随视角）。</li>
 </ul>
-<p>如果 Df/Dt = 0，说明这个量只是被流体搬运、本身不变，这就是纯对流。Gas Advect Field 沿特征线回溯取值，解的就是它（见 Gas Dynamics 的 Gas Advect Field 页）。</p>
-<p>来源：<a href="https://www.bilibili.com/video/BV1934y1X7MD?p=3">太极图形课 S1 第 11 讲：流体仿真 02</a></p>
-<h2 id="微积分基本定理微分和积分互为逆运算">3. 微积分基本定理：微分和积分互为逆运算</h2>
+<p>若 Df/Dt = 0，该量只被流体搬运、自身不变，即纯平流。Gas Advect Field 沿特征线回溯取值，解的就是这个方程（见 <a href="../gas/advect.html#方程平流-物质导数为零">搬运：回溯取值</a>）。</p>
+<h2 id="微积分基本定理微分和积分互为逆运算">微积分基本定理：微分和积分互为逆运算</h2>
 <pre class="txt"><code>∫[a→b] f′(x) dx = f(b) − f(a)
 d/dx ∫[a→x] f(t) dt = f(x)</code></pre>
 <ul>
-<li>微分：在极小的局部，把曲线近似成直线（切线）。</li>
+<li>微分：在极小的局部把曲线近似为直线（切线）。</li>
 <li>积分：把无数个局部增量累加回整体。</li>
 <li>例：速度积分得路程，路程求导又得回速度。</li>
 </ul>
-<p>对应到数值方法：有限差分近似导数（<a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>），时间积分（切线一步外推 / 多点试探积分）近似积分（<a href="order.html">阶数与 Big-O：误差阶 vs 复杂度</a>）。</p>
-<h2 id="历史">4. 历史</h2>
-<p>求切线（微分的前身）和求面积（积分的前身，古希腊穷竭法）各自独立发展了上千年。17 世纪牛顿和莱布尼茨发现这两个问题其实是一枚硬币的两面，微积分才成为完整的学科。</p>
+<p>对应到数值方法：有限差分近似导数（见 <a href="finite-diff.html">插值权重、差分模板、稀疏矩阵的一行</a>），时间积分（切线一步外推 / 多点试探积分）近似积分（见 <a href="order.html">误差阶与复杂度</a>）。</p>
+<p>求切线（微分的前身）与求面积（积分的前身，古希腊的穷竭法）各自独立发展了上千年；17 世纪牛顿和莱布尼茨发现这两个问题互为逆问题，微积分才成为完整的学科。</p>
 <h2 id="术语约定">术语约定</h2>
 <p>导数和微分不是新旧译名，而是两个不同的量：导数是比率 f′，微分是增量 df = f′dx。</p>
 <div class="tw"><table>
@@ -270,7 +262,7 @@ d/dx ∫[a→x] f(t) dt = f(x)</code></pre>
 <thead>
 <tr class="header">
 <th>术语</th>
-<th>英文原词</th>
+<th>英文</th>
 <th>说明</th>
 </tr>
 </thead>
@@ -288,7 +280,7 @@ d/dx ∫[a→x] f(t) dt = f(x)</code></pre>
 <tr class="odd">
 <td>求导 / 微分运算</td>
 <td>to differentiate</td>
-<td>指运算本身，两种说法都对。</td>
+<td>指运算本身，两种说法都正确。</td>
 </tr>
 <tr class="even">
 <td>微分</td>
@@ -303,7 +295,7 @@ d/dx ∫[a→x] f(t) dt = f(x)</code></pre>
 <tr class="even">
 <td>偏微分</td>
 <td>partial differential</td>
-<td>对应的增量 (∂f/∂x)dx。“偏微分方程”是固定译名，不用改。</td>
+<td>对应的增量 (∂f/∂x)dx。“偏微分方程”是固定译名，不改。</td>
 </tr>
 <tr class="odd">
 <td>高阶导数</td>
@@ -318,44 +310,17 @@ d/dx ∫[a→x] f(t) dt = f(x)</code></pre>
 <tr class="odd">
 <td>可导 / 可微</td>
 <td>differentiable</td>
-<td>一元函数两者等价。多元函数里“偏导数存在”不等于“可微”：偏导数全部存在，函数仍可能不可微，甚至不连续。</td>
-</tr>
-</tbody>
-</table></div>
-<div class="tw"><table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>层级</th>
-<th>推荐术语</th>
-<th>常用说法</th>
-<th>用法规则</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>数学层</td>
-<td>时间导数 / 时间微分算子</td>
-<td>时间项、时间导数、时间微分</td>
-<td>指 ∂/∂t 这个率；定点视角下写 ∂f/∂t，跟随视角下写物质导数 Df/Dt，两者不混用。（补写）</td>
+<td>一元函数两者等价。多元函数中偏导数存在不等于可微：偏导数全部存在，函数仍可能不可微，甚至不连续。</td>
 </tr>
 <tr class="even">
-<td>数学层</td>
-<td>导数、偏导数（率） / 微分（增量）</td>
-<td>导数、微分、偏微分混用</td>
-<td>导数是比率 f′，微分是增量 df = f′dx，两者不互换，见上表。</td>
+<td>时间导数</td>
+<td>time derivative</td>
+<td>指 ∂/∂t 这个率；定点视角下写 ∂f/∂t，跟随视角下写物质导数 Df/Dt，两者不混用。</td>
 </tr>
 </tbody>
 </table></div>
-<blockquote class="src"><p>原笔记（1 篇）：导数、微分与积分</p>
-</blockquote>
 </article>
-<nav class="pn"><a href="fourier.html"><span>← 06</span>频率分解与球谐函数</a><a class="n" href="jacobian.html"><span>08 →</span>局部拉伸矩阵与局部曲率矩阵</a></nav>
+<nav class="pn"><a href="products.html"><span>←</span>向量的积：点积、外积、叉积</a><a class="n" href="jacobian.html"><span>→</span>局部拉伸矩阵与局部曲率矩阵</a></nav>
 </main>
 </body>
 </html>

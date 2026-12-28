@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>随机分布与种子 · 几何笔记库</title>
-<meta name="claude:search" content="几何模拟计算知识架构里的一篇讲解笔记：随机分布与种子。暗底技术笔记版式，正文配可以点、拖的示意图，术语一律用描述名。">
+<title>随机分布与种子 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「邻域算子与离散」中的一页：随机分布与种子。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,22 +70,22 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="attr-cast.html" aria-label="上一篇">←</a><span class="dim mono">15 / 32</span><a href="group.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#op">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../num/finite-diff.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>15</b>　属性层</div><h1>随机分布与种子</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#op" style="color:inherit;text-decoration:none">邻域算子与离散</a></div><h1>随机分布与种子</h1></div>
 <article>
-<p>随机有两件事要分开想：分布决定”值落在哪儿的概率是什么形状”，种子决定”哪个点拿到哪个随机值”。Attribute Randomize 用分布去模拟现实里不均匀的现象；在 For-Each 循环里，则要把迭代次数放进种子，同一个点每轮才会拿到不同的值。</p>
+<p>随机取值包含两个相互独立的选择：分布决定取值的概率密度形状，种子决定哪个元素拿到哪个随机值。Attribute Randomize 通过选择分布来表达现实中的非均匀现象；在 For-Each 循环里，种子必须包含迭代次数，同一个点在每一轮才会得到不同的值。</p>
 <h2 id="分布现实很少是均匀的">分布：现实很少是均匀的</h2>
-<p>自然界很少完全均匀，也很少纯粹随机。选不同的分布，就不用手调每个点，只调均值（Mean）、标准差（StdDev）等几个参数，就能得到符合直觉的散布。几种常用的：</p>
-<p>正态分布（钟形）：中间多、两边少，像人的身高。用来模拟自然误差和聚集，例如树叶在树冠上越靠中心越密、鸟群的分散程度、落雪厚度的起伏。</p>
-<p>方向分布（Uniform Orient / Ball）：在三维里向四面八方，或在一个圆锥角度内随机散开；Ball 是在球体内部均匀取点。用来做粒子发射和喷射，例如火山碎石在圆锥内的喷射方向、火花飞溅、枪口焰扩散。</p>
-<p>指数分布与长尾分布：大部分值很小，少数值很大。用来模拟衰减和极端离群值，例如碎屑落地的距离（大多落在撞击点附近，极少数飞得很远）、裂纹扩展的长度。两者形状不同：指数分布只往一边衰减，绝大多数集中在 0 附近；长尾分布是以中心为对称、两侧都拖着很长的尾巴，偶尔冒出极大的正值或负值（原文把两者合写成”极高概率集中在极小值区域，但长尾处有极少数极大值”，这只对指数分布成立，这里改正）。</p>
-<p>离散分布与二选一分布：非此即彼，或按固定比例挑类型。例如种森林时 70% 松树、30% 柏树，或墙上随机把 10% 的砖换成破砖。</p>
-<p>Ramp：概率密度曲线由自己画。例如城市里靠近中心干道 100% 出现超高层，越往边缘概率越低。</p>
+<p>自然现象很少是均匀分布，也很少是纯随机。选定分布之后，只需调节均值（Mean）、标准差（StdDev）等少数参数即可得到符合预期的散布，不必逐点调节。常用的几种：</p>
+<p>正态分布：概率密度呈钟形，集中在均值附近、向两侧衰减。适合自然误差与聚集，例如树冠上越靠中心越密的叶片、鸟群的离散程度、积雪厚度的起伏。</p>
+<p>方向分布（Uniform Orient / Ball）：在三维中向所有方向或在给定圆锥角内均匀散开；Ball 在球体内部均匀取点。适合粒子发射与喷射，例如火山碎石在圆锥内的喷射方向、火花飞溅、枪口焰扩散。</p>
+<p>指数分布与长尾分布：大部分取值很小，少数取值很大，适合衰减与极端离群值，例如碎屑落地距离（大多落在撞击点附近，极少数飞得很远）、裂纹扩展长度。两者形状不同：指数分布只向一侧衰减，绝大多数取值集中在 0 附近；长尾分布关于中心对称，两侧都有很长的尾部，偶尔产生极大的正值或负值。</p>
+<p>离散分布与二选一分布：取值非此即彼，或按固定比例在若干类型中选择，例如森林中 70% 松树、30% 柏树，或墙面上随机把 10% 的砖替换为破损砖。</p>
+<p>Ramp：概率密度曲线由用户绘制，例如城市中靠近中心干道处 100% 出现超高层建筑，越往边缘概率越低。</p>
 <h2 id="种子for-each-里让每轮都不同">种子：For-Each 里让每轮都不同</h2>
-<p>在 For-Each 循环里的 Attribute Wrangle 中，第二个输入接 Metadata 节点，它会在 detail 上写入每次的 iteration，用下面这句读出循环次数：</p>
+<p>在 For-Each 循环内的 Attribute Wrangle 中，第二个输入接 Metadata 节点，它在 detail 上写入当前的 iteration，用下面一句读出循环次数：</p>
 <pre class="c"><code>int iter = detail(1, &quot;iteration&quot;); // 获取循环次数（Iteration）</code></pre>
-<p>把循环次数 iter 和 <span class="citation" data-cites="ptnum">@ptnum</span> 合起来作为 rand() 的种子，这样每次迭代对同一个点都会产生不同的随机值：</p>
+<p>把循环次数 iter 与 <code>@ptnum</code> 共同作为 <code>rand()</code> 的种子，同一个点在每次迭代中都会得到不同的随机值：</p>
 <pre class="c"><code>// 1. 读出循环次数
 int iter = detail(1, &quot;iteration&quot;);
 
@@ -95,13 +95,13 @@ float seed = float(@ptnum) * 123.456 + float(iter) * 789.0;
 // 3. 生成随机值
 float r = rand(seed);
 
-// 4. 用随机值驱动你想要的属性
+// 4. 用随机值驱动目标属性
 @pscale = fit(r, 0, 1, 0.1, 0.5);
 @Cd = set(r, 1 - r, sin(r * 3.1415));</code></pre>
-<p>（原代码最后一行写作 <span class="citation" data-cites="Cd">@Cd</span> = {r, 1-r, sin(r*3.1415)}; VEX 的花括号向量只能放常数，放变量会报错，这里改成 set()。）</p>
-<p>为什么要乘两个不同的常数而不是直接 <span class="citation" data-cites="ptnum">@ptnum</span> + iter：直接相加的话，0 号点第 1 轮和 1 号点第 0 轮的种子一样，随机值会成串重复。更省心的写法是直接给 rand() 一个向量种子，例如 rand(set(float(<span class="citation" data-cites="ptnum">@ptnum</span>), float(iter), 0))，两个数各占一维，不会撞。</p>
+<p>VEX 的花括号向量字面量只能包含常量，写成 <code>{r, 1 - r, sin(r * 3.1415)}</code> 会报错，含变量时必须用 <code>set()</code> 构造向量。</p>
+<p>两个分量乘以不同的常数而不是直接写 <code>@ptnum + iter</code>，是为了避免种子碰撞：直接相加时，0 号点第 1 轮与 1 号点第 0 轮的种子相同，随机值会成串重复。更稳妥的写法是向 <code>rand()</code> 传入向量种子，例如 <code>rand(set(float(@ptnum), float(iter), 0))</code>，两个整数各占一维，不会碰撞。</p>
 </article>
-<nav class="pn"><a href="attr-cast.html"><span>← 14</span>属性存储精度</a><a class="n" href="group.html"><span>16 →</span>组就是属性</a></nav>
+<nav class="pn"><a href="../num/finite-diff.html"><span>←</span>插值权重、差分模板、稀疏矩阵的一行</a></nav>
 </main>
 </body>
 </html>

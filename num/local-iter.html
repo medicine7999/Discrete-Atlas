@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>局部迭代：信息传播距离与迭代次数 · Numerical Analysis 笔记</title>
-<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
+<title>局部迭代：信息传播距离与迭代次数 · 几何模拟计算</title>
+<meta name="claude:search" content="几何模拟计算知识架构「求解 Ax = b」中的一页：局部迭代：信息传播距离与迭代次数。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -70,12 +70,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="solve.html" aria-label="上一篇">←</a><span class="dim mono">18 / 22</span><a href="diag-dominant.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">几何模拟计算 · 知识架构</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="solve.html" aria-label="上一篇">←</a><a href="diag-dominant.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>18</b>　求解　·　引用 1 篇笔记</div><h1>局部迭代：信息传播距离与迭代次数</h1></div>
+<div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>局部迭代：信息传播距离与迭代次数</h1></div>
 <article>
-<p>局部迭代每遍只能把信息传出有限距离，所以迭代次数首先要够信息走完全局。Vellum 的 Constraint Iterations 和 Gas Project 的 Iterations 是同一件事。这一页是本库和 Constraints Dynamics、Gas Dynamics 三个库交汇的地方。</p>
-<p>先看一遍局部迭代具体在算什么（补写：用一条链上的零源平衡方程当最小例子）。链上每个点只看左右两个邻居，把自己改成邻居的平均：</p>
+<p>局部迭代每遍只能把信息传出有限距离，所以迭代次数首先要足够让信息走完全局。Vellum 的 Constraint Iterations 与 Gas Project 的 Iterations 受的是同一个限制。</p>
+<p>最小的例子是一条链上的零源平衡方程。链上每个点只看左右两个邻居，把自己改成邻居的平均：</p>
 <pre class="txt"><code># 一条 n 个点的链，左端定值 1，右端定值 0，求 x[i] = (x[i-1] + x[i+1]) / 2
 for it in iterations:
     old = x                                       # 冻结旧态：只读上一轮
@@ -83,7 +83,7 @@ for it in iterations:
 
 for it in iterations:
     for i in 1..n:  x[i] = (x[i-1] + x[i+1]) / 2  # 即时回写：读刚改过的左邻居</code></pre>
-<p>一开始链上全是 0，只有左端知道”这里是 1”。冻结旧态第 1 轮只有第 1 个点读到这个 1，第 2 轮才轮到第 2 个点，信息一轮只走一格；即时回写按从左到右的顺序扫，第 1 轮里每个点读到的左邻居都是刚改过的，信息顺着扫描方向一轮就传到底，但传到远端的量越来越小（每过一个点减半）。</p>
+<p>初始时链上全为 0，只有左端边界值为 1。冻结旧态式第 1 轮只有第 1 个点读到这个 1，第 2 轮才轮到第 2 个点，信息每轮只走一格；即时回写式按从左到右的顺序扫描，第 1 轮里每个点读到的左邻居都是刚更新过的，信息顺着扫描方向一轮传到底，但传到远端的量逐点衰减（每过一个点减半）。</p>
 <figure class="f-na-local-iter box"><span class="tag">图 · 信息一轮走几格</span>
 <style>
 .f-na-local-iter{margin:2.2em 0;padding:34px 20px 18px}
@@ -257,17 +257,18 @@ reset();
 <tr class="even">
 <td>Gas Project Non Divergent（松弛法）</td>
 <td>Iterations</td>
-<td>约等于体积宽度（体素数）</td>
+<td>约等于 Volume 宽度（体素数）</td>
 <td>压力</td>
 </tr>
 </tbody>
 </table></div>
-<p>两边都是：一个元素只和相邻元素通信，一遍迭代信息只走一步（一条边或一格）。</p>
-<p>为什么压力非得这样全局地解，而平流可以逐点回溯取样：平流是双曲型，有实特征线，沿特征线往回找就行；压力是椭圆型，没有实特征线，“压力只能解全局线性系统”（见 <a href="pde.html">PDE 三类型</a>）。全局系统用局部迭代去解，就撞上这一页的限制。</p>
+<p>两者的共同结构：一个元素只与相邻元素通信，一遍迭代信息只走一步（一条边或一格）。</p>
+<p>压力必须全局求解，而平流可以逐点回溯取样：平流是双曲型，有实特征线，沿特征线回溯即可；压力是椭圆型，没有实特征线，只能解全局线性系统（见<a href="pde.html">三类方程</a>）。全局系统用局部迭代求解，就受到本页的限制。</p>
+<p>大规模并行不等于各点独立求解。平流、加重力这类运算每格读旧值、一步完成；压力是全局约束，只能用局部模板反复迭代拼出全局解，所以单个 wrangle 写不出 Gas Project Non Divergent。</p>
 <h2 id="够得着-收敛了">够得着 ≠ 收敛了</h2>
-<p>迭代次数 ≈ 宽度 n 只是信息能到达对面的下限，不代表已经收敛。</p>
-<p>松弛法的信息像扩散，不是直线走过去，要把低频误差真正压下去约需 n² 次：分辨率翻倍，迭代数约 ×4。Vellum 文档给直径也只是起始值，硬约束要更多。</p>
-<p>（补写）n² 从哪来：误差可以拆成不同波长的分量。一遍局部平均对短波误差压得很狠（邻居一平均就抹平了），对横跨整条链的最长波几乎没作用，每遍只把它乘上大约 1 − c/n²（c 是常数），所以要 n² 量级的遍数才能把它压掉。上面的图里点”跑到误差 &lt; 1%“，再把 n 翻倍，冻结旧态和即时回写的轮数都约 ×4，即时回写大约是冻结旧态的一半。</p>
+<p>迭代次数 ≈ 宽度 n 只是信息到达对面的下限，不代表已经收敛。</p>
+<p>松弛法的信息以扩散方式传播，而不是直线推进，要把低频误差真正压下去约需 n² 次：分辨率翻倍，迭代数约 ×4。Vellum 文档给出的直径也只是起始值，硬约束需要更多迭代。</p>
+<p>n² 的来源：误差可以分解为不同波长的分量。一遍局部平均对短波误差衰减极强，对横跨整条链的最长波几乎无作用，每遍只把它乘上约 1 − c/n²（c 为常数），所以需要 n² 量级的遍数才能消除。上图中记下“误差 &lt; 1%”所需轮数，再把 n 翻倍，冻结旧态式和即时回写式的轮数都约 ×4，即时回写式约为冻结旧态式的一半。</p>
 <h2 id="各方法怎么对付这个限制">各方法怎么对付这个限制</h2>
 <div class="tw"><table>
 <colgroup>
@@ -286,16 +287,16 @@ reset();
 </thead>
 <tbody>
 <tr class="odd">
-<td>冻结旧态式（Jacobi）</td>
+<td>冻结旧态式</td>
 <td>1 步</td>
 <td>n²</td>
 <td>纯局部，全用上一轮的值</td>
 </tr>
 <tr class="even">
-<td>即时回写式（Gauss-Seidel）</td>
-<td>约 1 步（串行扫描顺着扫描方向可更远）</td>
+<td>即时回写式</td>
+<td>约 1 步（串行扫描时顺着扫描方向可更远）</td>
 <td>n²，常数更好</td>
-<td>用本轮已更新的值</td>
+<td>使用本轮已更新的值</td>
 </tr>
 <tr class="odd">
 <td>共轭梯度 CG</td>
@@ -310,28 +311,28 @@ reset();
 <td>三角求解是全局串行扫描</td>
 </tr>
 <tr class="odd">
-<td>多重网格 Multigrid</td>
-<td>粗网格上一步跨很远</td>
+<td>多重网格</td>
+<td>粗层上一步跨很远</td>
 <td>基本与 n 无关</td>
-<td>把低频误差放到粗网格处理</td>
+<td>把低频误差放到粗层处理</td>
 </tr>
 </tbody>
 </table></div>
-<p>CG 没有绕开”每步传一格”：它只是用全局点积选步长和方向，每一步走得更有效，把 n² 降到 n。真正绕开的是多重网格。</p>
-<p>CG 的 n 也是下限决定的：k 步之后解只依赖 k 格以内的邻域，所以要穿过 n 格至少 n 步。近似对称三角预条件（MIC）能一次传遍全图，代价正是它只能单线程。这也是有限元刚度矩阵那页末尾问题的答案：网格越细条件数越大、CG 步数越多，办法就是加预条件（见<a href="fem.html">有限元刚度矩阵</a>）。</p>
+<p>CG 并没有绕开“每步传一格”：它用全局点积选取步长和方向，使每一步更有效，把 n² 降到 n。真正绕开的是多重网格。</p>
+<p>CG 的 n 同样由下限决定：k 步之后解只依赖 k 格以内的邻域，穿过 n 格至少需要 n 步。CG 的并行结构是：模板乘 A·p 是局部的、无依赖、天然并行；内积是全局归约，需要同步，是并行瓶颈。近似对称三角预条件（MIC）能一次把信息传遍全图，代价是三角求解只能单线程。有限元刚度矩阵随 mesh 加密条件数变大、CG 步数增加，对策同样是预条件（见<a href="fem.html">有限元刚度矩阵</a>）。</p>
+<h2 id="局部与全局的度量">局部与全局：一个可以度量的量</h2>
+<p>图算法的局部与全局不是一种列表分类，而是一个可度量的量：算出一个顶点的答案需要看多大半径 r。r 为常数或对数级即为局部，r 要达到直径 D 即为全局。分布式计算的局部模型中，每轮只与邻居交换一次信息，轮数就是 r。</p>
+<p>检验局部不等于计算局部：二分图的 2 着色只需看 1 跳即可验证，但计算时左端一旦选定颜色，整条链随之确定，信息要走 D 跳。可局部检验的标注问题，在有界度的图上所需轮数只落在几个离散档位，局部与全局之间存在断层。</p>
+<p>许多全局算法每步都是局部操作（广度优先搜索、标签传播、幂迭代、冻结旧态式迭代解压力方程），但需要迭代约 D 次；判据是迭代次数是否依赖直径。FLIP 的压力投影算子是局部的 7 点模板，问题却是全局的，所以单纯迭代极慢，需要多重网格或预条件共轭梯度；多重网格的本质是在粗层上缩短有效直径。冻结旧态式迭代等价于伪时间中的扩散，每次信息只走一格。</p>
 <h2 id="在-houdini-里">在 Houdini 里</h2>
-<p>Vellum / Bullet 是逐约束的即时回写式迭代，受这个限制最直接，结构越大、约束链越长、越硬，就越需要更多迭代。约束库的即时回写与冻结旧态页用一条刚体链演示过同一件事，约束写成矩阵后为什么就是在解 Ax = b，见 Constraints Dynamics 的约束矩阵形式页。</p>
-<p>Vellum 的 Smoothing Iterations 用冻结旧态式，不是为了快，而是把残留误差摊匀。</p>
-<p>FLIP / Pyro 压力投影一步要把压力传遍全局，所以用 PCG、多重网格，不用纯松弛（Gas Project Non Divergent 和它的 Multigrid 版本见 Gas Dynamics 的压力投影和多重网格页）。</p>
-<p>迭代方法的总表和”为什么一切都化成 Ax = b”见<a href="solve.html">线性求解</a>，冻结旧态和即时回写什么时候保证收敛见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
-<blockquote class="src"><p>你问过「图论中有多少是全局的算法，有多少是局部的算法」。全局和局部不是列表分类，而是一个可以度量的量：要算出一个顶点的答案需要看多大半径 r。r 是常数或 log 级就是局部，r 要达到直径 D 就是全局（分布式的 LOCAL 模型里每轮只和邻居换一次信息）。检验局部不等于计算局部：二分图的 2 着色 1 跳就能验，但计算时左端选了红，整条链就被决定，信息要走 D 跳；可局部检验的标注问题，在有界度的图上轮数只落在几个离散档位，局部和全局之间有断层。很多全局算法每步都是局部操作（BFS、标签传播、幂迭代、冻结旧态迭代解压力方程），但要迭代约 D 次，判断看迭代次数是否依赖直径。FLIP 的压力投影算子是局部的 7 点模板，问题却是全局的，所以单纯迭代极慢，要多重网格或预条件共轭梯度，多重网格本质是在粗网格上缩短有效直径。冻结旧态迭代就是伪时间里的扩散，每次信息只走一格。</p>
-<p>长绳迭代不够会显得软、被拉长，也是因为每次迭代的修正只传一跳。补救都是缩短有效直径：加子步或迭代，硬传更多跳；长程附着约束（从固定点到远端粒子直接加边）；层级 PBD（多重网格的思路）。投影动力学把局部步（每条约束独立投影）和全局步（预分解的线性系统）拆开，XPBD 只做前一半。PBD 的刚度 k 还有一个毛病：n 次迭代后剩余误差是 (1 − k)ⁿ，同一个 k 迭代越多越硬；修正式 k′ = 1 − (1 − k)^(1/n) 只去掉迭代次数的影响，仍然随时间步变。</p>
-<p>COP Pyro 选静电法（推测）：适合 GPU，每格独立地对周围求和，没有共轭梯度那种每轮全局点积的同步，适合 OpenCL；适合稀疏 VDB，多重网格要规整的粗层级，块和点分层天然跟着稀疏数据走。代价是近似，精度靠迭代次数换，不像预条件共轭梯度可以设误差阈值算到收敛。预条件共轭梯度的并行结构是：模板 A·p 局部无依赖、天然并行，内积是全局归约、要同步，这是瓶颈。VBD 原论文默认固定迭代次数，但能量框架允许局部回退缩步、按上次检测的间隙给每点设最大可挪距离、按最大残余合力或能量降幅提前停、迭代上限加提前退出、好初值和外推加速（论文用了碰撞限位和外推）。</p>
-
-<p>原笔记（1 篇）：局部迭代：信息传播距离与迭代次数</p>
-</blockquote>
+<p>Vellum 与 Bullet 是逐约束的即时回写式迭代，最直接地受此限制：结构越大、约束链越长、越硬，所需迭代越多。约束链上修正如何逐轮传递，见<a href="../con/iterate.html">即时回写与冻结旧态</a>；约束写成矩阵后为什么就是在解 Ax = b，见<a href="../con/matrix.html">约束的矩阵形式</a>。</p>
+<p>长绳迭代不足时显得软、被拉长，原因同样是每次迭代的修正只传一跳。补救手段都是缩短有效直径：增加子步或迭代，强行多传几跳；长程附着约束（从固定点到远端粒子直接加边）；层级 PBD（多重网格的思路）。投影动力学把局部步（每条约束独立投影）与全局步（预分解的线性系统）分开，XPBD 只做其中的局部步。</p>
+<p>PBD 的刚度系数 k 还有一个缺陷：n 次迭代后剩余误差为 (1 − k)ⁿ，同一个 k 迭代越多越硬。修正式 k′ = 1 − (1 − k)^(1/n) 只去掉迭代次数的影响，仍随时间步变化。</p>
+<p>Vellum 的 Smoothing Iterations 使用冻结旧态式，目的不是加速，而是把残留误差摊匀。</p>
+<p>FLIP 与 Pyro 的压力投影一步要把压力传遍全局，所以使用 PCG 和多重网格，而不是纯松弛（见<a href="../gas/project.html">压力投影</a>）。</p>
+<p>迭代方法总表见<a href="solve.html">线性求解</a>，冻结旧态式与即时回写式何时保证收敛见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
 </article>
-<nav class="pn"><a href="solve.html"><span>← 17</span>线性求解：为什么一切都化成 Ax = b</a><a class="n" href="diag-dominant.html"><span>19 →</span>对角占优与迭代收敛</a></nav>
+<nav class="pn"><a href="solve.html"><span>←</span>线性求解：为什么一切都化成 Ax = b</a><a class="n" href="diag-dominant.html"><span>→</span>对角占优与迭代收敛</a></nav>
 </main>
 </body>
 </html>
