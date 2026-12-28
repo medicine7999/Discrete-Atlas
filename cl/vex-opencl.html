@@ -305,7 +305,7 @@ kernel void diffuse(
     float avg = (e &gt; s) ? sum / (float)(e - s) : f[i];
     fo[i] = f[i] + k * (avg - f[i]);
 }</code></pre>
-<p>参数的名字与顺序要和 OpenCL 节点 Bindings 页签中的绑定一一对应；数组属性的偏移缓冲是否比元素数多一项，以 OpenCL SOP 的文档为准（未核实）。读 f、写 fo 分成两份，就是<a href="../con/iterate.html">冻结旧态、归并修正式迭代</a>：每个线程只读旧值，线程之间互不等待。</p>
+<p>参数的名字与顺序要和 OpenCL 节点 Bindings 页签中的绑定一一对应；数组属性的偏移缓冲长度为元素数 + 1，相邻两项之差即该元素的数组长度，与 CSR 的 offsets 同构，因此 <code>nb_index[i + 1]</code> 对最后一个点也有效。读 f、写 fo 分成两份，就是<a href="../con/iterate.html">冻结旧态、归并修正式迭代</a>：每个线程只读旧值，线程之间互不等待。</p>
 <figure class="f-cl-vex-opencl box"><span class="tag">图 · 邻接压平成 CSR</span>
 <style>
 .f-cl-vex-opencl{margin:2.2em 0;padding:34px 20px 18px}

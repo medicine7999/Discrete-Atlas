@@ -220,7 +220,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tbody>
 </table></div>
 <p>Bullet 在解算步内只自动打断 Glue；Cone Twist、Hard 等约束不会自行断开，但都可以断：在 DOP 中接 SOP Solver，按回写的 <code>angle</code>、<code>torque</code> 删除 prim，做法见 <a href="breaking.html">断裂与阈值</a>。</p>
-<p>Soft 底层对应 Bullet 的 <code>btGeneric6DofSpring2Constraint</code>，面板上 Stiffness 默认 10、Damping Ratio 默认 1（1 对应临界阻尼）（未核实）。与 Hard 的区别：Hard 通过 CFM / ERP 间接调节硬度，Soft 把这层换算隐藏在内部，直接以刚度和阻尼比调节。CFM 和 ERP 在矩阵中的位置见 <a href="matrix.html">约束的矩阵形式</a>。</p>
+<p>Soft 的 Stiffness 等价于弹簧的固有频率，Damping Ratio 等价于弹簧的阻尼比：0 为无阻尼，1 为临界阻尼（恰好不振荡），0 到 1 之间为欠阻尼振荡，大于 1 为过阻尼。底层对应 Bullet 的 <code>btGeneric6DofSpring2Constraint</code>、面板默认 Stiffness 10 与 Damping Ratio 1，这两点未核实。与 Hard 的区别：Hard 通过 CFM / ERP 间接调节硬度，Soft 把这层换算隐藏在内部，直接以刚度和阻尼比调节。CFM 和 ERP 在矩阵中的位置见 <a href="matrix.html">约束的矩阵形式</a>。</p>
 <figure class="f-bullet-types box"><span class="tag">图 · 约束锁哪些自由度</span>
 <style>
 .f-bullet-types{margin:2.2em 0;padding:34px 20px 18px}
@@ -290,7 +290,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <label>扭转（绕 B 的长轴，出纸面） <input type="range" id="f-bullet-types-tw" min="-60" max="60" step="1" value="0"><b id="f-bullet-types-twv">0°</b></label>
 </div>
 <p class="ro" id="f-bullet-types-ro"></p>
-<figcaption>左边选约束种类，右边 A 固定、B 用这条约束挂在 A 上，紫色圆圈是锚点。拖 B（或看自动演示）：能跟着走的方向就是自由，走到边界停下的是限位，完全不动的是锁死；红色虚线是被约束挡掉的那部分拖动。纸面只画得出两个平移和绕 z 的转动，绕 B 长轴的扭转用下面的滑块试。下方六格是 3 个平移、3 个旋转的状态（x 沿 B 的轴，z 出纸面）；Slider 绕轴旋转那一格的状态未核实。</figcaption>
+<figcaption>左边选约束种类，右边 A 固定、B 用这条约束挂在 A 上，紫色圆圈是锚点。拖 B（或看自动演示）：能跟着走的方向就是自由，走到边界停下的是限位，完全不动的是锁死；红色虚线是被约束挡掉的那部分拖动。纸面只画得出两个平移和绕 z 的转动，绕 B 长轴的扭转用下面的滑块试。下方六格是 3 个平移、3 个旋转的状态（x 沿 B 的轴，z 出纸面）；Slider 沿滑动轴（x）平移受 Slide Range 限位、绕同一轴旋转受 Max Rotation 限位，其余四个自由度锁死；图中 Max Rotation 设为 0。</figcaption>
 <script>
 {
 const R = document.querySelector('.f-bullet-types');
@@ -310,9 +310,9 @@ const T = {
   hinge: { nm: 'Hinge', sb: '用 Hard 拼', dof: ['lock', 'lock', 'lock', 'lock', 'lock', 'free'],
     hou: '两条 prim：Hard + position + condof 3；Hard + rotation + condof 2，condir = 转轴（这里是 z）',
     ess: 'Hinge（合页）用 Hard 拼：位置锁死，旋转只留绕转轴一个；也可以沿转轴放两个 pin', brk: '不会自己断，要在 SOP Solver 里删 prim' },
-  slider: { nm: 'Slider', sb: '独立种类', dof: ['lim', 'lock', 'lock', 'tbd', 'tbd', 'tbd'],
+  slider: { nm: 'Slider', sb: '独立种类', dof: ['lim', 'lock', 'lock', 'lim', 'lock', 'lock'],
     hou: 'constraint_name = Slider（Slider 关系节点的 Data Name）',
-    ess: '独立种类：沿一根轴的相对运动，有平移范围；只为真正限制的自由度建方程。旋转是否全锁未核实（未核实）', brk: '不会自己断' },
+    ess: '独立种类：只允许沿滑动轴平移（Slide Range 限位）和绕同一轴旋转（Max Rotation 限位），其余四个自由度锁死；只为真正限制的自由度建方程。这里 Max Rotation 设为 0', brk: '不会自己断' },
   cone: { nm: 'Cone Twist', sb: '独立种类', dof: ['lock', 'lock', 'lock', 'lim', 'lim', 'lim'],
     hou: 'constraint_name = ConeTwist　参数 max twist / out / up',
     ess: '独立种类：旋转限制在椭圆锥内，拆成摆动 + 扭转（四元数），大角度也稳定；也可设平移范围，这里设为 0', brk: '不会自己断；可按回写的 angle、torque 在 SOP Solver 里删 prim' },
@@ -326,7 +326,7 @@ const T = {
     hou: 'constraint_name = Glue　参数 strength、half-life、传播次数',
     ess: 'Glue 不是约束方程：在强度范围内把 A、B 合成一个复合刚体，一起平移一起转；拖哪块都是整体在动', brk: '会：impact 是累积冲量，超过 strength 即断，进 broken 组' } };
 const ORDER = ['pin', 'hinge', 'slider', 'cone', 'hard', 'soft', 'glue'];
-const KS = { lock: '锁死', free: '自由', lim: '限位', tbd: '未核实', soft: '软锁', glue: '合体' };
+const KS = { lock: '锁死', free: '自由', lim: '限位', tbd: '待定', soft: '软锁', glue: '合体' };
 const DOFN = ['平移 x', '平移 y', '平移 z', '旋转 x', '旋转 y', '旋转 z'];
 const CONE = 30, TWMAX = 20, SL = [-4, 80];
 
@@ -432,7 +432,7 @@ function draw() {
   let resid = 0;
   if (tgt && grab) { const w = bw(q, grab[0], grab[1]); resid = Math.hypot(tgt[0] - w[0], tgt[1] - w[1]);
     if (resid > 3) { el('line', { class: 'res', x1: w[0], y1: w[1], x2: tgt[0], y2: tgt[1] }, g); el('circle', { class: 'tgt', cx: tgt[0], cy: tgt[1], r: 4 }, g); } }
-  if (Math.abs(twIn - q.tw) > 0.5) tx(g, { class: 'cn', x: 330, y: 246 }, `扭转：想要 ${twIn}°，实际 ${q.tw.toFixed(0)}°${type === 'slider' ? '（未核实）' : ''}`);
+  if (Math.abs(twIn - q.tw) > 0.5) tx(g, { class: 'cn', x: 330, y: 246 }, `扭转：想要 ${twIn}°，实际 ${q.tw.toFixed(0)}°${type === 'slider' ? '（Max Rotation 设为 0）' : ''}`);
   // 六格
   const now = performance.now(), d = T[type].dof;
   cg.forEach((c, i) => { c.g.setAttribute('class', 'cell k-' + d[i] + (((i === 0 || i === 1 || i === 5) && now - tryT < 700) || (i === 3 && now - tryR < 900) ? ' try' : '')); c.s.textContent = KS[d[i]]; });

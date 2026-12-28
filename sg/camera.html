@@ -348,7 +348,7 @@ staticLayer(); readInputs();
 </figure>
 <h2 id="四可选镜头层karma">可选镜头层（Karma）</h2>
 <p>打开 karma:camera:use_lensshader 后，Karma 不再按 USD 的 projection 生成主光线，改用下列两种方式之一。</p>
-<p>① 镜头材质（Lens Material）。属性为 karma:camera:material:binding，指向一个镜头着色器材质。USD 把它当作普通材质绑定处理，因此视口中关闭材质显示时，镜头材质也随之失效。Karma Lens Material 具备 Physical Lens VOP 的全部功能，效率更高、可动画化，VOP 方式保留用于向后兼容（未核实）。</p>
+<p>① 镜头材质（Lens Material）。属性为 karma:camera:material:binding，指向一个镜头着色器材质。USD 把它当作普通材质绑定处理，因此视口中关闭材质显示时，镜头材质也随之失效。Karma Lens Material 具备 Physical Lens VOP 的全部功能并有若干增强；镜头材质比镜头着色器 VOP 效率更高、可以动画化，旧的 Lens Shader VOP 仅为向后兼容而保留，后续开发集中在镜头材质上。</p>
 <p>② CVEX 镜头着色器（Lens Shader VOP）。属性 karma:camera:lensshadervop 指向一个镜头着色器 VOP，最常用的是自带的 Karma Physical Lens（<code>kma_physicallens</code>）。USD 目前无法把镜头着色器直接交给渲染器，因此 Houdini 把它编码成一串字符串写进 karma:camera:lensshader（文档标为内部使用），内容是对外部 HDA 中 VEX 代码的引用加参数值，例如 <code>opdef:/Vop/kma_physicallens?VflCode bokeh_shape "poly" numsides 5 …</code>。自定义镜头着色器也须做成 HDA 并勾选 Save cached code。</p>
 <p>镜头着色器的输入：像素坐标 ix / iy、focal、focus、fstop、aperture、orthowidth、viewport 等相机参数；输出：光线起点、方向、tint、快门时刻、裁剪范围。</p>
 <p>Karma Physical Lens 的能力：散景形状（圆 / 多边形 / 贴图）及多边形边数、旋转、各向异性；畸变（多种投影方式，无畸变、二次 / 三次曲率 curvature 或曲率贴图）与色差；Tint、Tint 贴图、Exposure、Intensity 与暗角；移轴（Tilt X/Y 倾斜焦平面，Shift X/Y 平移镜头）；卷帘快门（time offset / time scale，滚动方向、渐变 / 贴图控制与自定义快门曲线）。此外可启用 OpenCV 相机内参畸变参数，径向 k1–k6 与切向 p1、p2；焦点映射用贴图逐像素控制 F-stop 与对焦距离，并通过 near / far 范围映射贴图值。Time Scale 控制时间随机采样的范围与模糊程度，不等同于相机的 shutter:open / shutter:close。桶形畸变会使画面轻微放大，需要与无镜头时相同的取景时把 curvature 归零。</p>

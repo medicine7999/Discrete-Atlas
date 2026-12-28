@@ -404,7 +404,7 @@ void newVEXOp(void *)
            ↓
         代码生成 → AST 降级为 VEX 字节码，失去树形结构</code></pre>
 <p>vcc 的产物是 VEX 字节码，不是 x86-64 机器码（如 AVX-512 指令），也不是 LLVM IR。LLVM 只出现在运行时，见下面「运行时」一节。实际的指令执行与硬件指令集映射，由运行时的 CVEX 引擎完成，所以某条 SIMD 指令用不上，责任不在 vcc 本身。</p>
-<p>AST 节点清单（未核实；公开头文件的 VCC/ 目录下只有 VCC_API.h、VCC_Utils.h）：</p>
+<p>AST 节点清单（未核实）。公开 HDK 的 VCC 目录只提供 VCC_API.h（导出宏）与 VCC_Utils.h（着色器参数信息与本地函数预加载），不暴露 AST 类型：</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />

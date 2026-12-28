@@ -472,7 +472,7 @@ p@orient = qmultiply(dq, p@orient);       // w 在世界空间，所以 dq 左�
 </table></div>
 <p>Vellum 并非完全不处理角速度。头发需要点朝向及对应的角速度，并带 <code>orientprevious</code>、<code>orientlast</code>、<code>wprevious</code>、<code>wlast</code>；<code>inertia</code> 是点抵抗头发旋转约束的能力，为 0 时点不旋转（杆的部分见 <a href="rod.html">带朝向的杆</a>）。角速度的反推与 v = (x_new − x_old) / dt 同构：</p>
 <pre class="txt"><code>w ≈ 2 · Im(q_new · conj(q_old)) / dt     // 小角度近似</code></pre>
-<p>这是通用的 XPBD 写法，Vellum 内部实现未核实。</p>
+<p>这是通用的 XPBD 写法（取 Δq = q_new · conj(q_old)，其实部为负时先取反，保证走最短旋转）。Vellum 由 orient 反推 w 的具体写法未核实。</p>
 </article>
 <nav class="pn"><div></div><a class="n" href="layers.html"><span>→</span>位置层与速度层</a></nav>
 </main>

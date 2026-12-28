@@ -979,7 +979,7 @@ for 每个子步 dt:                          # TimeInc、gassubstep、DOP 框�
          Use Timestep 关，0.5        @TimeInc = 0.5 秒（前三级全部被忽略）</code></pre>
 <p>合起来（Use Timestep 开）：</p>
 <pre class="txt"><code>@TimeInc = 1 / ($FPS × DOP Substeps × 求解器内部细分) × Time Scale</code></pre>
-<p>DOP Network 的 Scale Time 不在此式中。它不改变每一步的长度，只改变每帧推进的仿真时间：每帧仿真时间 = Scale Time / FPS。Scale Time = 0.5 时每帧只推进 0.02083 秒的仿真时间；步长不变，每帧执行的步数随之减半，因此用它做慢动作时通常要增加 substeps 以维持每帧的步数（未核实）。</p>
+<p>DOP Network 的 Scale Time 不在此式中。它不改变每一步的长度，只改变每帧推进的仿真时间：每帧仿真时间 = Scale Time / FPS。Scale Time = 0.5 时每帧只推进 0.02083 秒的仿真时间。Timestep 是仿真时间里的步长，默认表达式只含 $FPS 与 Substeps，不随 Scale Time 变化，所以每帧执行的步数随之减半：Substeps = 1 时每两帧才执行一步，中间的帧显示最近一步的结果，开启 Interpolate Display Data 时显示前后两步的插值。用它做慢动作时要按 1/Scale Time 的倍数增加 Substeps，才能维持每帧的步数。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">

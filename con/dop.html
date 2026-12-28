@@ -179,10 +179,10 @@ function table(name) {
     return { kind: 'record', rt: 'Impacts', cols: ['#', 'position', 'normal', 'impulse', 'otherobjid'], w: [18, 86, 70, 52, 70],
       rows: rows.map((r, i) => [String(i), v3(r.pos), v3(r.nrm), String(r.imp), String(r.other)]), raw: rows };
   }
-  if (name === 'Position') return { kind: 'record', rt: '（未核实）', cols: ['#', 'position', 'orientation'], w: [22, 110, 128],
+  if (name === 'Position') return { kind: 'record', rt: 'Options', cols: ['#', 't', 'orient'], w: [22, 110, 128],
       rows: [['0', '(1.9,.42,.6)', '(0,.38,0,.92)']], note: '状态也存成 record：只有一行' };
-  if (name === 'Gravity') return { kind: 'record', rt: '（未核实）', cols: ['#', 'force'], w: [22, 120],
-      rows: [['0', '(0,-9.81,0)']], note: '路径 Forces/Gravity 走到这里' };
+  if (name === 'Gravity') return { kind: 'record', rt: 'Options', cols: ['#', 'force'], w: [22, 120],
+      rows: [['0', '(0,-9.81,0)']], note: '数据名为 Forces/Gravity_节点名，如 Forces/Gravity_gravity1' };
   if (name === 'Solver') return { kind: 'record', rt: 'Basic', dn: 'Options', cols: ['#', '参数₁', '参数₂', '参数₃', '…'], w: [22, 64, 64, 64, 30],
       rows: [['0', '·', '·', '·', '']], note: '参数存在 Options 的 Basic record' };
   if (name === 'Geometry') return { kind: 'geo', cols: ['pt', 'name', 'P'], w: [26, 74, 120],
@@ -377,10 +377,10 @@ draw();
 <p>SOP 里设置的属性进入 DOP 后由 DOP 读取，查看解算中的值也用这个视图：Geometry Spreadsheet 切到 DOP 节点，选中 Vellum 对象，展开 Geometry 看粒子属性（质量、粒子尺寸、速度等），展开 ConstraintGeometry 看约束属性（刚度、静止长度等）。这里显示的是解算中的当前值，可以与 SOP 里设置的初值不同。</p>
 <p>FLIP Object 里的 vel、surface、density、collision 等节点只是建立容器、开辟存储，计算都在 FLIP Solver 里完成；Physical 页的 density 是流体的物理密度，与 density 场无关。FLIP 的精度由 FLIP Object 的 Particle Separation 决定：体素尺寸 = Particle Separation × Grid Scale。Volume Source 撒粒子时从目标对象读取这个值，而不是由 fetch 进来的 SOP 几何决定；在 SOP 里用 FLIP Source 的 points 模式直接生成点时，separation 要与 Object 一致，否则粒子过密或过疏。</p>
 <h2 id="recorddata-内部的通用存储格式">record：Data 内部的通用存储格式</h2>
-<p>record 是 DOP 数据的通用存储格式，它既不是事件，也不与状态数据相对立，更不是临时数据。每个 Data 内部的值以表格存放：一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field。Details View 里看到的就是这些表。例如求解器节点的参数存在它的 Options data 的 Basic record 里；老式 RBD 对象的位置、朝向、速度存在 Position data 的 record 里。Impacts 只是恰好像事件日志：每次碰撞多一行，字段有位置、法线、冲量、对方的 objid / primnum 等。状态（Position、Options）和事件（Impacts）都用 record 存储。</p>
+<p>record 是 DOP 数据的通用存储格式，它既不是事件，也不与状态数据相对立，更不是临时数据。每个 Data 内部的值以表格存放：一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field。Details View 里看到的就是这些表。例如求解器节点的参数存在它的 Options data 的 Basic record 里；老式 RBD 对象的位置、朝向、速度存在 Position data 的 Options record 里（位置字段 t，朝向字段 orient）。Impacts 只是恰好像事件日志：每次碰撞多一行，字段有位置、法线、冲量、对方的 objid / primnum 等。状态（Position、Options）和事件（Impacts）都用 record 存储。</p>
 <h2 id="impacts-是-data不是属性">Impacts 是 data，不是属性</h2>
 <p>Impacts 不是几何属性，而是一个 data，与 Geometry 平级挂在对象下，不在 Geometry 里面。DOP Import 或直接取几何体只读取 Geometry 这个子数据，所以看不到 Impacts，需要用 DOP Import Records 把那张表按行转成点。Bullet 要先在求解器上开 Add Impact Data，否则这张表是空的。</p>
-<p>在 RBD 模拟里，DOP Import Records 选 Record = Impacts、Fields 填 impulse、normal 和位置字段，就能在每次碰撞的位置生成一个点，并把冲击方向和强度带到 SOP。位置字段在 Details View 里 Impacts 表的列名为 position（未核实）。</p>
+<p>在 RBD 模拟里，DOP Import Records 选 Record = Impacts、Fields 填 impulse、normal 和位置字段，就能在每次碰撞的位置生成一个点，并把冲击方向和强度带到 SOP。Impacts data 的 record type 也叫 Impacts，位置字段名为 position（分量为 positionx、positiony、positionz），冲量字段为 impulse。</p>
 <p>Impacts 每个时间步重新生成，DOP Import Records 在第 N 帧只拿到当帧（当步）的碰撞。要得到整段模拟的全部碰撞点，可以逐帧导出后缓存再合并，或在 SOP 里用 Solver SOP 逐帧累加。也可以在 VEX 里用 dopnumrecords / dopfield 按对象、data 名、record 类型、字段直接读取，但一般导成点后接 wrangle 最直接。冲量正是 Glue 断裂的判据，读 Impacts 常常就是为了看哪里撞击最强（见 <a href="breaking.html">断裂与阈值</a>）。</p>
 <p>DOP Import Records 本身是通用节点，任何以 record 存储的 DOP 数据都能导出：老式 RBD 的 Position，Wire、老式 RBD、布料等求解器的 Impacts 或 Feedback，甚至 Options。只是现在 FLIP、Pyro、POP、Vellum 以及 Bullet packed 的状态和碰撞信息都直接是几何属性，所以实际工作流里它主要用于读取 Bullet 的 Impacts，而不是只能用于 Bullet。</p>
 <h2 id="路径-表-行-列dopfield-和-dop-import-records-怎么寻址">路径 + 表 + 行 + 列：dopfield 和 DOP Import Records 怎么寻址</h2>

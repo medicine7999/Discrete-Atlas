@@ -1071,28 +1071,28 @@ if dot(rel, n) &lt; 0:          # 正在钻进固体
 <pre class="txt"><code>n = normalize(∇SDF) = normalize(∂d/∂x, ∂d/∂y, ∂d/∂z)</code></pre>
 <p>若 d &lt; 0，沿法线推出到表面的位置就是记录下来的碰撞点 <code>hitpos</code>：</p>
 <pre class="txt"><code>P_corrected = P − d · n</code></pre>
-<p>推出这一步不在 Gas Collision Detect 内完成：Collision Detect 只负责检测与记录，把粒子推出去的是其后的节点（如 Move Outside Collision）。记录到粒子上的属性大致为 <code>hitnum</code>（0 或 1）、<code>hitpos</code>、<code>hitnml</code>、<code>hituv</code> 等，完整清单未核实。</p>
+<p>推出这一步不在 Gas Collision Detect 内完成：Collision Detect 只负责检测与记录，把粒子推出去的是其后的节点（如 Move Outside Collision）。它做的是扫掠点碰撞检测，不反弹也不移动粒子，只把碰撞信息写进属性，每个属性由一个 Add … Attribute 开关控制：<code>hitnum</code>（整数，累计碰撞次数；开 Reset Hit Number 时每次检测前清零）、<code>hitpos</code>（碰撞位置）、<code>hitnml</code>（碰撞时几何体的表面法线）、<code>hitv</code>（碰撞时几何体的速度）、<code>hittime</code>（碰撞时刻，单位秒）、<code>hitpath</code>（被撞物体的 op: 路径）、<code>hitprim</code>（被撞图元，无法确定时为 −1）、<code>hituv</code>（被撞图元上的参数坐标，不是贴图 UV）。</p>
 <h2 id="切向旋钮stick-on-collision">切向旋钮：Stick on Collision</h2>
 <p>Stick on Collision 逐步降低切线方向的相对速度，使粒子速度趋近表面速度。它是边界条件中的切向分量控制，在 Free-slip 与 No-slip 之间连续调节。Vellum / POP 中有同名但机制不同的 Stick-on-Collision，不可混淆。</p>
-<p>做法是把相对速度拆成法向与切向，只缩放切向、不削弱法向，粒子因此不会持续内穿：</p>
-<pre class="txt"><code>rel = v − v_surf
+<p>做法是在碰撞体周围的薄层内，把“碰撞体速度 − 流体速度”的差拆成法向与切向，分别乘 Normal Scale 与 Tangent Scale，按到碰撞面的距离衰减后，作为黏附速度加到流体速度上：</p>
+<pre class="txt"><code>Δv  = v_surf − v
 n   = normalize(∇Φ)
-v_N = (rel·n) * n          # 法向分量
-v_T = rel − v_N            # 切向分量
-v   = v_surf + v_N + tangentscale * v_T</code></pre>
-<p>内部 VOP 网络：输入为 vel、<code>collisionvel</code>（碰撞体表面速度）、<code>collisiongrad</code>（SDF 梯度，即未归一化的法线），节点链为 subtract → normalize → dot + multiply 得法向 → subtract 得切向 → 法向乘 normalscale、切向乘 tangentscale → add → 加回 v_surf 写回。“逐步”体现在两处：距离依赖，把到碰撞面的距离经 fit 和 ramp 映射为 0 到 1 的比例；历史递增，twoWay 节点读取上一步缓存的 <code>stickscale</code>，取 min / max，保证黏附比例只增不减，越贴近越黏。结果随子步累积，多步之后切向相对速度趋于 0，粒子速度与表面速度一致。</p>
-<pre class="c"><code>vector rel = v - collisionvel;
-vector n   = normalize(collisiongrad);
-vector vN  = dot(rel, n) * n;
-vector vT  = rel - vN;
+Δv_N = (Δv·n) * n          # 法向分量
+Δv_T = Δv − Δv_N           # 切向分量
+w   = falloff(d)           # 表面处为 1，到 Max Distance / Max Cells 线性降到 0，Bias 调快慢
+v   = v + scale · w · (normalscale · Δv_N + tangentscale · Δv_T)</code></pre>
+<p>内部 VOP 网络：输入为 vel、<code>collisionvel</code>（碰撞体表面速度）、<code>collisiongrad</code>（SDF 梯度，即未归一化的法线），节点链为 subtract → normalize → dot + multiply 得法向 → subtract 得切向 → 法向乘 normalscale、切向乘 tangentscale → add 得黏附速度 → 加到 vel 写回。“逐步”体现在两处：距离依赖，到碰撞面的距离映射为 0 到 1 的比例，在 Max Distance / Max Cells 处线性降到 0，Bias 调节衰减快慢；历史递增，twoWay 节点读取上一步缓存的 <code>stickscale</code>，取 min / max，保证黏附比例只增不减，越贴近越黏。结果随子步累积，多步之后切向相对速度趋于 0，粒子速度与表面速度一致。</p>
+<pre class="c"><code>vector dv = collisionvel - v;
+vector n  = normalize(collisiongrad);
+vector dN = dot(dv, n) * n;
+vector dT = dv - dN;
 
-float d      = abs(stickuserdist);
-float bias   = fit(clamp(d, 0, stickmaxdist), 0, stickmaxdist, 1, 0);
-float tScale = lerp(1.0, stickmin, bias) * userparm;
-vector newRel = vN + tScale * vT;
+float d = abs(dist);                                    // 到碰撞面的距离
+float w = fit(clamp(d, 0, maxdist), 0, maxdist, 1, 0);  // Bias 改变这段衰减的快慢
+vector stickvel = scale * w * (normalscale * dN + tangentscale * dT);
 
-v = collisionvel + newRel;</code></pre>
-<p>这段 VEX 是示意，变量未声明；stickmin、stickmaxdist、normalscale、tangentscale 等参数名，以及 stickmin 典型值 0–0.2、作用深度 2–4 体素，均未核实。穿透或爆跳多半是 <code>collisionvel</code> 不连续或 <code>collisiongrad</code> 过于粗糙；要做“黏一段时间再滑走”，先把 tangentscale 压到 0，再随时间插值回 1。</p>
+v += stickvel;</code></pre>
+<p>这段 VEX 是示意，变量未声明。节点参数为 Scale、Max Distance、Max Cells、Bias、Normal Scale、Tangent Scale 和 Control Field（按空间缩放效果，分辨率应与碰撞场一致），黏附速度存于临时场 Stick Velocity；作用深度典型取 2–4 体素（未核实）。Normal Scale 高、Tangent Scale 低得到黏滞效果：流体绕碰撞体快速流过，却贴着表面不分离。穿透或爆跳多半是 <code>collisionvel</code> 不连续或 <code>collisiongrad</code> 过于粗糙；要做“黏一段时间再滑走”，先把 Tangent Scale 设为 1，再随时间插值到 0。</p>
 <h2 id="边界与外力">边界条件和外力不是一回事</h2>
 <p>同一个 velocity 场，放进力项是“沿这个方向加速”的持续软推动，与重力同类；放进边界条件是“边界上的速度就等于这个值”的强制设定，在那片区域内力项会被覆盖。SOP FLIP 控制流体有两类手段：边界条件类（source、sink、第 4 输入的海面、碰撞体、封闭墙），都是在某个 SDF 区域内规定有没有水、速度多少、压力多少，只是区域不同；外力类（重力、POP Drag、wave force）。第 4 输入被强制的区域是“在水中”且“在域边界向内 velocity_band 个体素以内或在域外”。</p>
 <p>两类造浪方式各有用途：第 4 输入是边界注入，浪从域外流入，物理自洽，适合大片涌浪，但需要开口边界，侧边也会进浪，难以指定主体浪；wave force 相当于造浪水槽的推板，在封闭水箱中局部持续推动，可控、廉价，但能量是局部注入的，需要靠阻力约束。两者可以叠加：边界给出背景涌浪，推力塑造主体浪。</p>

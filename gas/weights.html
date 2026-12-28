@@ -1185,7 +1185,7 @@ vel = project(vel, surfaceweights, collisionweights, collisionvel)</code></pre>
 <p>权重进投影的方式，写成不可压条件就是：</p>
 <pre class="txt"><code>∇·(w u) = 0</code></pre>
 <p>w 在差分离散时乘在每个面的通量上：部分被固体占据的面，速度通量按剩余的流体面积缩放，斜墙不会被离散成台阶，也就没有台阶带来的假摩擦。按这个式子，w 应是面上对流体开放的比例；而文档定义 collisionweights 存的是面在碰撞体内部的比例，两者互补，Houdini 内部采用哪个方向、是否在投影中取 1 − w，未核实。完全被固体占据的边界面，速度固定为 <code>collisionvel</code>，与<a href="boundary.html">碰撞与边界</a>中 Enforce Boundary 的赋值一致。</p>
-<p>碰撞的 Transparency 把权重整体乘以一个小于 1 的因子，使流体部分穿透固体（未核实）；Stick On Collision、Slip On Collision 在 Max Cells 范围内读取同一张 <code>collisionweights</code> 来衰减切向和法向速度，所以权重过于尖锐时 Stick 区域会逐格突变、易渗透或抖动，权重平滑时边界层更自然（未核实）。</p>
+<p>碰撞的 Transparency 按给定比例削弱所有碰撞体对流体的作用，允许部分流体穿过固体；此时粒子运动的 Collision Detection 通常要设为 None，否则粒子碰撞检测仍会把粒子挡在碰撞体外，Transparency 不起作用。它在投影中是否实现为把碰撞权重整体乘以 (1 − Transparency)（未核实）。Stick On Collision 与 Slip On Collision 不读取 <code>collisionweights</code>。Stick On Collision 读取碰撞场与碰撞速度场，在距碰撞体 Max Cells（或 Max Distance）以内把流体速度向碰撞速度混合，强度随距离线性衰减（由 Bias 控制），法向与切向分量分别由 Normal Scale、Tangent Scale 缩放，Control Field 可在空间上调制强度。Slip On Collision 属于黏性求解，把碰撞速度的切向分量向流体速度混合（Slip Scale），使黏性流体能沿碰撞体滑动。</p>
 <p>权重在投影中落在矩阵的哪一项，见<a href="project.html">压力投影</a>；液面一侧除 p = 0 外还能给定非零压力，即<a href="tension.html">表面张力</a>。</p>
 </article>
 <nav class="pn"><a href="project.html"><span>←</span>压力投影：去掉速度里的散度</a><a class="n" href="tension.html"><span>→</span>表面张力：把曲率写进投影的右端</a></nav>

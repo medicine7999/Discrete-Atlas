@@ -964,7 +964,7 @@ C_p = B_p · D_p⁻¹</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>Preserve Angular Momentum 在每个粒子上多写三个向量属性（每轴一个），三个向量拼起来恰好是一个 3×3 矩阵，对应 C_p（内部存放格式未核实）。上表是用这两个节点组合出三种方法的方式；FLIP Solver 内部实际切换的是上一节所述的 APIC 与 FLIP 两组节点。</p>
+<p>Preserve Angular Momentum 在每个粒子上多写三个向量属性（每轴一个，属性名由 Angular Momentum Prefix 指定），三个向量拼起来恰好是一个 3×3 矩阵，对应 C_p；Use Angular Momentum 开启时，P2G 的散布半径固定为体素尺寸，不再读取 particle scale。每个向量是 C_p 的行还是列、是否已乘以 D⁻¹（未核实）。上表是用这两个节点组合出三种方法的方式；FLIP Solver 内部实际切换的是上一节所述的 APIC 与 FLIP 两组节点。</p>
 <p>Gas Particle to Field（P2G）的参数：</p>
 <div class="tw"><table>
 <colgroup>

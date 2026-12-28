@@ -841,7 +841,7 @@ particles = move(particles, vel, dt)              # 走 v·Δt 的路上也要�
 count     = particle_count(particles)             # 每个格子&quot;有多满&quot;
 particles = droplet_detect(particles, count)      # 粒子视角：贴 droplet 标签
 particles = reseed(particles, count)              # 体素视角：少了补、多了删</code></pre>
-<p>此处只表示数据依赖，FLIP Solver 内部的确切执行顺序未核实。</p>
+<p>此处只表示数据依赖。FLIP Solver 的求解顺序中粒子位置的更新排在最后，因此按执行顺序，计数、droplet 判定与 reseed 处理的是上一次移动后的粒子；其余环节之间的确切顺序（未核实）。</p>
 <h2 id="gas-extrapolate沿法线的常值延拓">Gas Extrapolate：沿法线的常值延拓</h2>
 <p>Gas Extrapolate 对应 FLIP Solver 的 Solver 页签中的 Max Cells to Extrapolate / Extrapolation Mode / Automatic Extrapolation By Speed，负责把速度延拓到液体外部。Collisions 页签上的 Surface Extrapolation 是另一件事：液面距碰撞体在该体素距离以内时，求解器把它视作碰撞体的一部分，处理的是液面与碰撞体之间的缝隙，对应压力投影节点中的同名选项（见 <a href="project.html">压力投影</a>）。</p>
 <p>设 φ 是液体的 SDF（内部为负），法线 n = ∇φ / |∇φ|。外推就是在伪时间 τ 中解沿法线的输运方程，其稳态即所求结果：</p>
@@ -974,7 +974,7 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </tr>
 </tbody>
 </table></div>
-<p>在 FLIP Solver 上：Max Cells to Extrapolate 对应 Max Cells；Automatic Extrapolation By Speed 对应 Use Max Speed（最终带宽取两者较大值）；Extrapolation Mode 的 Normal / Fast-moving Colliders 是两种外推策略，各自对应上面哪一种算法未核实。同一个 Max Cells to Extrapolate 还被两处复用：Dynamically Resize Fields 按它给场加边距；Under-Resolved Particles 的 Use Extrapolated Velocity 用它判断粒子是否仍在有效外推范围内。</p>
+<p>在 FLIP Solver 上：Max Cells to Extrapolate 对应 Max Cells；Automatic Extrapolation By Speed 对应 Use Max Speed（最终带宽取两者较大值）；Extrapolation Mode 有两种策略：Normal 速度快，能正确处理弯曲的碰撞容器，是推荐模式；Fast-moving Colliders 较慢，在碰撞体运动快且子步少时更准确。两者各自对应上面哪一种算法（未核实）。同一个 Max Cells to Extrapolate 还被两处复用：Dynamically Resize Fields 按它给场加边距；Under-Resolved Particles 的 Use Extrapolated Velocity 用它判断粒子是否仍在有效外推范围内。</p>
 <h2 id="under-resolved-particles出了带的粒子怎么办">Under-Resolved Particles：出了带的粒子怎么办</h2>
 <p>Particle Motion 面板下的 Under-Resolved Particles 控制两类粒子：一类是离开窄带的粒子，另一类是在速度网格上采样不到有效速度的粒子。五个模式：</p>
 <div class="tw"><table>
@@ -1019,10 +1019,10 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 <p>外推过窄的症状：飞溅粒子突然减速或拉丝。Use Extrapolated Velocity 正是为减少拉丝而设计，它依赖外推带宽足够。</p>
 <h2 id="reseed-与-droplet">reseed 与 droplet</h2>
 <p>reseed 和 droplet 都从“粒子 → 网格”建立的计数或密度场出发，即每个格子“有多满”，是平行的两个使用者，而非上下游关系。</p>
-<p>Droplet Detection 是粒子视角：每个粒子在自身的连续位置上对密度场插值采样（通常为三线性），低于 Droplet Threshold 就标记为 droplet（孤立粒子）。droplet 的运动更接近弹道，不再完全受压力投影约束，从而避免孤立粒子被压力场吸回或抖动。由于是插值，同一格子中的两个粒子，靠近满格一侧的采样值高、靠近空格一侧的低，可能一个是 droplet、一个不是，按体素计数无法做出这种区分。</p>
+<p>Droplet Detection 是粒子视角：按每个粒子周围的流体粒子密度给出 0–1 的浮点属性 droplet，密度低于 Min Particle Density 时为 1（droplet，孤立粒子），高于 Max Particle Density 时为 0（流体），其间过渡。droplet 值越接近 1，粒子受流体力的影响越小，运动越接近弹道；完全为 droplet 的粒子不再把速度回传给流体，从而减少对平滑液面的扰动，并打散飞溅的细丝。Behavior 决定其去留：Blend With Fluid（重新并入流体时按 Velocity Blend 混合自身速度与流体速度）、Kill On Detection、Kill At Fluid。密度按粒子自身位置求得，同一格子中的两个粒子可能一个是 droplet、一个不是，按体素计数无法做出这种区分。</p>
 <p>Reseeding 是体素视角：逐个检查液体内部和表面附近（Oversampling Bandwidth）的体素，统计其中的粒子数，少于 Birth Threshold 就补，多于 Death Threshold 就删，使每个格子的粒子数维持在 oversampling 附近，防止流体内部出现空洞或粒子堆积。</p>
 <p>droplet 本身就是低密度的结果，reseed 看到的是同样的低密度，但它不会给 droplet 补粒子：droplet 所在区域一般视为表面以外或稀疏区，reseed 不填充它，否则飞溅的水滴会凭空变大。密度场是标尺，droplet 用它给粒子贴标签，reseed 用它调整格子的粒子数。</p>
-<p>reseed 用的是逐体素的硬计数，不需要核函数；droplet 判定是否读同一个场、是否是“半径内按距离加权”的核密度估计、用哪个微解算器与数据结构，均未核实。droplet 是否计入 reseed 的计数、在表面带内如何处理，不同版本的 FLIP Solver 也可能不同（未核实）。</p>
+<p>reseed 用的是逐体素的硬计数，不需要核函数；droplet 的“周围粒子密度”是否读同一个计数场、是否是半径内按距离加权的核密度估计、由哪个微解算器与数据结构计算（未核实）。droplet 是否计入 reseed 的计数、在表面带内如何处理，不同版本的 FLIP Solver 也可能不同（未核实）。</p>
 <p>reseeding 在 FLIP Solver 内部是两个微解算器串联：Gas Particle Count 统计每个体素中的粒子数，存入一个标量场；Gas Seed Fluid Particles 读取这个场，与目标密度和阈值比较，在稀疏体素中创建新粒子，在过密体素中删除多余粒子。Gas Seed Fluid Particles 的主要参数：</p>
 <div class="tw"><table>
 <thead>

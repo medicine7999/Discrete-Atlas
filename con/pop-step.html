@@ -169,7 +169,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <label>airresist <input type="range" id="f-pop-step-air" min="0" max="3" step="0.1" value="0.6"> <b id="f-pop-step-airv" style="font-weight:400;color:var(--ink)">0.6</b></label>
 </div>
 <p class="ro" id="f-pop-step-ro"></p>
-<figcaption>上面一条是 POP Solver 一步的六段，下面是粒子：从发射源（Source，即 scatter 撒点）出生，受重力和阻力下落，撞地面后反弹。按"单段"一段一段走，紫色那颗粒子身上画出这一段改了什么：积分段改 v，碰撞预测只试走一步再把 position 恢复，响应段又改 v，直到位置积分才动 position；最后长年龄，age 超过 life 的被收走（Reap）。点任意一颗粒子可以换着看。切换线性、二次、混合三种阻力，读数里看 scale；混合档按 airresist·tinc 推进，这一点未核实。</figcaption>
+<figcaption>上面一条是 POP Solver 一步的六段，下面是粒子：从发射源（Source，即 scatter 撒点）出生，受重力和阻力下落，撞地面后反弹。按"单段"一段一段走，紫色那颗粒子身上画出这一段改了什么：积分段改 v，碰撞预测只试走一步再把 position 恢复，响应段又改 v，直到位置积分才动 position；最后长年龄，age 超过 life 的被收走（Reap）。点任意一颗粒子可以换着看。切换线性、二次、混合三种阻力，读数里看 scale；图中混合档按 airresist·tinc 推进，POP Solver 内部是否如此未核实。</figcaption>
 <script>
 {
 const root = document.querySelector('.f-pop-step');
@@ -448,8 +448,8 @@ dragexp = 1 (线性):  scale = exp(−airresist·tinc)
     v_new = a / (b · (exp(a·(t0 + tinc)) − 1))
     scale = v_new / v0
 v = v · scale</code></pre>
-<p>混合档是把 dv/dt = −(a·v + b·v²) 的解析解向前推进一个 tinc：先由当前速度反推出它处在解曲线上的时刻 t0，再取 t0 + tinc 时的速度。按前两档的形式，时间推进量应为 airresist·tinc，上式中未出现 airresist（未核实）。存在 hasdragshape、dragnormal、dragtangent 时，先把速度转到局部坐标（lcl_orient），法向、切向分别使用不同系数；没有自定义形状但 dragnormal / dragtangent 不为 1 时，会分析邻域构造局部方向矩阵，对角化取主轴来拟合阻力形状。</p>
-<p>POP Drag 可以直接作用于 Bullet Solver，且只有在 POP Drag 中忽略 mass 时才生效；而在 POP Wrangle 中写 force += -airresist*v 对 Bullet 不起作用。原因未核实。packed 刚体如何接入 POP 节点见 <a href="dop.html">DOP 数据树</a>。</p>
+<p>混合档是把 dv/dt = −(a·v + b·v²) 的解析解向前推进一个 tinc：先由当前速度反推出它处在解曲线上的时刻 t0，再取 t0 + tinc 时的速度。若写成 dv/dt = −airresist·(a·v + b·v²)，时间按 airresist 缩放，推进量即为 airresist·tinc，与前两档一致；上式中未出现 airresist，POP Solver 内部的实际写法未核实。存在 hasdragshape、dragnormal、dragtangent 时，先把速度转到局部坐标（lcl_orient），法向、切向分别使用不同系数；没有自定义形状但 dragnormal / dragtangent 不为 1 时，会分析邻域构造局部方向矩阵，对角化取主轴来拟合阻力形状。</p>
+<p>POP Drag 可以直接作用于 Bullet Solver，因为 Bullet 本身读取 packed 点上的 airresist 与 targetv（角向为 spinresist 与 targetw）：默认把它们换算成显式阻力，开启 Use Implicit Drag 时改为隐式阻尼，更准确。POP Drag 的 Ignore Mass 让大小碎块以相同速度运动，RBD 更易控制；实际使用中只有勾选 Ignore Mass 时阻力才对 Bullet 生效，而在 POP Wrangle 中写 force += -airresist*v 对 Bullet 不起作用，这两点的原因未核实。packed 刚体如何接入 POP 节点见 <a href="dop.html">DOP 数据树</a>。</p>
 <p>同一套阻尼在 FLIP 中常用于模拟风阻或流体与碰撞体摩擦造成的损耗：不添加新的力，只让粒子速度朝 targetv 衰减；风阻时 targetv 取风速，贴近碰撞体的摩擦损耗时 targetv 取碰撞体速度。</p>
 <h2 id="spin改朝向">Spin：改朝向</h2>
 <pre class="c"><code>// snippet1
@@ -469,7 +469,7 @@ if (@age &gt; @life) i@dead = 1;</code></pre>
 <p>POP 是 Particle Operators，不是基于位置的动力学（PBD）。POP Solver 的主干是力驱动的显式积分（收集 force / 质量 → 更新 velocity → 更新 position），面板上只有 substeps，没有 constraint iterations；真正采用 PBD 的只有 POP Grains 和 POP Fluid，约束迭代来自这两个嵌入的子求解器，约束类型固定。纯 POP 没有通用约束系统，只能用力式软约束（POP Attract 近似软 pin，POP Interact 近似软的邻域距离约束，Curve / Axis Force 近似软轨道）或硬钳制（Speed Limit、<code>stopped</code> = 1、wrangle 直接修改）。力法的刚度受显式积分稳定上限限制（大致要求 k·dt²/m 很小），弹簧调硬就会振荡、发散，这正是投影法要解决的问题：POP Interact 加大力会振荡飞散，而 Vellum 的距离约束刚度再大也只是越来越接近刚性。能否无限变硬，就是力法与投影法的分界。</p>
 <p>POP 不负责结构，但在自身领域不可替代：百万量级的无结构粒子成本很低，“碰撞即事件”的效果只有 POP 处理得直接，力这一层可以跨求解器通用，Steer / Flock 没有替代品。分工是：粒子之间没有结构关系用 POP，有结构关系用 Vellum，二者常在同一镜头中并用。</p>
 <h2 id="群体行为写意图不写力">群体行为：写意图，不写力</h2>
-<p>POP Steer、Flock、Attract 这组节点不直接给粒子加力，而是描述期望的运动方向（运动意图）：多条规则各自给出一个期望方向，按权重仲裁为最终方向，再交给积分阶段转向。群集即吸引加排斥：距离远时向群体中心靠拢，距离近时相互推开；排斥需要查找邻居，用 pcopen / pcfind 在 Point Cloud 中查询。POP Attract 打开 Cluster 模式时，按最近的吸引目标或 group 把粒子分成若干簇，每簇向各自的吸引中心收缩，从而形成多中心聚团、分群等局部结构；不打开时所有粒子朝同一目标收缩（未核实）。</p>
+<p>POP Steer、Flock、Attract 这组节点不直接给粒子加力，而是描述期望的运动方向（运动意图）：多条规则各自给出一个期望方向，按权重仲裁为最终方向，再交给积分阶段转向。群集即吸引加排斥：距离远时向群体中心靠拢，距离近时相互推开；排斥需要查找邻居，用 pcopen / pcfind 在 Point Cloud 中查询。POP Attract 的 Match Method 取 Average Position 时，Number of Clusters 大于 1 会用 K 均值聚类把目标点划分成若干区域，每个粒子归入最近的簇，朝该簇的平均位置收缩，从而形成多中心聚团、分群等局部结构；Number of Clusters 为 1 时所有目标点平均成同一个目标。簇数大于 1 时计算明显变慢。</p>
 </article>
 <nav class="pn"><a href="rod.html"><span>←</span>带朝向的杆</a><a class="n" href="pop-collide.html"><span>→</span>POP 碰撞后的行为</a></nav>
 </main>

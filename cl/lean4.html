@@ -121,13 +121,13 @@ theorem limit_unique (u : ℕ → ℝ) (a b : ℝ)
   have h_contra : |a - b| &lt; |a - b| := by
     calc
       |a - b| = |(a - u N) + (u N - b)| := by ring_nf
-      _       ≤ |a - u N| + |u N - b|   := abs_add (a - u N) (u N - b)
+      _       ≤ |a - u N| + |u N - b|   := abs_add_le (a - u N) (u N - b)
       _       = |u N - a| + |u N - b|   := by rw [abs_sub_comm]
       _       &lt; ε + ε                   := add_lt_add h1 h2
       _       = |a - b|                 := add_halves |a - b|
 
   -- 得出 |a - b| &lt; |a - b| 的逻辑矛盾，证毕（a 必须等于 b）
-  exact lt_irrefl |a - b| h_contra</code></pre><p>在当前版本的 Mathlib 下，calc 第一步的 <code>by ring_nf</code> 可替换为更稳妥的 <code>by rw [sub_add_sub_cancel]</code>（引理 a − c + (c − b) = a − b），<code>abs_add</code> 可能已更名为 <code>abs_add_le</code>，<code>add_halves</code> 的参数在不同版本中有显式与隐式之分（未核实）。其余各步（<code>abs_sub_pos.mpr</code>、<code>half_pos</code>、<code>le_max_left</code>、<code>add_lt_add</code>、<code>lt_irrefl</code>）的用法正确。</p>
+  exact lt_irrefl |a - b| h_contra</code></pre><p>在当前版本的 Mathlib 下，calc 第一步的 <code>by ring_nf</code> 可替换为更稳妥的 <code>by rw [sub_add_sub_cancel]</code>（引理 a − b + (b − c) = a − c）。三角不等式 |a + b| ≤ |a| + |b| 的引理名是 <code>abs_add_le</code>（参数 a、b 显式）；名为 <code>abs_add</code> 的引理现在表述的是另一条不等式 |a| ≤ |b| + |b + a|，不能用在这一步。<code>add_halves</code> 的参数 a 显式，陈述为 a / 2 + a / 2 = a，<code>add_halves |a - b|</code> 的写法成立。其余各步（<code>abs_sub_pos.mpr</code>、<code>half_pos</code>、<code>le_max_left</code>、<code>add_lt_add</code>、<code>lt_irrefl</code>）的用法正确。</p>
 <figure class="f-cl-lean4 box"><span class="tag">图 · 两条 ε 带</span>
 <style>
 .f-cl-lean4{margin:2.2em 0;padding:34px 20px 18px}

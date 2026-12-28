@@ -931,7 +931,7 @@ GasLab.pipeStrip = function (box, hl) {
 <h2 id="扰动gas-disturb">扰动：Gas Disturb</h2>
 <p>Gas Disturb 给速度场加随机力，打碎原本平滑的流动，在边缘制造起涡、卷动、破碎的小尺度细节。这些局部动量变化随时间相互抵消，不改变整体运动和宏观形态。小尺度局部形变归 Gas Disturb；低频的大尺度位移与翻滚归 Gas Turbulence，它以卷曲噪声施加低频的大尺度力（卷曲噪声见 <a href="../geo/exterior.html">外微分与旋度</a>）。</p>
 <p>Gas Disturb 2.0 不使用卷曲噪声。随机向量是分块常数的多层噪声（Block-Based）或逐体素独立的随机向量（Continuous），本身不保证无散，散度由之后的压力投影去除。</p>
-<p>两种噪声模式。Continuous：每个体素独立随机，细节在体素尺度，适合雪崩类效果；体素太小会显得很噪；图案每帧变化。对应 OpenCL 的 cl_continuous，遍历整个包围盒，容器空白多时浪费算力。Block-Based（默认）：多层分块常数噪声叠加，对应 cl_blocks，只在激活区块（8×8×8 或 16×16×16）中生成噪声，显存占用和速度都好得多。两种模式都按体素大小补偿力的大小，换分辨率后效果接近。要接近老版 Gas Disturb：Block-Based，Max Octaves 设 1，Strength 取老版 Disturbance 的 24 倍（未核实）。</p>
+<p>两种噪声模式。Continuous：每个体素独立随机，细节在体素尺度，适合雪崩类效果；体素太小会显得很噪；图案每帧变化。对应 OpenCL 的 cl_continuous，遍历整个包围盒，容器空白多时浪费算力。Block-Based（默认）：多层分块常数噪声叠加，对应 cl_blocks，只在激活区块（8×8×8 或 16×16×16）中生成噪声，显存占用和速度都好得多。两种模式都按体素大小补偿力的大小，换分辨率后效果接近。要接近老版 Gas Disturb：Block-Based，Max Octaves 设 1，Strength 取老版 Disturbance 的 24 倍。</p>
 <p>两种作用方式。默认线性：随机力直接加到 Disturb Field 上，改变速度的大小和方向。Rotational Force：把速度向量转向随机方向、长度不变，只改变动量方向、保持动能，此时 Strength 表示旋转速率。这种方式尤其适合给火焰增加形态变化。</p>
 <div class="tw"><table>
 <colgroup>

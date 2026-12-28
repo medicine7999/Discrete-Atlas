@@ -81,7 +81,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>覆盖条件：</p>
 <p>粒子半径 + (窄带格数 × 体素尺寸) ≥ ½ × 体素尺寸</p>
 <p>即粒子球加上向外扩展的窄带至少要覆盖半个体素，否则粒子落在体素中心之间时会被遗漏。</p>
-<p>参数含义：Particle Radius Scale 决定粒子球的实际半径 r；Half-Band Voxels 决定窄带向外扩展几格体素；Weight Factor 只影响每格体素的权重，不扩大搜索半径（未核实）。</p>
+<p>参数含义：Point Radius Scale 把 particle scale 乘上该系数，得到粒子球的实际半径 r；Half-Band Voxels 决定在粒子球外填充几格体素（开启 Use World Space for Band 时改用 Half-Band，以世界单位计）。VDB From Particles 没有权重参数。按权重平均距离的是 Gas Particle to SDF 的 Average Position 方式：参与平均的粒子由半径（乘 Scale Multiplier 后）是否覆盖采样点决定，权重不改变搜索范围。</p>
 <p>VDB From Particles 的输出。Distance VDB：每个体素记录到最近粒子的距离，可以是有符号（SDF）或无符号。Fog VDB：以 particle scale 为半径的球内为 1、球外为 0，不做权重累加。Mask VDB：最大半径与最小半径两个水平集表面做 CSG 差得到的 fog，用于约束后续平滑，防止表面细节被抹除。Point Attributes：另行生成属性 VDB，只写入粒子附近的体素。Minimum Radius in Voxels：半径小于该值的粒子被忽略，文档建议不低于 1.5，否则容易出现锯齿。</p>
 <p>DOP 中对应的节点是 Gas Particle to SDF：</p>
 <div class="tw"><table>

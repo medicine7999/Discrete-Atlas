@@ -941,7 +941,7 @@ if (ch(&quot;temperature_remapsource&quot;))
     trate = chramp(&quot;temperature_sourceramp&quot;, trate);
 // Add:  f@temperature += trate * dt * 24;
 // Pull: f@temperature = lerp(trate, f@temperature, exp(-strength * dt));</code></pre>
-<p>Pull 一行只写了 lerp，未体现“只在输出高于当前温度处起作用、只加热不降温”的取较大值判断，也未乘 Temperature Amount；烟一段同样省略了 Emission Amount 的乘法。真实节点中应有该取较大值的判断（未核实）。</p>
+<p>Pull 一行只写了 lerp，未乘 Temperature Amount（参数名 Emission Scale）；烟一段同样省略了 Emission Scale 的乘法。真实节点只在源输出高于当前温度的体素上执行这次 lerp，因此只加热、不降温，温度也不会持续累积。</p>
 <p>膨胀：</p>
 <pre class="c"><code>float erate = fit(source, chf(&quot;div_sourcerangemin&quot;), chf(&quot;div_sourcerangemax&quot;), 0, 1);
 if (ch(&quot;div_remapsource&quot;))

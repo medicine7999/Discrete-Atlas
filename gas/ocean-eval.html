@@ -1220,7 +1220,7 @@ if (chi(&quot;remapamplitude&quot;))
 <p>对时间求偏导时，按链式法则 sin 变为 cos，时间项的系数 −ωₖ 被提出。反过来，把速度中的 cos 对时间积分又回到 sin，即位移的形式。</p>
 <p>水平位移来自波动的梯度方向：高度场的梯度就是水平运动方向，实现上乘一个比例因子（chop amount）控制水平位移强度，这就是 chop 的来源。位移场最终作为 displacement 驱动海面 mesh 的点。</p>
 <h2 id="局部拉伸矩阵法线与泡沫">局部拉伸矩阵：法线与泡沫</h2>
-<p>局部拉伸矩阵在 Ocean Evaluate 的 oceanSampleLayers() 中计算。Ocean Spectrum 只在频域生成波高谱、水平位移谱，以及可选的法线谱与梯度谱；开启法线或泡沫计算时，频谱阶段额外存储 X、Z 位移偏导的频谱，作为该矩阵在频域的输入（未核实）。逆快速频率分解转到空间域后，Ocean Evaluate 在采样位置求 ∂Dx/∂x、∂Dx/∂z、∂Dz/∂x、∂Dz/∂z 四个值，组成 2×2 局部拉伸矩阵，用于两件事：计算 shading 法线（两条切向量的叉积），以及计算局部面积变化（泡沫 mask）。</p>
+<p>局部拉伸矩阵在 Ocean Evaluate 的 oceanSampleLayers() 中计算。Ocean Spectrum 只输出每个波分量的三个 Volume：phase（相位偏移）、frequency（角频率）、amplitude（振幅），求值所需的其余参数作为属性挂在 amplitude Volume 上；它不做逆变换，也不存储位移或偏导的频谱。频域系数在 Ocean Evaluate 中按当前时间与 chop 由这三个 Volume 现算，位移对 x、z 的空间偏导也在求值阶段算出（Rest Derivatives 可将其输出），作为该矩阵的输入。逆快速频率分解转到空间域后，Ocean Evaluate 在采样位置求 ∂Dx/∂x、∂Dx/∂z、∂Dz/∂x、∂Dz/∂z 四个值，组成 2×2 局部拉伸矩阵，用于两件事：计算 shading 法线（两条切向量的叉积），以及计算局部面积变化（泡沫 mask）。</p>
 <p>水平位移后的点 (x + Dx, z + Dz) 对原坐标的局部拉伸矩阵是单位矩阵加上这四个偏导。其行列式小于 1 表示该处水面被压缩，小于 0 表示折叠翻卷，即浪尖，泡沫放在这里。ocean.h 中的 jacobian2d、jacobian3d 与 computeCusp 就是执行这一计算的函数。</p>
 <p>求值得到的速度、位移与 surface 如何进入 FLIP，见 <a href="ocean-guide.html">引导海面层</a>；这一层在子步中的位置见 <a href="substep.html">子步与 DOP 框架</a>。</p>
 <p>真实泡沫有四个过程：生成（浪尖卷翻，判据即水平位移场局部拉伸矩阵的行列式小于 0）；输运与汇聚（表面流辐合、散度小于 0 处收窄成条纹，顺风汇聚成条带，拉伸把它扯成丝状）；短程聚集（气泡间的毛细吸引使其成团）；消亡（液膜薄处先破裂，形成蕾丝状纹理与孔洞）。线性频谱海面本身几乎没有辐合，汇聚场需要另行补充。在静止平面上解算泡沫再贴回浪面，可以省去速度 Volume，泡沫也必然贴合海面；代价是没有随浪推移的平流，只有顺风漂移，需要平流时在积分中加入海面的水平速度。</p>

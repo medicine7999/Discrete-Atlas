@@ -442,15 +442,16 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
     impact 按 half-life 衰减
     if strength != −1 且 impact &gt; strength:
         断开约束，约束进入 broken 组</code></pre>
-<p>Glue 只能被碰撞产生的冲击打断，重力或拉扯不会使它断开（未核实）。粘住的物体每被击中一次就累积冲量，写到约束图元的 impact 上。传播时，撞击先记在物体（约束网络的点）上，再按 Propagation Rate 加权平均分给相邻物体，最后转到约束的 impact 上；Propagation Rate 取值 0 到 1，物体对自身的权重固定为 1；Propagation Iterations 是传播轮数，每个解算步冲量最多传过这么多条键，设为负值时使用全局的 propagate_iteration。传播的结果是：远处较弱的键可能比近处较强的键先断。累积冲量超过约束图元上的 strength 即断开，约束进入 broken 组；strength = −1 表示永不断开。half-life 是累积冲量衰减一半所需的秒数，衰减的是累积冲量，不是 strength 本身。</p>
+<p>Glue 只能被碰撞产生的冲击打断，重力或拉扯不会使它断开。粘住的物体每被击中一次就累积冲量，写到约束图元的 impact 上。传播时，撞击先记在物体（约束网络的点）上，再按 Propagation Rate 加权平均分给相邻物体，最后转到约束的 impact 上；Propagation Rate 取值 0 到 1，物体对自身的权重固定为 1；Propagation Iterations 是传播轮数，每个解算步冲量最多传过这么多条键，设为负值时使用全局的 propagate_iteration。传播的结果是：远处较弱的键可能比近处较强的键先断。累积冲量超过约束图元上的 strength 即断开，约束进入 broken 组；strength = −1 表示永不断开。half-life 是累积冲量衰减一半所需的秒数，衰减的是累积冲量，不是 strength 本身。</p>
 <h2 id="vellum位置层的形变或等效力">Vellum：位置层的形变或等效力</h2>
 <p>Vellum 基于 XPBD，断裂遵循同一个模板，只是测量对象从速度层的冲量换成了位置层的形变或等效力。Vellum 的 Glue 约束直接作用于粒子位置：每个点搜索邻近且不属于同一 piece 的点，建立一条距离约束把两点拉住，C(x) = ‖xᵢ − xⱼ‖ − ℓ₀。</p>
-<p>位置层形变对应的判据：Stretch Distance 是当前距离与目标距离之差（ℓ 与 ℓ₀ 之差）超过阈值。Stretch Ratio 是当前距离与静止距离之比超过阈值（具体是 ℓ/ℓ₀ 还是伸长率 r = (ℓ − ℓ₀)/ℓ₀ 未核实）。Stretch Stress 是约束的 stress 属性超过阈值（XPBD 中约束力约为 λ/Δt²，λ 是约束力度系数；Vellum 中 stress 的具体算法未核实）。Bend Angle 是当前角度与静止角度之差超过阈值，单位为度。Bend Stress 是弯曲应力超过阈值。</p>
+<p>位置层形变对应的判据：Stretch Distance 是当前距离与目标距离之差（ℓ 与 ℓ₀ 之差）超过阈值。Stretch Ratio 是当前距离与静止距离之比 ℓ/ℓ₀ 超过阈值（阈值 1.5 对应拉长 50%，不是伸长率 (ℓ − ℓ₀)/ℓ₀）。Stretch Stress 是约束的 stress 属性超过阈值（XPBD 中约束力约为 λ/Δt²，λ 是约束力度系数；Vellum Solver 默认开启 Normalize Stress，对 stress 做时间归一化，使其数值不随 substep 数变化；stress 的具体算式未核实）。Bend Angle 是当前角度与静止角度之差超过阈值，单位为度。Bend Stress 是弯曲应力超过阈值。</p>
 <p>属性层面：约束图元上维护 <code>breakthreshold</code>（float）和 <code>breaktype</code>（string）。<code>breaktype</code> 取值有 stretchstress、bendstress、stretchdistance、stretchratio、bendangle；SOP 界面另有 None（不做自动检测）。<code>breakthreshold</code> 小于 0 时不断裂。点上也有同名属性，用于 weld 和 branch weld 的断裂。</p>
 <pre class="txt"><code>predict → repeat N 次 { project(所有约束) } → 检测 breakthreshold → 移除约束图元或更新 type → update_v
-# 检测位于解算前还是每轮迭代后、每个子步还是每帧：未核实</code></pre>
+# 检测频率由 Vellum Solver 的 Breaking Frequency 决定：Never / Per Frame（每帧一次，不论 substep 数）/ Per Substep（每个子步一次）
+# 检测位于子步内全部约束迭代之后，这一点未核实</code></pre>
 <p>也可以在解算过程中手动删除约束图元，完全控制断裂时机。要软化而不是断裂，可以按阈值分段降低 <code>stiffness</code> 或提高 <code>dampingratio</code>。官方做法之一：Stretch 的 Dropoff 设为 Decreasing，使刚度随拉伸降为 0，再在同一距离设置 Stretch Distance 断裂，两者同时发生。</p>
-<p>适用范围：断裂作用于所有 Vellum 约束图元，glue 只是其中一种。distance、stretch、pin、stitch、glue 本质上都是距离型约束，可以使用 Stretch 类判据（pin 是长度为 0 的距离约束）；bend 使用 Bend 类判据；weld、hair 五种判据都可用。pressure、tet volume 等其他类型能否断裂、使用哪种判据未核实。</p>
+<p>适用范围：断裂作用于所有 Vellum 约束图元，glue 只是其中一种。distance、stretch、pin、stitch、glue 本质上都是距离型约束，可以使用 Stretch 类判据（pin 是长度为 0 的距离约束）；bend 使用 Bend 类判据；weld、hair 五种判据都可用；距离型约束只提供 None、Stretch Stress、Stretch Distance、Stretch Ratio 四档。pressure、tet volume 等其他类型能否断裂、使用哪种判据未核实。</p>
 <p>Vellum Grains 的长处是在统一的约束求解器中与布料、头发、软体同解、双向耦合，颗粒之间可以加任意可断约束（湿沙、沙堡、土块先成团后散开），中小规模下 OpenCL 很快；局限是大体量堆积容易抖动、难以稳定，连续体的塑性（压实、摩擦角流动）交给 MPM。断裂的可控性上，Vellum glue 可以逐约束设计（阈值、先后顺序、按区域绘制强弱）；MPM 的断裂不是随机的，而是从塑性和临界拉伸中自发产生，MPM Source 把刚度、临界拉伸、硬化写成点属性，可在进入解算前用 wrangle、噪声按区域修改，间接引导断裂。数量和速度上 Vellum 并无优势：颗粒越密接触越多、越慢，而 MPM 没有粒子间碰撞检测，成本只与网格规模相关。</p>
 <h2 id="例子自己删约束地震破坏工程">非 Glue 约束的断裂：在 SOP Solver 中删除</h2>
 <p>Bullet 只自动断开 Glue；Hard、Cone Twist 等约束要断开只能自行删除。做法是给每类连接设置自己的判据属性（例如 breakAngle、breakTorque），在 DOP 中接一个 SOP Solver，逐条检查约束图元上回写的属性并删除越界者：</p>

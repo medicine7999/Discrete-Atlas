@@ -844,7 +844,7 @@ for 每个体素 i:
     A[i] = blend(A[i], d)                     # Blend Method</code></pre>
 <p>Gas Calculate 是二元算子：对 Dest Field A 与 Source Field B 做 Copy、Add、Subtract、Multiply、Divide、Maximum、Minimum、Average 等运算。Blend Method 决定原值与结果的混合方式（No Blending、Weighted Average、Weighted Sum、Net New Source、Net New Volume）。可以对 A、B 做 Pre-Mul / Pre-Add，对结果 D 做 Post-Mul / Post-Add，可以把 SDF 转换为 Fog、Surface 等形式，并按长度、面积、体积做尺度缩放。Index Field 配合 Source Property 可以从其他对象的数据中取运算值。Use Timestep 和 Time Scale 控制其自身的时间步。它适用于非线性运算（SDF 交并）、密度融合、按物体查询属性等需要精细控制的情形。</p>
 <p>Gas Linear Combination 专门执行快速线性组合：最多 3 个源（Source 1/2/3）加一个常量，按 Combine Operation（Add、Subtract、Multiply、Divide 等）依次运算。只需设定目标场、各源及其系数；系数可以按时间步或体素尺寸缩放，可以用 Stencil Field 作遮罩。对多个场做加权求和、相减、相乘时最直接。</p>
-<p>SOP 端的对应节点是 Volume Mix 和 VDB Combine，Gas 端是 GAS_LinearCombination。两端数值上执行同一类运算，共用数据容器，但内核各自实现：GAS_LinearCombination 用自身的 THREADED_METHOD9 定义 linearCombinePartial，操作对象是 SIM_RawField（未核实）。VDB Combine 中的加减、数乘、线性组合是线性运算；SDF 布尔是非线性运算，见 <a href="../geo/sdf-boolean.html#距离场上的布尔运算">距离场上的布尔运算</a>。</p>
+<p>SOP 端的对应节点是 Volume Mix 和 VDB Combine，Gas 端是 GAS_LinearCombination。两端数值上执行同一类运算，共用数据容器，但内核各自实现：GAS_LinearCombination 用 THREADED_METHOD9 声明多线程入口 linearCombine，逐线程的工作函数是 linearCombinePartial，操作对象是 SIM_RawField（目标场、源场数组、stencil），系数数组、常量、后乘系数和 MIX_NAMES 运算类型作为参数传入；开启 OpenCL 时改走 linearCombineCL。VDB Combine 中的加减、数乘、线性组合是线性运算；SDF 布尔是非线性运算，见 <a href="../geo/sdf-boolean.html#距离场上的布尔运算">距离场上的布尔运算</a>。</p>
 <h2 id="线性与否只看值不看结构">线性与否只看值，不看结构</h2>
 <p>线性与否只取决于值的运算，与几何结构无关。把一个 Volume 的 N 个体素展平，它就是一个 N 维向量；mesh 上的一个点属性同样是 N 维向量。Volume Mix 是逐体素运算，每个体素只与另一场同位置的体素运算，因此其矩阵只有对角块：</p>
 <pre class="txt"><code>Add:     result = [I  I] · [A; B]
@@ -976,7 +976,7 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </tbody>
 </table></div>
 <p>Attribute Promote、Volume Reduce、Gas Reduce 属于同一类运算。Attribute Promote 的归约函数有 Maximum、Minimum、Average、RMS、Mode、Median、Sum 等，每个分量独立处理；把 Point 属性提升为 Detail 属性，本质上就是对属性全集做一次归约。</p>
-<p>Volume Reduce 与 Gas Reduce 数值上执行同一类归约，但不共用节点内核，共用的是数据容器和部分泛型运算：Gas 端有 GAS_Reduce、GAS_ReduceLocal，SIM_RawField 另有 reduceOp()，支持 REDUCE_MAX、REDUCE_MIN、REDUCE_AVERAGE 等（未核实）。SOP 计算一次，DOP 则置于子步循环中。</p>
+<p>Volume Reduce 与 Gas Reduce 数值上执行同一类归约，但不共用节点内核，共用的是数据容器和部分泛型运算：Gas 端有 GAS_Reduce、GAS_ReduceLocal，SIM_RawField 另有 reduceOp()（以及带遮罩的 reduceMaskedOp() 与局部归约 localReduceOp()），支持 REDUCE_MAX、REDUCE_MIN、REDUCE_AVERAGE、REDUCE_SUM、REDUCE_SUMABS、REDUCE_SUMSQUARE、REDUCE_RMS、REDUCE_MEDIAN、REDUCE_MAXABS、REDUCE_MINABS。SOP 计算一次，DOP 则置于子步循环中。</p>
 <figure class="f-field-ops box"><span class="tag">图 · 补源模式与衰减</span>
 <div class="f-field-ops-lab"></div>
 <figcaption>补源和反应这两环都是逐体素运算：每个格子只看自己的值。下拉框是 Volume Source 把源合进已有场的方式：Max 取较大值，补多少帧都不会超过源本身；Add 每个子步往上加，会越补越多；Copy 直接覆盖。两个滑块是 Gas Dissipate 的指数衰减和 Temperature Cooling Rate（只绑定 temperature 的同一种衰减）。</figcaption>
@@ -1035,7 +1035,7 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </tr>
 </tbody>
 </table></div>
-<p>以上模式列表未必完整（未核实）。Volume Source 在子步中对应补源环节；flame 依靠它持续补充，见 <a href="burn.html">燃烧链</a>。它本身不定义分辨率，但会做属性传递：速度从 vel 场采样，源几何上的点属性（color diffuse、temperature 等）可以随新粒子带入。</p>
+<p>完整的模式列表还有：Subtract（可开 Avoid Negatives 把结果截到 0）、Divide、Average（取两者平均）、Blend（按源与目标各自的权重场加权组合，并把源权重累加进目标权重场）、None（不改目标场）。Maximum / Minimum 对向量场可开 Use Vector Length，改为比较长度；Pull 的靠拢由 Acceleration Strength、Deceleration Strength、Direction Strength 三个强度分别控制。Volume Source 在子步中对应补源环节；flame 依靠它持续补充，见 <a href="burn.html">燃烧链</a>。它本身不定义分辨率，但会做属性传递：速度从 vel 场采样，源几何上的点属性（color diffuse、temperature 等）可以随新粒子带入。</p>
 <h2 id="speed-field速度大小当阈值">Speed Field：速度大小当阈值</h2>
 <p>Speed 是标量，只含快慢；Velocity 是矢量，还含方向。speed = length(vel)。Speed Field 本质上是一个阈值：Gas Analysis 计算 vel 的长度，作为 Stencil Field 决定后续算子在 vel 场上的作用范围。</p>
 <div class="tw"><table>
