@@ -67,10 +67,59 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#nbr">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="spatial-hash.html" aria-label="上一篇">←</a><a href="connectivity.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#nbr">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="spatial-hash.html" aria-label="上一篇">←</a><a href="connectivity.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#nbr" style="color:inherit;text-decoration:none">邻居与取值</a></div><h1>加速结构与射线求交</h1></div>
 <article>
@@ -120,6 +169,49 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>光线追踪领域里 BVH 已全面取代 kd-tree：约 2010 年前后 kd-tree 在光追中被淘汰，原因是构建慢、内存不可控、不适合动态场景。kd-tree 的空间切分思想只以 SBVH 这类局部增强的形式保留在高质量离线构建中；GPU 实时侧的主流是 LBVH / HLBVH 一系的构建，加上宽 BVH 与 refit。kd-tree 在 Point Cloud 的 k 近邻查询（nanoflann、PCL 一类库）中仍单独使用。VDB 与八叉树是另一条线，与 BVH、kd-tree 的结合无关。</p>
 <p>几种变体的机制。BIH（包围区间层级）每个节点只存两个平面，不复制几何。LBVH 的构建：每个图元取 30 位 Z 序码（每轴 10 位）并排序，再对相邻码做异或、数前导零，得到最长公共前缀，由公共前缀长度直接确定树的拓扑：相邻码共享的前缀越长，在树中分开得越晚；把拓扑构建做成完全并行是后续工作的贡献，HLBVH 是它的分层改进。两层结构 TLAS / BLAS 中实例变换实际存为 3×4 矩阵，而不是 4×4。宽 BVH 的分叉数与 SIMD 宽度对应：BVH4 配 SSE（4 个 float），BVH8 配 AVX / AVX2（8 个 float = 256 位），而不是 AVX-512（512 位可放 16 个 float）。Z 序码与 <a href="spatial-hash.html">空间哈希</a> 都把坐标量化到格子上，但 Z 序是保序的填充曲线，哈希的设计目标恰恰是打散局部性，两者性质相反。</p>
 <p>动态场景的 BVH 更新分三档，代价依次升高：refit，拓扑不变，只自底向上更新包围盒；局部子树（treelet）重建或树旋转；全量重建。物体只做平移和形变时 refit 足够；运动导致盒子严重重叠、遍历变慢时做局部重建；场景结构大变时全量重建。</p>
+<h2 id="无栈遍历">无栈遍历：前序数组与跳过指针</h2>
+<p>常规遍历在每个线程里维护一个私有栈，存放待访问的子节点。GPU 上几万个线程各持一个栈，栈占用寄存器，深树时溢出到局部内存（local memory spill），每线程寄存器预算升高、可同时驻留的线程数（占用率）下降。无栈遍历去掉这个栈，把回溯路径预先编码进节点。</p>
+<p>做法：按深度优先前序把树展平成一维数组，任一子树在数组里是一段连续区间；每个节点额外存一个跳过指针 escape，等于它的子树区间末尾的下一个下标。遍历时线程只维护当前下标 i：节点的 AABB 命中且不是叶子，前进到 i + 1，即进入第一个子节点；未命中，或叶子已检测完，跳到 escape[i]，越过整棵子树；下标到达数组末尾即结束。按结构分类，这是线索二叉树：本应为空的指针改存遍历顺序中的后继。</p>
+<p>代价与收益：escape 表全局只读、所有线程共享，每线程的动态状态压缩成一个整数下标，换掉每线程的栈和对应的寄存器与局部内存。遍历顺序因此固定，不能按距离先展开近的子节点。射线求交需要尽早找到最近交点、再据此剪掉远侧子树，顺序固定会损失这部分剪枝，所以光线追踪中收益有限；物理宽相要找出全部重叠对，结果与访问顺序无关，几乎没有损失，是无栈遍历最合适的场景。</p>
+<figure class="f-stackless box"><span class="tag">图 · 前序数组与跳过指针</span><style>
+.f-stackless{margin:2.2em 0;padding:34px 20px 18px}
+.f-stackless svg{width:100%;height:auto;display:block}
+.f-stackless .e{stroke:var(--rule);stroke-width:1.2}
+.f-stackless .nd rect{fill:var(--plane);stroke:var(--mute);stroke-width:1}
+.f-stackless .nd text,.f-stackless .cell text{font:13px var(--monof,ui-monospace,monospace);fill:var(--ink)}
+.f-stackless .sk rect{stroke:var(--faint);stroke-dasharray:3 3;fill:none}
+.f-stackless .sk text{fill:var(--faint)}
+.f-stackless .cell rect{fill:var(--plane);stroke:var(--rule)}
+.f-stackless .cell.on rect{fill:var(--hov);stroke:var(--acc)}
+.f-stackless .cell.end rect{fill:none;stroke:var(--faint)}
+.f-stackless .cell.end text{fill:var(--mute)}
+.f-stackless .es{fill:none;stroke:var(--mute);stroke-width:1}
+.f-stackless .es.on{stroke:var(--acc);stroke-width:1.6}
+.f-stackless .tr{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-opacity:.8}
+.f-stackless .ahm{fill:var(--mute)}.f-stackless .atm{fill:var(--acc)}
+.f-stackless .lb{font:12.5px var(--sans,sans-serif);fill:var(--mute)}
+.f-stackless figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding-top:10px}
+</style><svg viewBox="0 0 600 400" role="img" aria-label="一棵七个节点的 BVH 按深度优先前序展平成数组，每个节点存跳过指针；一次查询的遍历路径为 0、1、4、5、6，跳过 2 和 3"><defs><marker id="fsl-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="ahm"/></marker><marker id="fsl-at" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="atm"/></marker></defs><line x1="300" y1="40" x2="170" y2="110" class="e"/><line x1="300" y1="40" x2="430" y2="110" class="e"/><line x1="170" y1="110" x2="105" y2="180" class="e"/><line x1="170" y1="110" x2="235" y2="180" class="e"/><line x1="430" y1="110" x2="365" y2="180" class="e"/><line x1="430" y1="110" x2="495" y2="180" class="e"/><g class="nd"><rect x="276" y="24" width="48" height="32" rx="5"/><text x="300" y="45" text-anchor="middle">A · 0</text></g><g class="nd"><rect x="146" y="94" width="48" height="32" rx="5"/><text x="170" y="115" text-anchor="middle">B · 1</text></g><g class="nd sk"><rect x="81" y="164" width="48" height="32" rx="5"/><text x="105" y="185" text-anchor="middle">D · 2</text></g><g class="nd sk"><rect x="211" y="164" width="48" height="32" rx="5"/><text x="235" y="185" text-anchor="middle">E · 3</text></g><g class="nd"><rect x="406" y="94" width="48" height="32" rx="5"/><text x="430" y="115" text-anchor="middle">C · 4</text></g><g class="nd"><rect x="341" y="164" width="48" height="32" rx="5"/><text x="365" y="185" text-anchor="middle">F · 5</text></g><g class="nd"><rect x="471" y="164" width="48" height="32" rx="5"/><text x="495" y="185" text-anchor="middle">G · 6</text></g><text x="300" y="232" text-anchor="middle" class="lb">深度优先前序展平：任一子树 = 一段连续区间</text><g class="cell on"><rect x="60" y="300" width="54" height="34" rx="4"/><text x="87.0" y="322" text-anchor="middle">0 A</text></g><g class="cell on"><rect x="120" y="300" width="54" height="34" rx="4"/><text x="147.0" y="322" text-anchor="middle">1 B</text></g><g class="cell sk"><rect x="180" y="300" width="54" height="34" rx="4"/><text x="207.0" y="322" text-anchor="middle">2 D</text></g><g class="cell sk"><rect x="240" y="300" width="54" height="34" rx="4"/><text x="267.0" y="322" text-anchor="middle">3 E</text></g><g class="cell on"><rect x="300" y="300" width="54" height="34" rx="4"/><text x="327.0" y="322" text-anchor="middle">4 C</text></g><g class="cell on"><rect x="360" y="300" width="54" height="34" rx="4"/><text x="387.0" y="322" text-anchor="middle">5 F</text></g><g class="cell on"><rect x="420" y="300" width="54" height="34" rx="4"/><text x="447.0" y="322" text-anchor="middle">6 G</text></g><g class="cell end"><rect x="480" y="300" width="54" height="34" rx="4"/><text x="507.0" y="322" text-anchor="middle">7 结束</text></g><path class="es" d="M87.0 298 C87.0 235 507.0 235 507.0 294" marker-end="url(#fsl-ah)"/><path class="es on" d="M147.0 298 C147.0 263 327.0 263 327.0 294" marker-end="url(#fsl-ah)"/><path class="es" d="M327.0 298 C327.0 263 507.0 263 507.0 294" marker-end="url(#fsl-ah)"/><path class="tr" d="M87.0 338 C87.0 360 147.0 360 147.0 340" marker-end="url(#fsl-at)"/><path class="tr" d="M147.0 338 C147.0 360 327.0 360 327.0 340" marker-end="url(#fsl-at)"/><path class="tr" d="M327.0 338 C327.0 360 387.0 360 387.0 340" marker-end="url(#fsl-at)"/><path class="tr" d="M387.0 338 C387.0 360 447.0 360 447.0 340" marker-end="url(#fsl-at)"/><path class="tr" d="M447.0 338 C447.0 360 507.0 360 507.0 340" marker-end="url(#fsl-at)"/><text x="60" y="376" class="lb">一次查询：0 命中 → 1 未命中，跳到 escape[1] = 4 → 4 命中</text><text x="60" y="394" class="lb">→ 5、6 为叶子，逐个检测 → 7 结束；2、3 整段跳过</text></svg><figcaption>上：七个节点的 BVH，节点内是名字和前序下标。下：同一棵树展平后的数组，弧线是各节点的跳过指针 escape（指向子树区间末尾的下一个下标；与 i + 1 相同的不画），红色为本次查询走过的格子。</figcaption></figure>
+<h3 id="为什么能写成循环">为什么宽相遍历能写成一个循环</h3>
+<p>跳过指针遍历是一个有限状态机：状态只有当前下标 i，转移函数 δ(i, 命中) 在建树时就完全确定，命中且非叶给 i + 1，否则给 escape[i]，不依赖任何运行时的决策历史，所以整个遍历是一个 while 循环，不需要栈。射线求交不同：在每个分叉处要按交点距离动态决定先走左还是先走右，访问顺序本身就是运行时历史，算法本性上是栈式的；强行去栈时，常用做法是在寄存器里保留按层编码的位串（每层一位，记录这一层的另一侧是否还没走），本质是压缩过的栈。</p>
+<h3 id="父指针回溯">父指针回溯：O(1) 额外空间的循环遍历</h3>
+<p>普通二叉树也能不用递归、不开栈、不修改树，只用 O(1) 额外空间做循环遍历，《算法导论》习题 10.4-5 专门考这一点，第 12 章迭代求后继（TREE-SUCCESSOR）是同一思路。条件是每个节点存父指针，线程维护 cur 与 prev 两个指针，由 prev 和 cur 的关系判断方向：prev 是父节点，说明第一次到达，测试并进入左子；prev 是左子，转向右子；prev 是右子，子树已走完，回到父节点。</p>
+<figure class="f-parentptr box"><span class="tag">图 · 父指针回溯的三种转移</span><style>
+.f-parentptr{margin:2.2em 0;padding:34px 20px 18px}
+.f-parentptr svg{width:100%;height:auto;display:block}
+.f-parentptr .e{stroke:var(--rule);stroke-width:1.2}
+.f-parentptr .nd circle{fill:var(--plane);stroke:var(--mute);stroke-width:1}
+.f-parentptr .nd.me circle{stroke:var(--ink);stroke-width:1.8}
+.f-parentptr .nd text{font:12px var(--sans,sans-serif);fill:var(--ink);text-anchor:middle}
+.f-parentptr .in{fill:none;stroke:var(--mute);stroke-width:1.3;stroke-dasharray:4 3}
+.f-parentptr .out{fill:none;stroke:var(--acc);stroke-width:1.8}
+.f-parentptr .mi{fill:var(--mute)}.f-parentptr .mo{fill:var(--acc)}
+.f-parentptr .ti{font:600 13px var(--sans,sans-serif);fill:var(--ink);text-anchor:middle}
+.f-parentptr .sb{font:12px var(--sans,sans-serif);fill:var(--mute);text-anchor:middle}
+.f-parentptr figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding-top:10px}
+</style><svg viewBox="0 0 560 262" role="img" aria-label="父指针回溯的三种情况：从父节点到达时测试并进入左子；从左子回来时转向右子；从右子回来时继续向上"><defs><marker id="fpp-in" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="mi"/></marker><marker id="fpp-out" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="mo"/></marker></defs><text x="90" y="16" class="ti">prev = 父</text><line x1="90" y1="40" x2="90" y2="120" class="e"/><line x1="90" y1="120" x2="40" y2="200" class="e"/><line x1="90" y1="120" x2="140" y2="200" class="e"/><path class="in" d="M83.0 58.0 L83.0 100.0" marker-end="url(#fpp-in)"/><path class="out" d="M86.4 139.0 L56.5 186.8" marker-end="url(#fpp-out)"/><g class="nd"><circle cx="90" cy="40" r="16"/><text x="90" y="44">父</text></g><g class="nd me"><circle cx="90" cy="120" r="16"/><text x="90" y="124">cur</text></g><g class="nd"><circle cx="40" cy="200" r="16"/><text x="40" y="204">左</text></g><g class="nd"><circle cx="140" cy="200" r="16"/><text x="140" y="204">右</text></g><text x="90" y="246" class="sb">测试；命中且非叶 → 左子</text><text x="276" y="16" class="ti">prev = 左子</text><line x1="276" y1="40" x2="276" y2="120" class="e"/><line x1="276" y1="120" x2="226" y2="200" class="e"/><line x1="276" y1="120" x2="326" y2="200" class="e"/><path class="in" d="M241.5 188.4 L271.3 140.7" marker-end="url(#fpp-in)"/><path class="out" d="M291.5 131.6 L321.3 179.3" marker-end="url(#fpp-out)"/><g class="nd"><circle cx="276" cy="40" r="16"/><text x="276" y="44">父</text></g><g class="nd me"><circle cx="276" cy="120" r="16"/><text x="276" y="124">cur</text></g><g class="nd"><circle cx="226" cy="200" r="16"/><text x="226" y="204">左</text></g><g class="nd"><circle cx="326" cy="200" r="16"/><text x="326" y="204">右</text></g><text x="276" y="246" class="sb">不测试 → 右子</text><text x="462" y="16" class="ti">prev = 右子</text><line x1="462" y1="40" x2="462" y2="120" class="e"/><line x1="462" y1="120" x2="412" y2="200" class="e"/><line x1="462" y1="120" x2="512" y2="200" class="e"/><path class="in" d="M508.4 181.0 L478.5 133.2" marker-end="url(#fpp-in)"/><path class="out" d="M455.0 102.0 L455.0 60.0" marker-end="url(#fpp-out)"/><g class="nd"><circle cx="462" cy="40" r="16"/><text x="462" y="44">父</text></g><g class="nd me"><circle cx="462" cy="120" r="16"/><text x="462" y="124">cur</text></g><g class="nd"><circle cx="412" cy="200" r="16"/><text x="412" y="204">左</text></g><g class="nd"><circle cx="512" cy="200" r="16"/><text x="512" y="204">右</text></g><text x="462" y="246" class="sb">子树走完 → 父</text></svg><figcaption>灰色虚线是上一步从哪里来（prev），红色实线是下一步去哪里。只靠 prev 与当前节点的关系就能决定方向，线程状态是两个指针。从上方到达而未命中、或叶子已检测时，同样回到父节点。</figcaption></figure>
+<p>跳过指针比父指针回溯再进一步：「沿父指针逐层上爬、直到找到还没走的右兄弟」这段路径在建树时就算好，压缩成一次跳转 escape[i]，遍历时不再有上爬步骤。整个过程对树只读，多个线程可以同时遍历同一棵树而无需任何同步。临时穿线遍历（借用叶子的空指针临时指向后继、走完再恢复）同样做到 O(1) 额外空间，但遍历期间要写树，不能多线程并发查询。</p>
+<figure class="ixf box"><span class="tag">交互图 · 三种遍历对照</span><style>.ixf{margin:2.2em 0;padding:34px 0 10px}.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ixf iframe{display:block;width:100%;height:100%;border:0}.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding:10px 20px 0}</style><div class="ixw" style="--h:760px"><iframe src="../ix/stackless-bvh.html" title="BVH 三种遍历对照" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>同一棵十个叶子的 BVH、同一个查询框，切换带栈、父指针回溯、跳过指针三种遍历逐步走。三者测试的包围盒数和找到的叶子相同；区别在每线程状态（栈、两个指针、一个下标）和移动步数，父指针回溯多出向上爬的步骤。拖动红框可换查询范围。 <a href="../ix/stackless-bvh.html">单独打开</a></figcaption></figure>
 <h2 id="xyzdist">xyzdist 与 minpos：图元 BVH 上的最近点</h2>
 <p>xyzdist 求点到几何表面的最近距离（不是到最近的点），同时返回最近图元的编号和该图元上的参数坐标 uv，再用 primuv 在该精确位置插值任意属性；minpos 走同一套查询，直接返回最近位置。只需要位置时用 minpos；需要多个表面属性（normal、color diffuse）时用 xyzdist 查一次树，再用 primuv 取多个属性（见 <a href="../num/interp.html#几何体上的插值primuv">插值</a>）。常见用法 velocity = minpos(1, position) − position，生成一个指向表面的矢量场。</p>
 <p>xyzdist 基于按物体划分的 BVH：对图元包围盒建层次（一次 cook 中首次调用时建好并缓存复用），从根向下计算查询点到子节点盒子的最小距离，该下界已大于当前最近距离就跳过整棵子树，并优先展开近的子节点，使上界尽快收紧；到叶子再对候选图元求精确最近点。primfind 只做盒子重叠筛选，intersect 先用射线测盒子，再对图元精确求交。SideFX 没有公开 xyzdist 具体使用哪个类、是否用 SAH、叶子放几个图元，原理可以确定，实现细节不应写死。</p>

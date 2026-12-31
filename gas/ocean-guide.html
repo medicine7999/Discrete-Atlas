@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <script>/* GasLab：一个二维玩具求解器，一个子步 = 一串函数。
    每张图都用同一份状态和同一串环节函数，所以图可以拼在一起看：
    同一个子步，换一组打开的环节、换一组观察面板。
@@ -826,9 +825,59 @@ GasLab.pipeStrip = function (box, hl) {
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#param">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#param">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#param" style="color:inherit;text-decoration:none">参数与频谱</a></div><h1>引导海面层：Ocean Guiding Volume</h1></div>
 <article>
@@ -909,6 +958,35 @@ for 每个子步:
 }
 </script>
 </figure>
+<p>Gas Guiding Volume 内部的微解算器链（guidedoceanlayer_sim 下的 guidingoceanvolume）对应上面第 1、2 步，自上而下为：</p>
+<div class="tw"><table>
+<thead><tr class="header"><th>节点</th><th>类型</th><th>作用</th></tr></thead>
+<tbody>
+<tr class="odd"><td>scalarfieldvisualization1</td><td>Scalar Field Visualization</td><td>场的显示设置，作为 match_guiding_surface 的输入</td></tr>
+<tr class="even"><td>match_guiding_surface</td><td>Gas Match Field</td><td>在 DOP 中创建或匹配 guidingsurface 场</td></tr>
+<tr class="odd"><td>match_guiding_collision</td><td>Gas Match Field</td><td>创建或匹配 guidingcollision 场</td></tr>
+<tr class="even"><td>import_guiding_surface</td><td>SOP Solver</td><td>每个时间步把 SOP 侧的 surface 写入 guidingsurface</td></tr>
+<tr class="odd"><td>union_guiding_collision</td><td>Gas Linear Combination</td><td>场景碰撞 SDF 与 guidingsurface 取并集，得到 guidingcollision</td></tr>
+<tr class="even"><td>guide_surface_difference</td><td>Gas Linear Combination</td><td>差集运算</td></tr>
+</tbody>
+</table></div>
+<p>旁边另有一条并列支路，由一个 Gas 微解算器、一个 SOP Solver 和一个 Enable Solver 组成。match_guiding_surface 的参数：</p>
+<div class="tw"><table>
+<thead><tr class="header"><th>参数</th><th>值</th><th>说明</th></tr></thead>
+<tbody>
+<tr class="odd"><td>Field</td><td>guidingsurface</td><td>要创建或匹配的场名</td></tr>
+<tr class="even"><td>Reference Field</td><td>（空）</td><td>不以 DOP 内已有的场为参照</td></tr>
+<tr class="odd"><td>Reference SOP</td><td><code>chsop("../guidingsurface")</code></td><td>以父节点 guidingsurface 参数所指的 SOP Volume 为参照，取其分辨率与包围盒</td></tr>
+<tr class="even"><td>Match Field if It Already Exists</td><td>开</td><td>场已存在时也按参照重新匹配</td></tr>
+<tr class="odd"><td>Rank</td><td>Scalar</td><td>标量场</td></tr>
+<tr class="even"><td>Match Samples</td><td>关</td><td>不复制参照场的采样位置</td></tr>
+<tr class="odd"><td>Border Type</td><td>Streak</td><td>越界采样取最近边界体素的值</td></tr>
+<tr class="even"><td>Default Operation</td><td>Set Initial</td><td>只在数据不存在时创建</td></tr>
+<tr class="odd"><td>Group</td><td>*</td><td>作用于全部对象</td></tr>
+<tr class="even"><td>Data Name</td><td><code>$OS</code></td><td>以节点名作数据名，Unique Data Name 开</td></tr>
+<tr class="odd"><td>Solver Per Object</td><td>关</td><td></td></tr>
+</tbody>
+</table></div>
 <h2 id="五个字段">五个字段</h2>
 <div class="tw"><table>
 <colgroup>
@@ -963,7 +1041,6 @@ for 每个子步:
 <p>Ocean Source SOP 输出的 surface（SDF）并不替代 FLIP Solver 每个子步由粒子 P2G 重建的瞬时 surface，它是外部目标场与边界场，通过 Volume Source / Gas Guiding Volume 持续送入 DOP。在 FLIP 流程中，surface 是水体的 SDF，即维持表面的那一层场；每帧把 Ocean Spectrum / Ocean Evaluate 生成的 surface 引入 DOP，等于告诉求解器此处本来就有一层以 0 等值面为界的水。不引入 surface，流体粒子会在重力作用下整体下坠；即使删除粒子，下一时间步仍会按 SDF 重新补粒子，表面形状因此被持续维持。</p>
 <p>Ocean Source 的 Maintain 输出就是这种持续的边界条件，每帧重新评估频谱，生成两类场：surface（SDF）进入 Volume Source DOP（Mode 为 Copy），作为边界层粒子的 sink / source，删除跑出边界的小粒子、在缺水区重新补粒子，也给薄层提供一个不可见的碰撞底；vel 的 x、y、z 分量进入 Gas Guiding Volume DOP 或 POP Advect by Volumes，把频谱波速与剪切流注入 FLIP 格点，避免波能衰减。Gas Advect Field 负责对 surface 场做平流更新（回溯取值见 <a href="advect.html">搬运：回溯取值</a>）。频谱如何求值出 surface 与 vel，见 <a href="ocean-eval.html">海面求值</a>。</p>
 <p>SOP FLIP 的第 4 输入实际只有两类用途：海洋（Ocean Evaluate 直接给出 surface、velocity、pressure），以及提升精度、局部重算（用低精度模拟缓存转出的 surface 与 velocity）；不存在手工构造这些场的用法。FLIP Boundary SOP 名称中带 Boundary，但与第 4 输入无关，它做的是 source / sink，接第 1 输入。第 4 输入与外力的区别见 <a href="boundary.html">碰撞与边界</a>。</p>
-<figure class="ixg box"><span class="tag">图 · Ocean Guiding Volume：Maintain 输出接入 DOP</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/21a3d285472680fbbd36d41e7744fc5d/image.png" alt="配图 1" loading="lazy"></div></figure>
 <h2 id="薄层窄带和-sink">薄层、窄带与 sink</h2>
 <p>Ocean Source 产生的薄层不等于 FLIP Solver 的 Particle Narrow Band，两者层级与侧重点不同：</p>
 <div class="tw"><table>

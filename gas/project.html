@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <script>/* GasLab：一个二维玩具求解器，一个子步 = 一串函数。
    每张图都用同一份状态和同一串环节函数，所以图可以拼在一起看：
    同一个子步，换一组打开的环节、换一组观察面板。
@@ -826,9 +825,59 @@ GasLab.pipeStrip = function (box, hl) {
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#solve">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../con/vbd.html" aria-label="上一篇">←</a><a href="weights.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#solve">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../con/vbd.html" aria-label="上一篇">←</a><a href="weights.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#solve" style="color:inherit;text-decoration:none">求解 Ax = b</a></div><h1>压力投影：去掉速度里的散度</h1></div>
 <article>
@@ -1436,6 +1485,28 @@ div -= vmmm.x + vmmp.x + vmpm.x + vmpp.x;</code></pre>
     e_c = (最粗层) ? 直接解 : v_cycle(l+1, r_c)
     x = x + prolong(e_c)            # 粗 → 细，插值放大后叠加修正
     x = smooth(x, b, ν₂)           # 后磨光：消掉插值引入的新高频噪声</code></pre>
+<figure class="f-img-project-1 box"><span class="tag">图 · 多重网格 V 循环</span>
+<style>
+.f-img-project-1{margin:2.2em 0;padding:34px 20px 18px}
+.f-img-project-1 svg{width:100%;height:auto;display:block}
+.f-img-project-1 .gl{fill:none;stroke:var(--rule);stroke-width:.6}
+.f-img-project-1 .cd,.f-img-project-1 .cu,.f-img-project-1 .cb{stroke:var(--ink);stroke-width:1.2}
+.f-img-project-1 .cd{fill:var(--plane)}
+.f-img-project-1 .cu{fill:var(--accfill);fill-opacity:.45}
+.f-img-project-1 .cb{fill:var(--accfill)}
+.f-img-project-1 .lv{stroke:var(--line);stroke-width:.8;stroke-dasharray:2 4}
+.f-img-project-1 .rs{fill:none;stroke:var(--mute);stroke-width:1.6}
+.f-img-project-1 .ip{fill:none;stroke:var(--acc);stroke-width:1.6}
+.f-img-project-1 .sm{fill:none;stroke:var(--mute);stroke-width:1.2}
+.f-img-project-1 .lp{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-dasharray:5 4}
+.f-img-project-1 text{font-size:13px;fill:var(--mute)}
+.f-img-project-1 text.k{fill:var(--ink)}
+.f-img-project-1 text.f{font-size:12px}
+.f-img-project-1 figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding-top:10px}
+</style>
+<svg viewBox="0 0 910 490" role="img" aria-label="多重网格 V 循环：从 16×16 逐层限制到 2×2，再逐层插值修正回到 16×16"><defs><marker id="vca" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--mute)"/></marker><marker id="vcr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" style="fill:var(--acc)"/></marker></defs><path class="lv" d="M100 80.0H900"/><text class="k" x="10" y="77.0">第 0 层</text><text class="f" x="10" y="93.0">16×16，格宽 h</text><path class="lv" d="M100 170.0H900"/><text class="k" x="10" y="167.0">第 1 层</text><text class="f" x="10" y="183.0">8×8，格宽 2h</text><path class="lv" d="M100 260.0H900"/><text class="k" x="10" y="257.0">第 2 层</text><text class="f" x="10" y="273.0">4×4，格宽 4h</text><path class="lv" d="M100 350.0H900"/><text class="k" x="10" y="347.0">第 3 层</text><text class="f" x="10" y="363.0">2×2，格宽 8h</text><rect class="cd" x="120" y="50" width="60" height="60"/><path class="gl" d="M123.75 50v60M120 53.75h60M127.50 50v60M120 57.50h60M131.25 50v60M120 61.25h60M135.00 50v60M120 65.00h60M138.75 50v60M120 68.75h60M142.50 50v60M120 72.50h60M146.25 50v60M120 76.25h60M150.00 50v60M120 80.00h60M153.75 50v60M120 83.75h60M157.50 50v60M120 87.50h60M161.25 50v60M120 91.25h60M165.00 50v60M120 95.00h60M168.75 50v60M120 98.75h60M172.50 50v60M120 102.50h60M176.25 50v60M120 106.25h60"/><rect class="cd" x="240" y="140" width="60" height="60"/><path class="gl" d="M247.50 140v60M240 147.50h60M255.00 140v60M240 155.00h60M262.50 140v60M240 162.50h60M270.00 140v60M240 170.00h60M277.50 140v60M240 177.50h60M285.00 140v60M240 185.00h60M292.50 140v60M240 192.50h60"/><rect class="cd" x="360" y="230" width="60" height="60"/><path class="gl" d="M375.00 230v60M360 245.00h60M390.00 230v60M360 260.00h60M405.00 230v60M360 275.00h60"/><rect class="cb" x="475" y="320" width="60" height="60"/><path class="gl" d="M505.00 320v60M475 350.00h60"/><rect class="cu" x="590" y="230" width="60" height="60"/><path class="gl" d="M605.00 230v60M590 245.00h60M620.00 230v60M590 260.00h60M635.00 230v60M590 275.00h60"/><rect class="cu" x="710" y="140" width="60" height="60"/><path class="gl" d="M717.50 140v60M710 147.50h60M725.00 140v60M710 155.00h60M732.50 140v60M710 162.50h60M740.00 140v60M710 170.00h60M747.50 140v60M710 177.50h60M755.00 140v60M710 185.00h60M762.50 140v60M710 192.50h60"/><rect class="cu" x="830" y="50" width="60" height="60"/><path class="gl" d="M833.75 50v60M830 53.75h60M837.50 50v60M830 57.50h60M841.25 50v60M830 61.25h60M845.00 50v60M830 65.00h60M848.75 50v60M830 68.75h60M852.50 50v60M830 72.50h60M856.25 50v60M830 76.25h60M860.00 50v60M830 80.00h60M863.75 50v60M830 83.75h60M867.50 50v60M830 87.50h60M871.25 50v60M830 91.25h60M875.00 50v60M830 95.00h60M878.75 50v60M830 98.75h60M882.50 50v60M830 102.50h60M886.25 50v60M830 106.25h60"/><path class="rs" d="M176 114L248 134" marker-end="url(#vca)"/><path class="rs" d="M296 204L368 224" marker-end="url(#vca)"/><path class="rs" d="M416 294L483 314" marker-end="url(#vca)"/><path class="ip" d="M527 314L594 294" marker-end="url(#vcr)"/><path class="ip" d="M642 224L714 204" marker-end="url(#vcr)"/><path class="ip" d="M762 134L834 114" marker-end="url(#vcr)"/><path class="sm" d="M185 60a10 10 0 1 1 6 9" marker-end="url(#vca)"/><path class="sm" d="M305 150a10 10 0 1 1 6 9" marker-end="url(#vca)"/><path class="sm" d="M425 240a10 10 0 1 1 6 9" marker-end="url(#vca)"/><path class="sm" d="M540 330a10 10 0 1 1 6 9" marker-end="url(#vca)"/><path class="sm" d="M655 240a10 10 0 1 1 6 9" marker-end="url(#vca)"/><path class="sm" d="M775 150a10 10 0 1 1 6 9" marker-end="url(#vca)"/><path class="lp" d="M860.0 116V424H150.0V120" marker-end="url(#vca)"/><text class="k" x="120" y="38">x（压力）、右端 b</text><text class="k" x="890" y="38" text-anchor="end">x += 插值(e)</text><text class="f" x="505.0" y="398" text-anchor="middle">初值 e = 0，迭代到收敛</text><text class="f" x="505.0" y="414" text-anchor="middle">重复整个 V 循环，直到残差降到容差</text><path class="rs" d="M120 452h40" marker-end="url(#vca)"/><text class="f" x="168" y="456">限制：残差 r = b − A·x 下采样到粗一层，作该层右端</text><path class="ip" d="M120 474h40" marker-end="url(#vcr)"/><text class="f" x="168" y="478">插值：粗层误差 e 放大到细一层，加到该层的解上（修正）</text><path class="sm" d="M600 450a8 8 0 1 1 5 7" marker-end="url(#vca)"/><text class="f" x="618" y="456">即时回写式迭代平滑若干轮</text></svg>
+<figcaption>四层格子覆盖同一块区域，每粗一层每轴格数减半、格宽翻倍（h → 2h → 4h → 8h）。下降段：第 0 层对 A·x = b 平滑，算残差 r = b − A·x，限制到第 1 层作右端；从第 1 层起各层的未知量是误差 e，解的是误差方程 A·e = r，平滑后再算新残差、继续限制。最粗层以 e = 0 为初值迭代到收敛。上升段：把粗层的 e 插值到细一层，加到该层的 e 上，再平滑消掉插值带来的高频噪声；回到第 0 层后把修正加到 x 上，即完成一次 V 循环，整个循环重复到残差满足容差。</figcaption>
+</figure>
 <p>分层的原因：平滑器只擅长消除与格子尺度相当的高频误差，低频误差在细层上消除极慢；同一个低频误差到了粗层上变成高频，又能被很快消除。每一层只负责自己尺度上的那一段频率。</p>
 <p>作为预条件子时，外层是 PCG，每轮迭代调用一次 V-cycle 计算 z = M⁻¹·r（通常只调用一次，不迭代到收敛）：</p>
 <pre class="txt"><code>for k = 0, 1, 2, ...:               # PCG 外层，全局；每轮 2 次全局求和（all-reduce）
@@ -1492,7 +1563,6 @@ div -= vmmm.x + vmmp.x + vmpm.x + vmpp.x;</code></pre>
 <p>参数：Stencil Field 只在值 &gt; 0.5 的体素上计算；Relative Tolerance 指误差降到初始误差的该比例即停止，场本来就接近无散时相对误差很难达到，用 Absolute Tolerance 兜底；Use Full Multigrid for First Iteration 第一次从粗到细完整走一遍给出好初值，之后用 V-cycle；Use Staggered Pressure Samples for Center-Sampled Velocity 把压力放在格子角点上求解，避开中心采样的棋盘伪模态（与 Gas Filter Hourglass Modes 处理的是同一问题）；Use OpenCL 用 GPU 做投影，驱动未配置好或显存不足时会失败；Treat Internal Faces as Closed 决定分片计算时内部切面视为封闭还是开放，封闭能防止烟在切面处丢失，但会在切面上形成涡墙。碰撞的变通做法是把碰撞体内的速度显式清零再重复投影，每次投影后再清零一次，往返几轮逼近不穿墙，清零这一步正是 Gas Enforce Boundary 的默认行为。</p>
 <p>代数多重网格不适应拓扑变化：若想在接触区域自动细化、只在碰撞处加节点，代数多重网格的粗化层级以及限制、插值矩阵都是从原矩阵结构算出的，节点一变就失效；重建预条件子代价很高，可能抵消细化节省的时间。更可行的做法是在几套预制的固定拓扑格子之间切换。</p>
 <p>PCG 在硬件上的并行方式（稀疏矩阵乘向量、全局求和、MIC 为何串行、红黑着色）见上文<a href="#pcg-并行">PCG 在硬件上怎么并行</a>。</p>
-<figure class="ixg box"><span class="tag">Gas Project Non Divergent Multigrid</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d2854726800fa120c0afd7afc66a/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2025-11-18_030454.png" alt="配图 1" loading="lazy"></div></figure>
 <h2 id="adaptive压力只在液面附近需要细节">Adaptive：压力只在液面附近需要细节</h2>
 <p>压力只在液面附近需要细节，深处只需大致正确。因此液面附近用细格子，越往内部格子越粗（自适应八叉树），压力解完再插值回细格子并平滑。方程与普通版完全相同，只是换了一套格子，未知数数量大幅减少。需要在 FLIP Solver 上勾选 Solve Pressure with Adaptivity 才会生效。</p>
 <pre class="txt"><code>octree = 沿液面保留最细的一条带（宽度 Fine-cell Bandwidth）

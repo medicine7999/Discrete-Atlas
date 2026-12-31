@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <script>/* GasLab：一个二维玩具求解器，一个子步 = 一串函数。
    每张图都用同一份状态和同一串环节函数，所以图可以拼在一起看：
    同一个子步，换一组打开的环节、换一组观察面板。
@@ -826,9 +825,59 @@ GasLab.pipeStrip = function (box, hl) {
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#step">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="burn.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="burn.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>子步与 DOP 框架</h1></div>
 <article>
@@ -996,9 +1045,83 @@ for 每个子步 dt:                          # TimeInc、gassubstep、DOP 框�
 <p>Pyro 与 FLIP 共用若干算子：Gas Advect Field（Pyro 用它平流所有场；FLIP 只平流 surface 以外的附加场，主速度不经过它）；Gas Project Non Divergent（Pyro 是全域流体的标准投影；FLIP 有自由表面，用 Variational，液面是 p = 0 的定值边界）；Gas Enforce Boundary（FLIP 另加 Stick on Collision）；Gas Vortex Confinement（Pyro 用来补回被耗散的小涡，液体少用）；Gas Viscosity（Pyro 基本不用，是黏性液体的主力）。</p>
 <p>分辨率改变会引起一串连锁：体素变小，同样的速度一步跨过的格子更多，需要按单步跨格数增加子步，否则快速区出现锯齿拖影；网格越大，压力投影所需迭代越多，迭代不足则残留散度、体积膨胀；薄碰撞体在低分辨率下会漏烟；Sparse 的 Bounds Padding、活跃阈值是否按体素计，影响内存与速度。</p>
 <h2 id="dop-框架画图按照-dop-的节点顺序">DOP 框架：按节点顺序画成树</h2>
-<p>子步的示意图应与 DOP 的节点顺序一致，画成树状，而不是箭头直线。函数流水线与 DOP 网络是同一结构的两种写法：流水线逐行写出函数调用；在 DOP 网络中这些调用是挂在 Solver 输入上的一棵树，gassubstep 从输入 1 开始依次执行接入的微解算器，树的顺序就是调用顺序。下面第一组图分别是 DOP 中 Pyro Solver 的网络与 SOP Pyro 的网络，第二张是按 DOP 节点顺序画出的子步树。</p>
-<figure class="ixg box"><span class="tag">图 · DOP 中的 Pyro Solver 与 SOP Pyro 网络</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/pyro.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e63d285472680cc96eafc3f58c9154b/sop_pyro.png" alt="配图 2" loading="lazy"></div></figure>
-<figure class="ixg box"><span class="tag">图 · 按 DOP 节点顺序画出的子步树</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/34f3d285472681569913f8476bad8361/1ef41f9fa51c5d7e317194f00ab4b5b1.png" alt="配图 1" loading="lazy"></div></figure>
+<p>子步的示意图应与 DOP 的节点顺序一致，画成树状，而不是箭头直线。函数流水线与 DOP 网络是同一结构的两种写法：流水线逐行写出函数调用；在 DOP 网络中这些调用是挂在 Solver 输入上的一棵树，gassubstep 从输入 1 开始依次执行接入的微解算器，树的顺序就是调用顺序。下面先列一套火焰场在 SOP、DOP、LOP 三个上下文中的对应与一个只保留核心项的精简 DOP，再列 SOP Pyro Solver 各标签页对应的内部机制，最后是 Pyro Solver 内部网络按节点顺序画成的子步树。</p>
+<p>一套火焰场跨三个上下文的对应：SOP 中 burn、temperature、particle scale 先经 Attribute Noise 加噪，velocity 不加噪，四者一起进入 Volume Rasterize Attributes（归一化）生成 Volume；DOP 把它们接成求解用的场；LOP 再把场绑定到渲染通道。</p>
+<div class="tw"><table>
+<thead><tr class="header"><th>SOP 源属性</th><th>DOP 场</th><th>LOP 渲染通道</th></tr></thead>
+<tbody>
+<tr class="odd"><td>burn</td><td>flame</td><td>scatter（intensity）、fire（intensity）</td></tr>
+<tr class="even"><td>burn</td><td>divergence</td><td>—</td></tr>
+<tr class="odd"><td>temperature</td><td>temperature</td><td>scatter（intensity）、fire（color）</td></tr>
+<tr class="even"><td>velocity</td><td>vel</td><td>motion_blur</td></tr>
+</tbody>
+</table></div>
+<p>精简 DOP 只保留直接改写 temperature 与 vel 的微解算器，其结果接回上表的 DOP 场：</p>
+<div class="tw"><table>
+<thead><tr class="header"><th>被改写的场</th><th>微解算器</th><th>物理项</th></tr></thead>
+<tbody>
+<tr class="odd"><td>temperature</td><td>Gas Linear Combination</td><td>冷却（temperature cooling）</td></tr>
+<tr class="even"><td>temperature</td><td>Gas Blur</td><td>热扩散（temperature diffusion）</td></tr>
+<tr class="odd"><td>vel</td><td>Gas Buoyancy（读 temperature）</td><td>浮力</td></tr>
+<tr class="even"><td>vel</td><td>Gas Blur</td><td>黏性</td></tr>
+<tr class="odd"><td>vel</td><td>Gas Turbulence</td><td>卷曲噪声湍流</td></tr>
+<tr class="even"><td>vel</td><td>Gas Disturb</td><td>扰动（尚未接入）</td></tr>
+<tr class="odd"><td>density</td><td>由 flame 发射</td><td>emit density from flame（尚未接入）</td></tr>
+</tbody>
+</table></div>
+<p>SOP Pyro Solver 精简时移除的外围组件：sourcing（导入发射源）、collision（导入碰撞体，active 时间由 timeshift 决定）、resizing bounds（动态调整流体框、流体框精度设置，后者提取的是速度更新项）、look（绑定材质，对应 Pyro Bake Volume）、output，以及导入 field 场的 Pyro Post Process。保留的四个标签页对应的内部机制：</p>
+<div class="tw"><table>
+<thead><tr class="header"><th>标签页</th><th>项</th><th>对应的内部机制</th></tr></thead>
+<tbody>
+<tr class="odd"><td>Setup</td><td>Reflect Amount</td><td>ADVECTION 分组中名为 reflect 的 Gas Linear Combination：Destination __temp_vel，Stencil Field active，Source 1 为 vel、其系数是引用 reflect amount 的表达式，Source 2 为 __temp_vel</td></tr>
+<tr class="even"><td>Setup</td><td>Single / Double Reflection</td><td>Merge ADVECTION_REFLECTION 下的两路 Enable Solver：ADVECTION_REFLECTION_SINGLE 依次执行 reflect（Gas Linear Combination）→ advect_temp_vel（Gas Advect Field）→ copy_to_vel（Gas Linear Combination）；ADVECTION_REFLECTION_DOUBLE 接 Switch Solver do_reflect（输入为 Gas Advect Field advect_vel_normal 与写 __temp_vel 的 SOP Solver clear_temp_vel）和 Script Solver update_pass</td></tr>
+<tr class="odd"><td>Setup</td><td>Time Scale、CFL Condition</td><td>Time Scale 缩放每步的 @TimeInc（下文 TimeInc 第 4 级），所有力与平流的作用量随之等比缩放；CFL Condition 决定外层子步数</td></tr>
+<tr class="even"><td>Field</td><td>Dissipation</td><td>对 density 做逐子步的数值衰减（Gas Dissipate）</td></tr>
+<tr class="odd"><td>Shape</td><td>Wind</td><td>不是独立的力场节点，而是写入所有 Gas Advect Field 的 wind 参数，平流时叠加一个均匀风速</td></tr>
+<tr class="even"><td>Shape</td><td>其余形状控制</td><td>进入 FORCE 分组，作为 u ← u + Δt·f 的加力项</td></tr>
+<tr class="odd"><td>Advance</td><td>External Force</td><td>FORCE 分组中的 Gas External Forces</td></tr>
+<tr class="even"><td>Advance</td><td>Advection</td><td>同时改变所有 Gas Advect Field 的速度更新方式（Trace 模式）</td></tr>
+<tr class="odd"><td>Advance</td><td>Collision、Hourglass Filtering</td><td>碰撞修正与棋盘伪模态过滤</td></tr>
+<tr class="even"><td>Advance</td><td>Solving</td><td>Single V-Cycle 是对 Gas Project Non Divergent Multigrid 迭代次数的限制（压力项）</td></tr>
+<tr class="odd"><td>Advance</td><td>Sparse Solve（Reset Rule）</td><td>Gas Build Occupancy Mask 构建活跃掩码；全域都标为活跃时 Gas Reset Inactive 仍会启用，active 场被重置</td></tr>
+</tbody>
+</table></div>
+<p>精简后的 Pyro Solver 内部网络，按执行顺序写成树：根是名为 reflection 的 Gas SubStep，各分支按接线从左到右挂在它的输入上（与输入编号的对应未核实），每条链自上而下执行。</p>
+<pre class="txt"><code>reflection                                  Gas SubStep
+├── smokeobject_sparse1                     Smoke Object (Sparse)
+├── temp_diffusion → temp_cooling           Gas Blur → Gas Linear Combination
+├── reset_divergence                        Gas Linear Combination
+├── ADVECTION                               Merge
+│   ├── advect_fields                       Gas Advect Field
+│   ├── ADVECTION_REFLECTION                Merge
+│   │   └── reflect → advect_temp_vel → copy_to_vel
+│   │                                       Gas Linear Combination → Gas Advect Field → Gas Linear Combination
+│   └── enable_speed                        Enable Solver
+│       └── calculate_speed                 Gas Analysis
+├── RESIZE_ACTIVATE                         Merge
+│   ├── RESIZE                              Merge
+│   │   ├── transfer_domain_info → find_bounds → resize_vel → resize → sync
+│   │   │                                   Gas Geometry/Option Transfer → SOP Solver（ResizeBounds）
+│   │   │                                   → Gas Resize Field ×2 → Gas Synchronize Fields
+│   │   └── close_ends                      Script Solver
+│   └── SET_ACTIVE                          Enable Solver
+│       └── compute_active                  Gas Build Occupancy Mask
+├── FORCES_2                                Merge
+│   ├── buoyancy → viscosity                Gas Buoyancy → Gas Blur
+│   └── COLLISION_MASK                      Enable Solver
+│       └── build_collision_mask            Gas Build Collision Mask
+├── PRESSURE_PROJECTION                     Merge
+│   ├── SAVE_PREPROJ                        Switch Solver
+│   │   └── create_temp_vel2 → copy_preproj Gas Match Field（__temp_vel）→ Gas Linear Combination
+│   └── Gas Repeat Solver                   重复执行下面这条链，输入为 collision_feedback
+│       └── collision_velocities → project → collision_feedback
+│                                           Gas Enforce Boundary → Gas Project Non Divergent Multigrid → Gas Feedback
+├── CORRECT_IN_COLLISIONS                   Enable Solver
+│   └── reset                               Gas Enforce Boundary
+├── RESET_INACTIVE                          Enable Solver
+│   └── gasresetinactive1                   Gas Reset Inactive
+└── volumesource1                           Volume Source</code></pre>
+<p>与完整版相比，精简网络的 ADVECTION_REFLECTION 只保留 single 一路（reflect → advect_temp_vel → copy_to_vel），去掉了 double 模式的 Switch Solver 与 update_pass。</p>
 <h2 id="sop-solver每个时间步借一次-sop">SOP Solver：每个时间步借一次 SOP</h2>
 <p>SOP Solver 在 DOP Network 中提供 SOP Context，在每个时间步（TimeInc）执行自定义的几何操作。每次计算完成后，SOP Solver 把 SOP Context 的输出写回 DOP 中对应的数据字段，最终导出到 geometry data 上。</p>
 <pre class="txt"><code>for 每个时间步:
@@ -1060,7 +1183,7 @@ for 每个子步 dt:                          # TimeInc、gassubstep、DOP 框�
             double 模式:  第 1 遍 对流 + 投影
                           第 2 遍 反射、对流、投影    # 由 update_pass 翻转一个开关区分第几遍
             single 模式 / 关闭:  只执行 1 遍</code></pre>
-<p>外层必须保留。内层 reflection 是为 Advection-Reflection 的 double 模式准备的，原理见 <a href="dissipation.html">耗散与补偿</a>。CONTROLS、cflcond、update_pass 等内部节点名未核实。</p>
+<p>外层必须保留。内层 reflection 是为 Advection-Reflection 的 double 模式准备的，原理见 <a href="dissipation.html">耗散与补偿</a>。update_pass 是接在 Enable Solver ADVECTION_REFLECTION_DOUBLE 上的 Script Solver；CONTROLS、cflcond 两个内部节点名未核实。</p>
 </article>
 <nav class="pn"><div></div><a class="n" href="burn.html"><span>→</span>燃烧链：flame 的消耗、补充与驱动</a></nav>
 </main>

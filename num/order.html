@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <style id="ixf-css">
 .ixf{margin:2.2em 0;padding:34px 0 10px}
 .ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
@@ -78,9 +77,59 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#step">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="step.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="step.html" aria-label="上一篇">←</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>阶数与 Big-O：误差阶 vs 复杂度</h1></div>
 <article>
@@ -381,7 +430,55 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<figure class="ixg box"><span class="tag">图 · 常见复杂度的增长曲线</span><div class="ims"><img src="../notion-raw/numerical-analysis/assets/1df3d28547268178bf52c77b3f4af4ce/v2-be62f08853e749efd83733d9bbbcc7eb_1440w.png" alt="配图 1" loading="lazy"></div></figure>
+<figure class="f-img-order-1 box"><span class="tag">图 · 常见复杂度的增长曲线</span>
+<style>
+.f-img-order-1{margin:2.2em 0;padding:34px 20px 18px}
+.f-img-order-1 svg{width:100%;height:auto;display:block}
+.f-img-order-1 .gr{stroke:var(--line);stroke-width:1}
+.f-img-order-1 .ax{fill:none;stroke:var(--rule);stroke-width:1.2}
+.f-img-order-1 .tk{font:11px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;fill:var(--faint)}
+.f-img-order-1 .at{font:12px sans-serif;fill:var(--mute)}
+.f-img-order-1 .cv{fill:none;stroke-width:1.8}
+.f-img-order-1 .c1{stroke:var(--hfl)}
+.f-img-order-1 .c2{stroke:var(--hin)}
+.f-img-order-1 .c3{stroke:var(--ink)}
+.f-img-order-1 .c4{stroke:var(--acc)}
+.f-img-order-1 .lb{font:12.5px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+.f-img-order-1 .c1t{fill:var(--hfl)}
+.f-img-order-1 .c2t{fill:var(--hin)}
+.f-img-order-1 .c3t{fill:var(--ink)}
+.f-img-order-1 .c4t{fill:var(--acc)}
+</style>
+<svg viewBox="0 0 540 345" role="img" aria-label="横轴输入规模 n 从 0 到 100，纵轴运算次数从 0 到 600。O(1) 与 O(log n) 几乎贴着横轴，O(n) 是一条低斜率直线，O(n log n) 略向上弯、在 n 约 92 处到达 600，O(n²) 在 n 约 24 处、O(2ⁿ) 在 n 约 9 处、O(n!) 在 n 约 6 处就冲出图框">
+<line class="gr" x1="56" y1="254.0" x2="520" y2="254.0"/><text class="tk" x="50" y="258.0" text-anchor="end">100</text>
+<line class="gr" x1="56" y1="208.0" x2="520" y2="208.0"/><text class="tk" x="50" y="212.0" text-anchor="end">200</text>
+<line class="gr" x1="56" y1="162.0" x2="520" y2="162.0"/><text class="tk" x="50" y="166.0" text-anchor="end">300</text>
+<line class="gr" x1="56" y1="116.0" x2="520" y2="116.0"/><text class="tk" x="50" y="120.0" text-anchor="end">400</text>
+<line class="gr" x1="56" y1="70.0" x2="520" y2="70.0"/><text class="tk" x="50" y="74.0" text-anchor="end">500</text>
+<line class="gr" x1="148.8" y1="300" x2="148.8" y2="24"/><text class="tk" x="148.8" y="316" text-anchor="middle">20</text>
+<line class="gr" x1="241.6" y1="300" x2="241.6" y2="24"/><text class="tk" x="241.6" y="316" text-anchor="middle">40</text>
+<line class="gr" x1="334.4" y1="300" x2="334.4" y2="24"/><text class="tk" x="334.4" y="316" text-anchor="middle">60</text>
+<line class="gr" x1="427.2" y1="300" x2="427.2" y2="24"/><text class="tk" x="427.2" y="316" text-anchor="middle">80</text>
+<text class="tk" x="50" y="28.0" text-anchor="end">600</text><text class="tk" x="50" y="304" text-anchor="end">0</text><text class="tk" x="520" y="316" text-anchor="end">n = 100</text>
+<path class="ax" d="M56 18 L56 300 L526 300"/>
+<path class="cv c4" d="M56.0 299.5 L58.6 299.6 L61.1 299.5 L63.7 299.3 L66.0 298.9 L68.1 298.3 L69.7 297.4 L71.1 296.2 L72.2 294.6 L73.2 292.9 L74.1 290.5 L74.8 288.1 L75.5 285.0 L76.0 282.5 L76.4 279.5 L76.9 275.9 L77.3 271.7 L77.6 269.3 L77.8 266.6 L78.0 263.8 L78.3 260.6 L78.5 257.2 L78.7 253.4 L79.0 249.3 L79.2 244.8 L79.4 239.9 L79.7 234.5 L79.9 228.6 L80.1 222.1 L80.4 215.0 L80.6 207.2 L80.8 198.6 L81.1 189.2 L81.3 178.9 L81.5 167.6 L81.8 155.1 L82.0 141.4 L82.2 126.4 L82.4 109.8 L82.7 91.6 L82.9 71.6 L83.1 49.5 L83.4 25.2 L83.6 24.0"/>
+<path class="cv c4" d="M56.0 299.5 L58.3 299.3 L60.6 299.1 L63.0 298.7 L65.0 298.2 L67.1 297.6 L69.0 296.8 L70.6 295.9 L72.2 294.8 L73.6 293.6 L75.0 292.1 L76.2 290.6 L77.3 288.8 L78.3 287.2 L79.2 285.3 L80.1 283.1 L80.8 281.2 L81.5 279.2 L82.2 276.9 L82.9 274.4 L83.6 271.6 L84.1 269.5 L84.5 267.3 L85.0 265.0 L85.5 262.5 L85.9 259.8 L86.4 256.9 L86.9 253.8 L87.3 250.5 L87.8 246.9 L88.2 243.1 L88.7 239.0 L89.2 234.7 L89.4 232.4 L89.6 230.0 L89.9 227.5 L90.1 225.0 L90.3 222.3 L90.6 219.6 L90.8 216.7 L91.0 213.8 L91.3 210.8 L91.5 207.6 L91.7 204.3 L92.0 201.0 L92.2 197.5 L92.4 193.9 L92.7 190.1 L92.9 186.3 L93.1 182.2 L93.4 178.1 L93.6 173.8 L93.8 169.3 L94.0 164.7 L94.3 160.0 L94.5 155.0 L94.7 149.9 L95.0 144.6 L95.2 139.1 L95.4 133.5 L95.7 127.6 L95.9 121.5 L96.1 115.2 L96.4 108.7 L96.6 102.0 L96.8 95.0 L97.1 87.7 L97.3 80.3 L97.5 72.5 L97.8 64.5 L98.0 56.2 L98.2 47.6 L98.5 38.7 L98.7 29.5 L98.9 24.0"/>
+<path class="cv c4" d="M56.0 300.0 L58.6 299.9 L60.9 299.5 L63.0 299.0 L65.0 298.3 L66.9 297.5 L68.8 296.5 L70.4 295.6 L72.0 294.5 L73.6 293.4 L75.3 292.1 L76.6 290.9 L78.0 289.6 L79.4 288.3 L80.8 286.8 L82.2 285.3 L83.6 283.7 L84.8 282.3 L85.9 280.9 L87.1 279.4 L88.2 277.8 L89.4 276.2 L90.6 274.5 L91.7 272.7 L92.9 270.9 L94.0 269.1 L95.2 267.2 L96.1 265.6 L97.1 264.0 L98.0 262.3 L98.9 260.6 L99.8 258.9 L100.8 257.2 L101.7 255.4 L102.6 253.5 L103.6 251.7 L104.5 249.8 L105.4 247.8 L106.3 245.8 L107.3 243.8 L108.2 241.8 L109.1 239.7 L110.1 237.6 L111.0 235.4 L111.9 233.2 L112.8 231.0 L113.8 228.7 L114.7 226.4 L115.6 224.0 L116.6 221.7 L117.2 219.8 L117.9 218.0 L118.6 216.2 L119.3 214.3 L120.0 212.4 L120.7 210.5 L121.4 208.5 L122.1 206.6 L122.8 204.6 L123.5 202.6 L124.2 200.6 L124.9 198.6 L125.6 196.5 L126.3 194.4 L127.0 192.3 L127.7 190.2 L128.4 188.1 L129.1 185.9 L129.8 183.7 L130.5 181.5 L131.2 179.3 L131.9 177.0 L132.6 174.8 L133.3 172.5 L134.0 170.2 L134.6 167.8 L135.3 165.5 L136.0 163.1 L136.7 160.7 L137.4 158.3 L138.1 155.9 L138.8 153.4 L139.5 151.0 L140.2 148.5 L140.9 146.0 L141.6 143.4 L142.3 140.9 L143.0 138.3 L143.7 135.7 L144.4 133.1 L145.1 130.4 L145.8 127.8 L146.5 125.1 L147.2 122.4 L147.9 119.7 L148.6 116.9 L149.3 114.2 L150.0 111.4 L150.7 108.6 L151.4 105.7 L152.0 102.9 L152.7 100.0 L153.4 97.1 L154.1 94.2 L154.8 91.3 L155.5 88.4 L156.2 85.4 L156.9 82.4 L157.6 79.4 L158.3 76.3 L159.0 73.3 L159.5 71.2 L159.9 69.2 L160.4 67.1 L160.9 65.1 L161.3 63.0 L161.8 60.9 L162.3 58.8 L162.7 56.7 L163.2 54.5 L163.6 52.4 L164.1 50.3 L164.6 48.1 L165.0 46.0 L165.5 43.8 L166.0 41.6 L166.4 39.4 L166.9 37.2 L167.4 35.0 L167.8 32.8 L168.3 30.6 L168.8 28.4 L169.2 26.1 L169.7 24.0"/>
+<path class="cv c3" d="M56.0 300.0 L58.6 300.0 L61.1 299.9 L63.4 299.5 L65.5 299.0 L67.6 298.5 L69.7 297.9 L71.8 297.2 L73.9 296.6 L76.0 295.8 L77.8 295.2 L79.7 294.5 L81.5 293.8 L83.4 293.1 L85.2 292.3 L87.1 291.5 L88.9 290.8 L90.8 290.0 L92.7 289.2 L94.5 288.3 L96.4 287.5 L98.2 286.7 L100.1 285.8 L101.9 284.9 L103.8 284.1 L105.6 283.2 L107.5 282.3 L109.4 281.4 L111.2 280.4 L113.1 279.5 L114.9 278.6 L116.8 277.6 L118.6 276.7 L120.5 275.7 L122.4 274.8 L124.2 273.8 L126.1 272.8 L127.9 271.8 L129.8 270.8 L131.4 269.9 L133.0 269.1 L134.6 268.2 L136.3 267.3 L137.9 266.4 L139.5 265.5 L141.1 264.6 L142.8 263.7 L144.4 262.7 L146.0 261.8 L147.6 260.9 L149.3 260.0 L150.9 259.0 L152.5 258.1 L154.1 257.2 L155.8 256.2 L157.4 255.3 L159.0 254.3 L160.6 253.4 L162.3 252.4 L163.9 251.5 L165.5 250.5 L167.1 249.5 L168.8 248.5 L170.4 247.6 L172.0 246.6 L173.6 245.6 L175.2 244.6 L176.9 243.6 L178.5 242.7 L180.1 241.7 L181.7 240.7 L183.4 239.7 L185.0 238.7 L186.6 237.6 L188.2 236.6 L189.9 235.6 L191.5 234.6 L193.1 233.6 L194.7 232.6 L196.4 231.6 L198.0 230.5 L199.6 229.5 L201.2 228.5 L202.9 227.4 L204.5 226.4 L206.1 225.4 L207.7 224.3 L209.4 223.3 L211.0 222.2 L212.6 221.2 L214.2 220.1 L215.8 219.1 L217.5 218.0 L219.1 217.0 L220.7 215.9 L222.3 214.8 L224.0 213.8 L225.6 212.7 L227.2 211.6 L228.8 210.6 L230.5 209.5 L232.1 208.4 L233.7 207.3 L235.3 206.3 L237.0 205.2 L238.6 204.1 L240.2 203.0 L241.8 201.9 L243.5 200.8 L245.1 199.7 L246.7 198.6 L248.3 197.5 L250.0 196.4 L251.6 195.3 L253.2 194.2 L254.8 193.1 L256.4 192.0 L258.1 190.9 L259.7 189.8 L261.3 188.7 L262.9 187.6 L264.6 186.5 L266.2 185.4 L267.8 184.2 L269.4 183.1 L271.1 182.0 L272.7 180.9 L274.3 179.7 L275.9 178.6 L277.6 177.5 L279.2 176.4 L280.8 175.2 L282.4 174.1 L284.1 173.0 L285.7 171.8 L287.3 170.7 L288.9 169.5 L290.6 168.4 L292.2 167.3 L293.8 166.1 L295.4 165.0 L297.0 163.8 L298.7 162.7 L300.3 161.5 L301.9 160.4 L303.5 159.2 L305.2 158.0 L306.8 156.9 L308.4 155.7 L310.0 154.6 L311.7 153.4 L313.3 152.2 L314.9 151.1 L316.5 149.9 L318.2 148.7 L319.8 147.6 L321.4 146.4 L323.0 145.2 L324.7 144.0 L326.3 142.9 L327.9 141.7 L329.5 140.5 L331.2 139.3 L332.8 138.2 L334.4 137.0 L336.0 135.8 L337.6 134.6 L339.3 133.4 L340.9 132.2 L342.5 131.0 L344.1 129.8 L345.8 128.7 L347.4 127.5 L349.0 126.3 L350.6 125.1 L352.3 123.9 L353.9 122.7 L355.5 121.5 L357.1 120.3 L358.8 119.1 L360.4 117.9 L362.0 116.7 L363.6 115.5 L365.3 114.3 L366.9 113.0 L368.5 111.8 L370.1 110.6 L371.8 109.4 L373.4 108.2 L375.0 107.0 L376.6 105.8 L378.2 104.6 L379.9 103.3 L381.5 102.1 L383.1 100.9 L384.7 99.7 L386.4 98.5 L388.0 97.2 L389.6 96.0 L391.2 94.8 L392.9 93.5 L394.5 92.3 L396.1 91.1 L397.7 89.9 L399.4 88.6 L401.0 87.4 L402.6 86.2 L404.2 84.9 L405.9 83.7 L407.5 82.5 L409.1 81.2 L410.7 80.0 L412.4 78.7 L414.0 77.5 L415.6 76.3 L417.2 75.0 L418.8 73.8 L420.5 72.5 L422.1 71.3 L423.7 70.0 L425.3 68.8 L427.0 67.5 L428.6 66.3 L430.2 65.0 L431.8 63.8 L433.5 62.5 L435.1 61.3 L436.7 60.0 L438.3 58.8 L440.0 57.5 L441.6 56.2 L443.2 55.0 L444.8 53.7 L446.5 52.5 L448.1 51.2 L449.7 49.9 L451.3 48.7 L453.0 47.4 L454.6 46.1 L456.2 44.9 L457.8 43.6 L459.4 42.3 L461.1 41.1 L462.7 39.8 L464.3 38.5 L465.9 37.2 L467.6 36.0 L469.2 34.7 L470.8 33.4 L472.4 32.1 L474.1 30.9 L475.7 29.6 L477.3 28.3 L478.9 27.0 L480.6 25.8 L482.2 24.5 L482.9 24.0"/>
+<path class="cv c2" d="M56.0 300.0 L58.3 299.8 L60.6 299.5 L63.0 299.3 L65.3 299.1 L67.6 298.9 L69.9 298.6 L72.2 298.4 L74.6 298.2 L76.9 297.9 L79.2 297.7 L81.5 297.5 L83.8 297.2 L86.2 297.0 L88.5 296.8 L90.8 296.6 L93.1 296.3 L95.4 296.1 L97.8 295.9 L100.1 295.6 L102.4 295.4 L104.7 295.2 L107.0 294.9 L109.4 294.7 L111.7 294.5 L114.0 294.2 L116.3 294.0 L118.6 293.8 L121.0 293.6 L123.3 293.3 L125.6 293.1 L127.9 292.9 L130.2 292.6 L132.6 292.4 L134.9 292.2 L137.2 291.9 L139.5 291.7 L141.8 291.5 L144.2 291.3 L146.5 291.0 L148.8 290.8 L151.1 290.6 L153.4 290.3 L155.8 290.1 L158.1 289.9 L160.4 289.6 L162.7 289.4 L165.0 289.2 L167.4 289.0 L169.7 288.7 L172.0 288.5 L174.3 288.3 L176.6 288.0 L179.0 287.8 L181.3 287.6 L183.6 287.4 L185.9 287.1 L188.2 286.9 L190.6 286.7 L192.9 286.4 L195.2 286.2 L197.5 286.0 L199.8 285.7 L202.2 285.5 L204.5 285.3 L206.8 285.1 L209.1 284.8 L211.4 284.6 L213.8 284.4 L216.1 284.1 L218.4 283.9 L220.7 283.7 L223.0 283.4 L225.4 283.2 L227.7 283.0 L230.0 282.8 L232.3 282.5 L234.6 282.3 L237.0 282.1 L239.3 281.8 L241.6 281.6 L243.9 281.4 L246.2 281.1 L248.6 280.9 L250.9 280.7 L253.2 280.4 L255.5 280.2 L257.8 280.0 L260.2 279.8 L262.5 279.5 L264.8 279.3 L267.1 279.1 L269.4 278.8 L271.8 278.6 L274.1 278.4 L276.4 278.1 L278.7 277.9 L281.0 277.7 L283.4 277.5 L285.7 277.2 L288.0 277.0 L290.3 276.8 L292.6 276.5 L295.0 276.3 L297.3 276.1 L299.6 275.9 L301.9 275.6 L304.2 275.4 L306.6 275.2 L308.9 274.9 L311.2 274.7 L313.5 274.5 L315.8 274.2 L318.2 274.0 L320.5 273.8 L322.8 273.6 L325.1 273.3 L327.4 273.1 L329.8 272.9 L332.1 272.6 L334.4 272.4 L336.7 272.2 L339.0 271.9 L341.4 271.7 L343.7 271.5 L346.0 271.2 L348.3 271.0 L350.6 270.8 L353.0 270.6 L355.3 270.3 L357.6 270.1 L359.9 269.9 L362.2 269.6 L364.6 269.4 L366.9 269.2 L369.2 268.9 L371.5 268.7 L373.8 268.5 L376.2 268.3 L378.5 268.0 L380.8 267.8 L383.1 267.6 L385.4 267.3 L387.8 267.1 L390.1 266.9 L392.4 266.6 L394.7 266.4 L397.0 266.2 L399.4 266.0 L401.7 265.7 L404.0 265.5 L406.3 265.3 L408.6 265.0 L411.0 264.8 L413.3 264.6 L415.6 264.4 L417.9 264.1 L420.2 263.9 L422.6 263.7 L424.9 263.4 L427.2 263.2 L429.5 263.0 L431.8 262.7 L434.2 262.5 L436.5 262.3 L438.8 262.1 L441.1 261.8 L443.4 261.6 L445.8 261.4 L448.1 261.1 L450.4 260.9 L452.7 260.7 L455.0 260.4 L457.4 260.2 L459.7 260.0 L462.0 259.8 L464.3 259.5 L466.6 259.3 L469.0 259.1 L471.3 258.8 L473.6 258.6 L475.9 258.4 L478.2 258.1 L480.6 257.9 L482.9 257.7 L485.2 257.4 L487.5 257.2 L489.8 257.0 L492.2 256.8 L494.5 256.5 L496.8 256.3 L499.1 256.1 L501.4 255.8 L503.8 255.6 L506.1 255.4 L508.4 255.2 L510.7 254.9 L513.0 254.7 L515.4 254.5 L517.7 254.2 L520.0 254.0"/>
+<path class="cv c1" d="M56.0 300.0 L58.6 300.0 L61.1 299.9 L63.4 299.7 L65.7 299.5 L68.3 299.4 L70.8 299.2 L73.4 299.1 L76.0 299.0 L78.5 299.0 L81.1 298.9 L83.6 298.8 L86.2 298.8 L88.7 298.7 L91.3 298.7 L93.8 298.6 L96.4 298.6 L98.9 298.5 L101.5 298.5 L104.0 298.4 L106.6 298.4 L109.1 298.4 L111.7 298.4 L114.2 298.3 L116.8 298.3 L119.3 298.3 L121.9 298.2 L124.4 298.2 L127.0 298.2 L129.5 298.2 L132.1 298.1 L134.6 298.1 L137.2 298.1 L139.8 298.1 L142.3 298.1 L144.9 298.0 L147.4 298.0 L150.0 298.0 L152.5 298.0 L155.1 298.0 L157.6 298.0 L160.2 297.9 L162.7 297.9 L165.3 297.9 L167.8 297.9 L170.4 297.9 L172.9 297.9 L175.5 297.8 L178.0 297.8 L180.6 297.8 L183.1 297.8 L185.7 297.8 L188.2 297.8 L190.8 297.8 L193.3 297.8 L195.9 297.7 L198.4 297.7 L201.0 297.7 L203.6 297.7 L206.1 297.7 L208.7 297.7 L211.2 297.7 L213.8 297.7 L216.3 297.6 L218.9 297.6 L221.4 297.6 L224.0 297.6 L226.5 297.6 L229.1 297.6 L231.6 297.6 L234.2 297.6 L236.7 297.6 L239.3 297.6 L241.8 297.6 L244.4 297.5 L246.9 297.5 L249.5 297.5 L252.0 297.5 L254.6 297.5 L257.1 297.5 L259.7 297.5 L262.2 297.5 L264.8 297.5 L267.4 297.5 L269.9 297.5 L272.5 297.4 L275.0 297.4 L277.6 297.4 L280.1 297.4 L282.7 297.4 L285.2 297.4 L287.8 297.4 L290.3 297.4 L292.9 297.4 L295.4 297.4 L298.0 297.4 L300.5 297.4 L303.1 297.4 L305.6 297.4 L308.2 297.3 L310.7 297.3 L313.3 297.3 L315.8 297.3 L318.4 297.3 L320.9 297.3 L323.5 297.3 L326.0 297.3 L328.6 297.3 L331.2 297.3 L333.7 297.3 L336.3 297.3 L338.8 297.3 L341.4 297.3 L343.9 297.3 L346.5 297.3 L349.0 297.2 L351.6 297.2 L354.1 297.2 L356.7 297.2 L359.2 297.2 L361.8 297.2 L364.3 297.2 L366.9 297.2 L369.4 297.2 L372.0 297.2 L374.5 297.2 L377.1 297.2 L379.6 297.2 L382.2 297.2 L384.7 297.2 L387.3 297.2 L389.8 297.2 L392.4 297.2 L395.0 297.2 L397.5 297.1 L400.1 297.1 L402.6 297.1 L405.2 297.1 L407.7 297.1 L410.3 297.1 L412.8 297.1 L415.4 297.1 L417.9 297.1 L420.5 297.1 L423.0 297.1 L425.6 297.1 L428.1 297.1 L430.7 297.1 L433.2 297.1 L435.8 297.1 L438.3 297.1 L440.9 297.1 L443.4 297.1 L446.0 297.1 L448.5 297.1 L451.1 297.1 L453.6 297.0 L456.2 297.0 L458.8 297.0 L461.3 297.0 L463.9 297.0 L466.4 297.0 L469.0 297.0 L471.5 297.0 L474.1 297.0 L476.6 297.0 L479.2 297.0 L481.7 297.0 L484.3 297.0 L486.8 297.0 L489.4 297.0 L491.9 297.0 L494.5 297.0 L497.0 297.0 L499.6 297.0 L502.1 297.0 L504.7 297.0 L507.2 297.0 L509.8 297.0 L512.3 297.0 L514.9 297.0 L517.4 296.9 L520.0 296.9"/>
+<path class="cv c1" d="M56.0 299.5 L58.6 299.5 L61.1 299.5 L63.7 299.5 L66.2 299.5 L68.8 299.5 L71.3 299.5 L73.9 299.5 L76.4 299.5 L79.0 299.5 L81.5 299.5 L84.1 299.5 L86.6 299.5 L89.2 299.5 L91.7 299.5 L94.3 299.5 L96.8 299.5 L99.4 299.5 L101.9 299.5 L104.5 299.5 L107.0 299.5 L109.6 299.5 L112.1 299.5 L114.7 299.5 L117.2 299.5 L119.8 299.5 L122.4 299.5 L124.9 299.5 L127.5 299.5 L130.0 299.5 L132.6 299.5 L135.1 299.5 L137.7 299.5 L140.2 299.5 L142.8 299.5 L145.3 299.5 L147.9 299.5 L150.4 299.5 L153.0 299.5 L155.5 299.5 L158.1 299.5 L160.6 299.5 L163.2 299.5 L165.7 299.5 L168.3 299.5 L170.8 299.5 L173.4 299.5 L175.9 299.5 L178.5 299.5 L181.0 299.5 L183.6 299.5 L186.2 299.5 L188.7 299.5 L191.3 299.5 L193.8 299.5 L196.4 299.5 L198.9 299.5 L201.5 299.5 L204.0 299.5 L206.6 299.5 L209.1 299.5 L211.7 299.5 L214.2 299.5 L216.8 299.5 L219.3 299.5 L221.9 299.5 L224.4 299.5 L227.0 299.5 L229.5 299.5 L232.1 299.5 L234.6 299.5 L237.2 299.5 L239.7 299.5 L242.3 299.5 L244.8 299.5 L247.4 299.5 L250.0 299.5 L252.5 299.5 L255.1 299.5 L257.6 299.5 L260.2 299.5 L262.7 299.5 L265.3 299.5 L267.8 299.5 L270.4 299.5 L272.9 299.5 L275.5 299.5 L278.0 299.5 L280.6 299.5 L283.1 299.5 L285.7 299.5 L288.2 299.5 L290.8 299.5 L293.3 299.5 L295.9 299.5 L298.4 299.5 L301.0 299.5 L303.5 299.5 L306.1 299.5 L308.6 299.5 L311.2 299.5 L313.8 299.5 L316.3 299.5 L318.9 299.5 L321.4 299.5 L324.0 299.5 L326.5 299.5 L329.1 299.5 L331.6 299.5 L334.2 299.5 L336.7 299.5 L339.3 299.5 L341.8 299.5 L344.4 299.5 L346.9 299.5 L349.5 299.5 L352.0 299.5 L354.6 299.5 L357.1 299.5 L359.7 299.5 L362.2 299.5 L364.8 299.5 L367.3 299.5 L369.9 299.5 L372.4 299.5 L375.0 299.5 L377.6 299.5 L380.1 299.5 L382.7 299.5 L385.2 299.5 L387.8 299.5 L390.3 299.5 L392.9 299.5 L395.4 299.5 L398.0 299.5 L400.5 299.5 L403.1 299.5 L405.6 299.5 L408.2 299.5 L410.7 299.5 L413.3 299.5 L415.8 299.5 L418.4 299.5 L420.9 299.5 L423.5 299.5 L426.0 299.5 L428.6 299.5 L431.1 299.5 L433.7 299.5 L436.2 299.5 L438.8 299.5 L441.4 299.5 L443.9 299.5 L446.5 299.5 L449.0 299.5 L451.6 299.5 L454.1 299.5 L456.7 299.5 L459.2 299.5 L461.8 299.5 L464.3 299.5 L466.9 299.5 L469.4 299.5 L472.0 299.5 L474.5 299.5 L477.1 299.5 L479.6 299.5 L482.2 299.5 L484.7 299.5 L487.3 299.5 L489.8 299.5 L492.4 299.5 L494.9 299.5 L497.5 299.5 L500.0 299.5 L502.6 299.5 L505.2 299.5 L507.7 299.5 L510.3 299.5 L512.8 299.5 L515.4 299.5 L517.9 299.5 L520.0 299.5"/>
+<text class="lb c4t" x="78.0" y="38.0" text-anchor="end">O(n!)</text>
+<text class="lb c4t" x="102.7" y="38.0" text-anchor="start">O(2ⁿ)</text>
+<text class="lb c4t" x="174.7" y="38.0" text-anchor="start">O(n²)</text>
+<text class="lb c3t" x="427.2" y="57.4" text-anchor="end">O(n log n)</text>
+<text class="lb c2t" x="518.0" y="246.0" text-anchor="end">O(n)</text>
+<text class="lb c1t" x="518.0" y="291.0" text-anchor="end">O(1)、O(log n)</text>
+<text class="at" x="288.0" y="336" text-anchor="middle">输入规模 n</text>
+<text class="at" x="16" y="162.0" text-anchor="middle" transform="rotate(-90 16 162.0)">运算次数</text>
+</svg>
+<figcaption>同一坐标下按真实数值画出（对数取以 2 为底）。到 n = 100 时，O(log n) 约 6.6 次，O(n) 100 次，O(n log n) 约 664 次；O(n²) 在 n ≈ 24 时、O(2ⁿ) 在 n ≈ 9 时、O(n!) 在 n ≈ 6 时就已超过 600 次。按大规模输入下能否承受分四档：O(1)、O(log n) 最好（绿），O(n) 良好（蓝），O(n log n) 偏重（正文色），O(n²) 及以上不可承受（红）。</figcaption>
+</figure>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -420,6 +517,11 @@ staticLayer(); draw();
 <td>O(2ⁿ)</td>
 <td>指数</td>
 <td>递归枚举</td>
+</tr>
+<tr class="odd">
+<td>O(n!)</td>
+<td>阶乘</td>
+<td>全排列枚举</td>
 </tr>
 </tbody>
 </table></div>

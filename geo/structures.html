@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <style id="ixf-css">
 .ixf{margin:2.2em 0;padding:34px 0 10px}
 .ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
@@ -78,9 +77,59 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#store">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="graph.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#store">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="graph.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#store" style="color:inherit;text-decoration:none">存储结构</a></div><h1>几何体的三类数据结构</h1></div>
 <article>
@@ -90,6 +139,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>曲线是只有边、没有面的 mesh。polyline、Bezier、NURBS 曲线在存储上与多边形共用 point / vertex / primitive 三层，<code>point()</code>、<code>primpoints()</code>、<code>setpointattrib()</code> 照常可用；区别仅在于 Bezier / NURBS 的点是控制点，不在曲线上。曲线的运算围绕参数 u 展开（求值、弧长、切线、标架），自成体系，见 <a href="curve.html">曲线：参数 u 上的结构与运算</a>。</p>
 <p>另外两种同样归入 mesh。参数曲面（NURBS、Bezier 曲面、Mesh 图元）存储上也是三层，点是控制点，多来自 CAD 导入，特效流程里通常先用 Convert SOP 转成多边形再处理。实体单元（四面体、六面体）的存储与多边形完全相同，只是一个图元引用 4 个点（四面体）或 8 个点（六面体），围成一块体积而不是一个面：<code>primpoints</code>、<code>pointprims</code>、<code>addprim(0, "tet", ...)</code> 照常使用，另有 <code>tet_adjacent</code> 查相邻四面体、<code>tet_faceindex</code> 查四面体的面，用于 Vellum 四面体软体和有限元解算。因此 mesh 的含义是点加连接关系，被连接的单元可以是线（1D）、面（2D）或四面体（3D）。</p>
 <p>变换单元回答的是一份几何放在哪里、放几份，而不是几何长什么样，所以不构成一类，见 <a href="instance.html">变换单元：打包与实例</a>。属性层同理：Point Cloud 的点属性、mesh 的 point / vertex / primitive / detail 属性、Volume 的体素值，都是「每个元素挂一组数」，是三类共有的一层，见下文 <a href="#属性层attribute-promote">属性层</a>。</p>
+<p>变换单元的数据本质是「点 + 变换矩阵 + 形状引用」。解析形状（图元球、圆、管）与打包图元在 VEX 里的操作方式几乎相同：都是一个点加一个变换矩阵，<code>@P</code> 是位置，旋转、缩放、形变存在 intrinsic 的 <code>transform</code> 里，用 <code>primintrinsic</code> 和 <code>setprimintrinsic</code> 读写。两者的本质区别只在矩阵作用的对象。解析形状的矩阵作用在一个由公式定义的固定形状上（单位球、单位圆柱），渲染时得到的是精确的解析曲面；打包图元的矩阵作用在它引用的任意一份几何上（碎块、石头模型、角色），引用的几何可以替换，并多出 <code>pivot</code>、<code>bounds</code> 这类与被引用几何相关的 intrinsic。所以解析形状就是引用内置数学形状的打包图元，两者归为同一类。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -126,7 +176,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 </tbody>
 </table></div>
-<p>按「图元这一层存什么」，Houdini 的几何类型可以再细分：显式表面（多边形、Mesh、Polygon soup）；参数曲线和曲面（NURBS、Bezier，存控制点加公式）；解析形状（图元球、圆、管，一个点加参数）；体单元（四面体，用于有限元）；体素场（Volume 分块稠密、VDB 稀疏，高度场是二维 Volume）；引用（Packed、Packed Disk、Packed USD、Alembic，只存「去哪里取」加变换）；隐式（Metaball、Houdini 22 的隐式曲面）。它们落回三类：前四种属于 mesh 一族，体素场是 Volume，引用是变换单元，隐式表示见 <a href="sdf-boolean.html">SDF 与布尔</a>。</p>
+<p>按「图元这一层存什么」，Houdini 的几何类型可以再细分：显式表面（多边形、Mesh、Polygon soup）；参数曲线和曲面（NURBS、Bezier，存控制点加公式）；解析形状（图元球、圆、管，一个点加变换矩阵）；体单元（四面体，用于有限元）；体素场（Volume 分块稠密、VDB 稀疏，高度场是二维 Volume）；引用（Packed、Packed Disk、Packed USD、Alembic，只存「去哪里取」加变换）；隐式（Metaball、Houdini 22 的隐式曲面）。它们落回三类：显式表面、参数曲线和曲面、体单元属于 mesh 一族，体素场是 Volume，解析形状和引用是变换单元，隐式表示见 <a href="sdf-boolean.html">SDF 与布尔</a>。</p>
 <p>图元也可以按两个维度定位：图元本身的维数（0D 点、1D 线、2D 面、3D 体），以及形状的表示方式。表示方式有四种：离散显式，直接存顶点，分段线性；参数化，存控制点，位置是 (u, v) 的基函数加权；隐式，存空间函数、取等值面，可以是解析式或网格采样；引用，只存变换矩阵与指向别处几何的句柄。表示方式直接决定 VEX 的寻址方式：</p>
 <div class="tw"><table>
 <thead>
@@ -140,6 +190,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tbody>
 </table></div>
 <p>空间查询函数在寻址方式之间换算：<code>xyzdist</code> 由空间坐标得到最近图元编号与该点的 (u, v)，即坐标 → 索引与参数；<code>nearpoints</code>、<code>pcfind</code> 由空间坐标得到点编号，背后是 KD-Tree 或 BVH。Houdini 22 的 hou.primType 列出 30 种图元类型，去掉 Unknown 与 Custom 两个占位项后为 28 种；Point Cloud 不是一种图元（只有点、没有图元，钟形核泼溅点集同此）；ChannelPrim（动画通道）、CameraPrim、ParticleSystem（旧 POP 分组容器）只是借用几何容器存数据，不描述形状。</p>
+<p>不论从哪种结构读，读出来的都是同样几种数据：向量（position、velocity、normal）、标量（density、mass）和矩阵（变换）。从这里开始，后续运算与几何类型无关：线性运算有 <code>dot</code>、<code>cross</code>、加减、缩放、矩阵乘法、<code>lerp</code>；非线性运算有 <code>normalize</code>、<code>length</code>、<code>fit</code>、<code>clamp</code>、<code>pow</code>、三角函数、四元数旋转、噪声。因此一段 VEX 基本是三步：选定结构并按它的寻址方式读数据，在向量空间里计算，再按同一结构写回。VEX 的常用函数基本都落在这个框架里，只有两类与几何无关：参数输入，即 <code>ch*</code> 系列，读取节点界面上的参数；数组和字符串，如 <code>len</code>、<code>append</code>、<code>itoa</code>，是编写代码用的工具函数。</p>
 <p>表面 mesh 是一张弯折在三维空间里的二维曲面，内部是空的；体 mesh 的内部由四面体或六面体实心填满（Vellum、有限元的四面体）。所以 mesh 与规则格子的对应要按维度：表面 mesh 对应二维规则格子（高度场、Copernicus 图像），体 mesh 对应三维体素 Volume。</p>
 <h2 id="邻居从哪里来">邻居从哪里来</h2>
 <p>mesh 的边是显式存储的，<code>neighbours()</code> 直接读出；Volume 的邻居由索引规则算出，体素 (i, j, k) 的邻居就是 i±1、j±1、k±1，无需存储；Point Cloud 的邻居要临时查询，每次按半径或最近 k 个询问加速结构，见 <a href="pc-query.html">Point Cloud 半径查询</a>。</p>
@@ -176,7 +227,6 @@ len(neighbours(0, @ptnum)) &lt; 2;      // 线首尾端点打组，基于连接�
 <h2 id="blast-delete整块重建与逐个标记删除">Blast / Delete：整块重建与逐个标记删除</h2>
 <p>Blast / Delete 节点不在 <code>GA_Detail</code> 上逐个删除数组元素，而是先创建一个新的空 <code>GA_Detail</code>，把要保留的数组整块复制过去，再用结果替换原 <code>GA_Detail</code>。</p>
 <p><code>removepoint()</code> 面向零星的随机删除，每删一个点就在 GA 索引上打一次延迟删除标记。所以大批量删除用 Blast / Delete 整块重建，零星删除才用 <code>removepoint()</code> 逐个标记。</p>
-<figure class="ixg box"><span class="tag">截图 · 数据结构与运算</span><div class="ims"><img src="../notion-raw/geometry-context/assets/4013d28547268176be8cd76047118d32/Pasted_image_20261013082520.png" alt="配图 1" loading="lazy"><img src="../notion-raw/geometry-context/assets/4013d28547268176be8cd76047118d32/Pasted_image_20261013083128.png" alt="配图 2" loading="lazy"><img src="../notion-raw/geometry-context/assets/4013d28547268176be8cd76047118d32/Pasted_image_20261013083906.png" alt="配图 3" loading="lazy"></div></figure>
 </article>
 <nav class="pn"><div></div><a class="n" href="graph.html"><span>→</span>图与数组</a></nav>
 </main>

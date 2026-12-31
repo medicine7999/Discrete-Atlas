@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <script>/* GasLab：一个二维玩具求解器，一个子步 = 一串函数。
    每张图都用同一份状态和同一串环节函数，所以图可以拼在一起看：
    同一个子步，换一组打开的环节、换一组观察面板。
@@ -826,9 +825,59 @@ GasLab.pipeStrip = function (box, hl) {
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#step">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><a href="forces.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#step">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><a href="forces.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#step" style="color:inherit;text-decoration:none">子步推进</a></div><h1>燃烧链：flame 的消耗、补充与驱动</h1></div>
 <article>
@@ -886,8 +935,43 @@ GasLab.pipeStrip = function (box, hl) {
 <p>Gas Burn 是 Sparse Pyro 的燃烧节点：读取燃烧场，按其剩余寿命把它转化为烟（density）、温度（temperature）、膨胀（divergence）三种输出，同时消耗燃烧场本身。Pyro Solver 的 Flames 页签内部就是它：在 Houdini 22.0.368 的 Pyro Solver (Sparse) 中，gasburn1 挂在 FLAMES 开关下，属于 Sourcing 合并。</p>
 <p>燃烧场即 flame：它存储随流动输运的反应物（燃料）剩余寿命，被速度场平流，由 sourcing 补充，由解算器按 Flame Lifespan 消耗并产生输出。Gas Burn 的 Source 绑定默认就是 flame。Flame Lifespan 越大反应越慢：Lifespan 为 2 时，flame 值 1 需要 2 秒耗尽。flame 也可直接作为渲染的发光场。在 SOP 中燃烧场、温度场可任意命名和绘制，在 Volume Source 中映射到对应名字即可。温度是数值模拟的核心，驱动浮力与平流，使整个模拟运动起来。</p>
 <p>Gas Burn 不模拟化学反应：它把 flame 按固定速率耗掉，再把耗掉的过程映射成三种输出。Ignition Temperature、Burn Rate、Fuel Inefficiency、Gas Release 属于旧 Pyro Solver 2.0 的 fuel 燃烧模型（Gas Combustion），Houdini 22 起弃用。H18 以前的流程用 fuel 场：燃料在高温处点燃，产生瞬时 burn 场，再刷新 heat。那套流程中 flame 只用于渲染、由温度场插值得来、不影响模拟；Sparse Pyro 中 flame 经 Gas Burn 产生温度、膨胀和烟，直接影响模拟。现行流程把瞬时的 burn 在 SOP 中做好，作为 sourcing 带入，合并到 flame 和 divergence 上（例如 Sparse Fireball 工具架：burn 体积作为初始爆炸的源）。这样可预测、可控，例如要让燃料上升，直接按需要的速度对 burn 源做动画。蔓延的火由 Pyro Source Spread SOP 在 Point Cloud 上模拟蔓延，对应 Spreading Fire 工具架。往 flame 里 source 时，Volume Source 的合并方式用 Maximum：源处 flame 被刷新，又不会像 Add 那样过度累积。</p>
-<p>默认设置：消耗模式 Lifespan；Smoke 的 Operation 默认 Maximum，可选 Add；Temperature 的 Operation 默认 Pull，可选 Add。默认的场绑定关系见下图。</p>
-<figure class="ixg box"><span class="tag">图 · Gas Burn 默认的场绑定</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/2923d285472680ca8920dad8b1466e01/image.png" alt="配图 1" loading="lazy"></div></figure>
+<p>默认设置：消耗模式 Lifespan；Smoke 的 Operation 默认 Maximum，可选 Add；Temperature 的 Operation 默认 Pull，可选 Add；Time Scale 默认 1。参数面板分 Cooling、Smoke、Temperature、Expansion、Bindings、Advanced 六个页签，Bindings 页签决定读写哪些场，默认绑定如下：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>默认场</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Source Field</td>
+<td><code>flame</code></td>
+<td>被消耗的燃烧场，按 Mode 每步减少</td>
+</tr>
+<tr class="even">
+<td>Smoke Field</td>
+<td><code>density</code></td>
+<td>烟输出写入的场</td>
+</tr>
+<tr class="odd">
+<td>Temperature Field</td>
+<td><code>temperature</code></td>
+<td>温度输出写入的场（Pull 或 Add）</td>
+</tr>
+<tr class="even">
+<td>Expansion Field</td>
+<td><code>divergence</code></td>
+<td>膨胀输出累加到的目标散度场，供压力投影使用</td>
+</tr>
+<tr class="odd">
+<td>Stencil Field</td>
+<td><code>active</code></td>
+<td>只在稀疏活跃区的体素上计算</td>
+</tr>
+</tbody>
+</table></div>
 <p>烟（Smoke 输出 → density）是燃烧的主要视觉特征之一：火焰顶部、外缘逸出的黑烟，是反应物将耗尽时生成的碳烟。flame 值先从 Flame Range 映射到 0–1，再可选地经过 Flame Ramp，乘以 Emission Amount。把烟的 Flame Range 放在寿命后段（例如 flame 以 1 发射时设 0.1–0.4，配山形 ramp），反应物年轻时只放热、将耗尽时才生烟，形成下火上烟的结构，烟也不遮挡火焰根部。ramp 端点不为 0 时，范围外那一侧的 flame 值也会产生输出；要只在范围内生烟，两端须为 0。Emission Amount 决定烟的视觉厚度。合并方式：Maximum（默认）只在未饱和处补烟，防止 density 无限增长；Add 不论已有多少直接累加，按时间步归一化，Emission Amount 表示每个标准帧（1/24 秒）的增量，适合重型爆炸、大烟柱。燃料越不洁净、供氧越不足，碳烟越多（燃气灶几乎无烟，汽油、橡胶、塑料生成浓黑烟），此时烟输出应调高。</p>
 <p>温度输出（Temperature → temperature）模拟放热反应，使火球保持高温、持续上升，对爆炸尤为重要。Temperature Amount 控制总量。Pull（默认）以与时间步无关的方式向输出值靠拢，只在输出高于当前温度处起作用，只加热、不降温，最高把气体加热到反应温度，Strength 越大靠拢越紧；Add 按时间步累加。</p>
 <p>膨胀输出（Expansion → divergence）产生向外的速度，使爆炸在初始爆轰之后继续膨胀；上升的火球加少量膨胀会产生翻滚，并可控地持续扩张。Expansion Rate 越大膨胀越快。</p>
@@ -952,6 +1036,7 @@ if (ch(&quot;docooling&quot;)) erate *= tmod;
 f@divergence += erate;</code></pre>
 <p>整体结构：按 Mode 算出消耗量，以 tmod 修正时间后分为三路，分别生成烟、提升温度、产生膨胀。</p>
 <h2 id="flame-作为火焰也作为发射源对照真实燃烧">flame 作为火焰也作为发射源：对照真实燃烧</h2>
+<p>观察真实火焰时看四件事：内部高温区的位置与范围、羽流的形态、上升速率、边缘的冷却；它们分别落到 temperature、燃烧场（flame，以及在 SOP 中预制的 burn 源）与 divergence 三者的相互作用上，下文逐项对应。</p>
 <p>燃料受热分解，释放可燃气体；真正燃烧的是这些气体，而不是固体木材本身。Houdini 把燃料、反应区和发光碳烟合并成一个 flame 场。</p>
 <p>混合所需的时间：燃料气体必须与卷入的氧气混合才能燃烧，反应发生在很薄的反应面上。火焰高度主要取决于燃料与足量氧气混合完成所需的时间，这一点由 flame 的 lifespan 近似。</p>
 <p>放热与膨胀：燃烧放出的热使气体升至一千多度，密度大幅下降、体积膨胀，因而上升。这对应 Houdini 中的 divergence 与浮力，即 Gas Burn 的 expansion 参数与 temperature。</p>
@@ -961,7 +1046,6 @@ f@divergence += erate;</code></pre>
 <p>有了 flame 仍需要 density 的原因：寿命不同，flame 是反应物剩余寿命，由 Flame Lifespan 控制，离开燃烧区后很快耗尽，density 是烟和碳黑，随速度场上升扩散，火灭后仍长期存在；渲染分工不同，flame 配合温度驱动自发光，density 驱动吸收与散射，烟遮挡火光、被火从下方照亮、边缘的暗色碳黑轮廓都依赖它；解算上，Reference Fields 设为 density 时，稀疏活跃区集中在有碳黑处，因此要设 Clamp Below，否则低密度残留会撑大活跃区，只有 flame 而无初始 density 时要确认参考场包含 flame（稀疏活跃区见 <a href="sparse.html">稀疏与存储</a>）。驱动上升的主要是 temperature，而不是 flame 或 density。density 也并非必需：燃气灶、酒精火、无烟篝火可以只用 flame 和 temperature。</p>
 <p>不经过火焰的烟。真实燃烧的烟有两类来源。第一类是上述未燃尽的碳烟，跟随火焰寿命，从火焰尖端和外缘冒出，偏黑。第二类与火焰位置、寿命没有直接关系，用独立的 density 源表示：热解（木材、塑料受热分解，放出焦油类气溶胶，呈白色或灰色；火焰尚未蔓延到的区域先冒烟即属此类）；阴燃（炭火、烟头、闷烧的木材，无明火但烟量可以很大）；水蒸气（湿木、灭火时的白烟）；扬起的灰烬与灰尘，以及火灭后物体继续释放的余烟。</p>
 <p>用法：普通火焰只输入 flame 和 temperature，开启烟输出并放在寿命后段，火不被烟遮挡。需要独立控制的烟额外输入 density 源，一般比火焰源稍大、稍向上偏，或在火焰外缘发射，密度从低值开始。两种方式可同时使用。黑烟、白烟可以用额外的场标记来源，在 shader 中分别着色。</p>
-<figure class="ixg box"><span class="tag">图 · 真实燃烧的观察</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927220059.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/4013d285472681ba8e3ceebe388763d0/Pasted_image_20260927223619.png" alt="配图 2" loading="lazy"></div></figure>
 </article>
 <nav class="pn"><a href="substep.html"><span>←</span>子步与 DOP 框架</a><a class="n" href="forces.html"><span>→</span>加力：浮力、密度重力、扰动与外力</a></nav>
 </main>

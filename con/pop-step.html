@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <style id="ixf-css">
 .ixf{margin:2.2em 0;padding:34px 0 10px}
 .ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
@@ -78,9 +77,59 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#part">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#part">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><a href="pop-collide.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#part" style="color:inherit;text-decoration:none">粒子与约束</a></div><h1>POP 一步的流程</h1></div>
 <article>
@@ -435,8 +484,43 @@ if (!reduce && 'IntersectionObserver' in window) {
 <p>寿命与自动冻结：age_particles1 执行 age += dt，age &gt; life 时标记为 dead。gaslinearcombination1 / reset_ispbd 是与 ISPBD 模式相关的重置，保证冻结 / 解冻状态一致；freeze_initial_particles 让特定场景在初始帧即冻结；autofreeze POP VOP 在速度、加速度都低于阈值时把粒子标为冻结（速度归零，不再参与大部分求解）。最后 kill_dead_at_end 删除 life ≤ 0 或被标为 dead 的粒子。</p>
 <h2 id="source出生阶段">Source：出生阶段</h2>
 <p>POP Source 本质上是 scatter 撒点：在每个子步按规则采样几何 → 生成点 → 初始化属性（速度、寿命、id 等，并打入 stream_* 组）→ 并入 POP Solver（通常接第一个输入）。它是一个复合节点，内部可以展开。与之区分：POP Location 只在固定点发射，POP Replicate 复制已有粒子。</p>
-<p>采样方式：Emission Type 有 All Points / All Geometry / Points / Scatter onto Surfaces 四种，All Points 是所有源点同步发射；Scatter onto Surfaces 内部调用 Scatter，可用 Relax Iterations 让散点相互保持间距，即集成了最小间距随机分布，Relax Iterations / Scale Radii By / Max Relax Radius 越大分布越均匀但越慢。Emission Attribute 只在 Scatter 模式生效，控制每个多边形被选中的概率，不缩放最终粒子数。发射方式分 Impulse（一次性，用于爆炸、火花）和 Constant（按每秒发射率连续发射）。时间采样：Probabilistic Emission 让出生时刻在子步内随机分布，避免固定位置结块；高速移动的发射体用 Jitter Birth Time + Interpolate Source（正负 Birth Time 与 Forward / Backwards Source 组合）做帧内插值，消除拉丝。Life Expectancy 以秒为单位，Life Variance 是绝对秒数的偏差，不是百分比。Remove Overlapping 用新粒子的 particle scale 检测是否与已有粒子重叠，避免持续补粒时爆粒。属性方面，Inherit Attributes 默认继承 velocity、normal、particle scale 等，SOP 侧准备的自定义属性也能随发射继承；Add ID Attributes 生成唯一的 <code>id</code> 和 <code>parentid</code>。</p>
-<figure class="ixg box"><span class="tag">图 · POP Source</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680d7a02ad21ce1be2b0f/2-image.png" alt="配图 2" loading="lazy"></div></figure>
+<p>采样方式：Emission Type 有 All Points / All Geometry / Points / Scatter onto Surfaces 四种，All Points 是所有源点同步发射；Scatter onto Surfaces 内部调用 Scatter，可用 Relax Iterations 让散点相互保持间距，即集成了最小间距随机分布，Relax Iterations / Scale Radii By / Max Relax Radius 越大分布越均匀但越慢。Emission Attribute 只在 Scatter 模式生效，控制每个多边形被选中的概率，不缩放最终粒子数。发射方式分 Impulse（一次性，用于爆炸、火花）和 Constant（按每秒发射率连续发射）。时间采样：Probabilistic Emission 把每个子步应出生数的小数部分按概率取整（见下方内部结构），低发射率时粒子数不会被截断为 0，长期平均数与发射率一致；高速移动的发射体用 Jitter Birth Time + Interpolate Source（正负 Birth Time 与 Forward / Backwards Source 组合）做帧内插值，消除拉丝。Life Expectancy 以秒为单位，Life Variance 是绝对秒数的偏差，不是百分比。Remove Overlapping 用新粒子的 particle scale 检测是否与已有粒子重叠，避免持续补粒时爆粒。属性方面，Inherit Attributes 默认继承 velocity、normal、particle scale 等，SOP 侧准备的自定义属性也能随发射继承；Add ID Attributes 生成唯一的 <code>id</code> 和 <code>parentid</code>。</p>
+<p>Birth 页的一组连续发射设置（每秒 5000 个）：</p>
+<div class="tw"><table>
+<thead><tr><th>参数</th><th>值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>Impulse Activation</td><td>1</td><td>大于 0 时启用一次性发射</td></tr>
+<tr><td>Impulse Count</td><td>0</td><td>一次性发射的粒子数，0 即不发</td></tr>
+<tr><td>Const. Activation</td><td>1</td><td>大于 0 时启用连续发射</td></tr>
+<tr><td>Const. Birth Rate</td><td>5000</td><td>每秒出生数</td></tr>
+<tr><td>Max Sim Points</td><td>关（1000000）</td><td>模拟中粒子总数上限</td></tr>
+<tr><td>Max Points per Frame</td><td>开，1000000</td><td>单帧出生数上限</td></tr>
+<tr><td>Probabilistic Emission</td><td>开</td><td>小数部分按概率取整</td></tr>
+<tr><td>Just Born Group</td><td>空</td><td>新生粒子所进的组名</td></tr>
+<tr><td>Seed</td><td>0</td><td>随机种子</td></tr>
+<tr><td>Life Expectancy</td><td>100</td><td>寿命，秒</td></tr>
+<tr><td>Life Variance</td><td>0</td><td>寿命偏差，绝对秒数</td></tr>
+<tr><td>Jitter Birth Time</td><td>Positive</td><td>出生时刻在子步内抖动的方向</td></tr>
+<tr><td>Interpolate Source</td><td>None</td><td>不对源几何做帧间插值</td></tr>
+</tbody></table></div>
+<p>内部结构：POP Source 里是一个 SOP Solver（<code>popsource1/sopsolver1</code>）。Object Merge <code>context_geo</code> 用 <code>dopcontextgeo(".", …)</code> 取发射源，由 <code>ch("../../usecontextgeo")</code> 决定是否用 DOP 上下文几何；两个 Time Shift（<code>NEXT_FRAME</code>、<code>PREV_FRAME</code>）取源几何的前后帧，供 Interpolate Source 插值；撒点由 <code>scatter20</code> 完成，粒子数来自 <code>COMPUTE_BIRTH</code> 算出的本子步应出生数 <code>tobirth</code>：</p>
+<div class="tw"><table>
+<thead><tr><th>scatter20 参数</th><th>值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>Generate</td><td>By Density</td><td></td></tr>
+<tr><td>Scatter on Voxels Independently</td><td>关</td><td></td></tr>
+<tr><td>Force Total Count</td><td>开，表达式见下</td><td>直接指定本子步撒点数，Density Scale 因此失效（显示 20.8333）</td></tr>
+<tr><td>Density Attribute</td><td><code>`chs("../../emitattrib")`</code></td><td>引用面板上的 Emission Attribute</td></tr>
+<tr><td>Override Prim Area</td><td>关（area）</td><td></td></tr>
+<tr><td>Max Point Limit</td><td>开，1000000</td><td></td></tr>
+<tr><td>Global Seed</td><td>表达式见下</td><td>每个子步换一次种子</td></tr>
+<tr><td>Randomize Point Order</td><td>开</td><td></td></tr>
+<tr><td>Relax Iterations</td><td>关（10）</td><td>由面板上的松弛参数驱动</td></tr>
+<tr><td>Scale Radii By / Max Relax Radius</td><td>1 / 10</td><td></td></tr>
+</tbody></table></div>
+<pre class="txt"><code>Force Total Count : floor(ch("../COMPUTE_BIRTH/tobirth") + if(ch("../../probemit"), rand($ol…   （其后被截断）
+Global Seed       : $oldFF + $E * ch("../../seed")</code></pre>
+<p>Force Total Count 在 tobirth 上叠加一个由 probemit（Probabilistic Emission）控制的随机项再取整：关闭时小数部分被直接截掉，打开时小数部分按概率进位，这就是 Probabilistic Emission 的实际作用。</p>
 <h2 id="drag阻力在积分阶段被消费">Drag：阻力在积分阶段被消费</h2>
 <p>阻尼项表示能量耗散（摩擦、空气阻力）。POP Drag 不向 force 中添加任何量，而是设置 airresist 和 targetv，由积分阶段把速度朝 targetv 做衰减，随后 wipe_airresist 将其清除。airresist 不是力，而是速度阻尼系数，控制速度向目标速度 targetv 的指数式衰减。</p>
 <p>内部计算：先求相对速度 v ← v − targetv，按阻力指数 dragexp 缩放，再加回 targetv。airresist 会乘上 invmass（质量倒数）进行缩放，因此节点上有是否考虑 mass 的开关。三种缩放（tinc 是子步时长）：</p>
@@ -452,15 +536,34 @@ v = v · scale</code></pre>
 <p>POP Drag 可以直接作用于 Bullet Solver，因为 Bullet 本身读取 packed 点上的 airresist 与 targetv（角向为 spinresist 与 targetw）：默认把它们换算成显式阻力，开启 Use Implicit Drag 时改为隐式阻尼，更准确。POP Drag 的 Ignore Mass 让大小碎块以相同速度运动，RBD 更易控制；实际使用中只有勾选 Ignore Mass 时阻力才对 Bullet 生效，而在 POP Wrangle 中写 force += -airresist*v 对 Bullet 不起作用，这两点的原因未核实。packed 刚体如何接入 POP 节点见 <a href="dop.html">DOP 数据树</a>。</p>
 <p>同一套阻尼在 FLIP 中常用于模拟风阻或流体与碰撞体摩擦造成的损耗：不添加新的力，只让粒子速度朝 targetv 衰减；风阻时 targetv 取风速，贴近碰撞体的摩擦损耗时 targetv 取碰撞体速度。</p>
 <h2 id="spin改朝向">Spin：改朝向</h2>
-<pre class="c"><code>// snippet1
+<pre class="c"><code>// POP Wrangle：直接转 orient
 float spinspeed = chf(&quot;spinspeed&quot;);
 vector axis = normalize(chv(&quot;axis&quot;));
 vector4 quat = quaternion(radians(spinspeed), axis);
 @orient = qmultiply(quat, @orient);</code></pre>
 <pre class="c"><code>// snippet2：确保 orient 存在，默认单位四元数
 export vector4 @orient = {0, 0, 0, 1};</code></pre>
-<p>snippet1 用给定转轴和角度构造四元数，左乘到原 orient 上，每次执行转动 spinspeed 度。</p>
-<figure class="ixg box"><span class="tag">图 · POP Spin（角速度）</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/1ff3d285472680359615f7d11dab7755/image.png" alt="配图 1" loading="lazy"></div></figure>
+<p>第一段用给定转轴和角度构造四元数，左乘到原 orient 上，每次执行转动 spinspeed 度，绕过角速度直接改朝向；第二段即 POP Spin 内部 snippet2 的写法，确保 orient 存在。</p>
+<p>POP Spin 节点本身不改 orient，只写角速度 w，orient 由求解器在积分阶段按 w 推进（见 <a href="state.html">粒子视角：线量与角量</a>）。它内部的 VOP 网络：</p>
+<div class="tw"><table>
+<thead><tr><th>节点</th><th>名字</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>Constant</td><td><code>const1</code></td><td>0, 0, 0, 0，作为 snippet2 的 orient 输入</td></tr>
+<tr><td>Snippet</td><td><code>snippet2</code></td><td><code>export vector4 @orient = {0, 0, 0, 1};</code> 只在 orient 不存在时创建，输出 outorient</td></tr>
+<tr><td>Parameter</td><td><code>parm1</code>（axis）</td><td>转轴</td></tr>
+<tr><td>Parameter</td><td><code>parm2</code>（spinspeed）</td><td>转速，单位度</td></tr>
+<tr><td>Bind</td><td><code>bind2</code>（w）</td><td>读当前角速度</td></tr>
+<tr><td>Length → Radians to Degrees</td><td><code>length1</code> → <code>radtodeg1</code></td><td>|w| 换成度，作为 oldspinspeed</td></tr>
+<tr><td>Snippet</td><td><code>snippet1</code></td><td>输入 axis、spinspeed、oldspinspeed，输出 outaxis、outspinspeed、outoldspinspeed</td></tr>
+<tr><td>Quaternion Rotate</td><td><code>qrotate1</code></td><td>用 outorient 旋转 outaxis，把局部轴转到世界</td></tr>
+<tr><td>Parameter</td><td><code>parm3</code>（localaxis）</td><td>开关：转轴是否按粒子局部坐标解释</td></tr>
+<tr><td>Two Way Switch</td><td><code>twoway1</code></td><td>localaxis 为真取 qrotate1 的结果，否则取 outaxis</td></tr>
+<tr><td>Normalize</td><td><code>normalize1</code></td><td>单位化转轴</td></tr>
+<tr><td>Degrees to Radians</td><td><code>degtorad1</code></td><td>outspinspeed 换成弧度</td></tr>
+<tr><td>Multiply</td><td><code>multiply1</code></td><td>单位转轴 × 弧度转速</td></tr>
+<tr><td>Bind Export</td><td><code>bind1</code>（w）</td><td>写回角速度</td></tr>
+</tbody></table></div>
+<p>结果是 w = normalize(axis) · radians(spinspeed)，localaxis 打开时 axis 先经 orient 转到世界坐标。</p>
 <h2 id="reap按寿命删">Reap：按寿命删</h2>
 <pre class="c"><code>@age += @TimeInc;            // 只有自建 Solver 或关掉自动 Age 时才需要
 if (@age &gt; @life) i@dead = 1;</code></pre>

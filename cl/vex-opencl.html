@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <style id="ixf-css">
 .ixf{margin:2.2em 0;padding:34px 0 10px}
 .ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
@@ -78,9 +77,59 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#mach">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#mach">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><a href="cpu-core.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#mach" style="color:inherit;text-decoration:none">到机器</a></div><h1>VEX 与 OpenCL 的分工</h1></div>
 <article>
@@ -97,7 +146,78 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <p>现实的组合是：用 VEX 或 SOP 节点把拓扑整理成数组属性（例如每个点的邻居列表），再用原生 OpenCL C kernel 做密集的数值迭代。Houdini 的 OpenCL 节点可以绑定数组属性，kernel 中拿到的是一个偏移缓冲加一个数据缓冲，正好是 CSR 格式；参数全部显式写在 kernel 签名里。因此同时掌握 CPU 与 GPU 两种硬件编程范式会成为主流能力。</p>
 <h2 id="gpu-那边的对象模型context-和-kernel">GPU 那边的对象模型：context 和 kernel</h2>
 <p>GPU 的 context 是一个容器，装着设备绑定、显存分配、编译好的 kernel 与命令队列。buffer 属于某个 context，换一个 context 就无法识别，所以必须先建 context，再在其中创建其他对象；kernel 是 context 中负责具体计算的函数。context 承担两件事：地址空间隔离（context A 中分配的显存指针在 context B 中无效，除非显式使用跨上下文共享），生命周期绑定（context 销毁时，其名下的显存、队列、事件、已加载的程序一并回收）。</p>
-<figure class="ixg box"><span class="tag">图 · context 的包含关系</span><div class="ims"><img src="../notion-raw/computing-language/assets/40c3d285472680fdbd8ddc563965a01d/Gemini_Generated_Image_t25nv9t25nv9t25n.jpg" alt="配图 1" loading="lazy"></div></figure>
+<figure class="f-img-vex-opencl-1 box"><span class="tag">图 · context 的包含关系</span>
+<style>
+.f-img-vex-opencl-1{margin:2.2em 0;padding:34px 20px 18px}
+.f-img-vex-opencl-1 svg{width:100%;height:auto;display:block}
+.f-img-vex-opencl-1 .dev{fill:none;stroke:var(--rule);stroke-width:1}
+.f-img-vex-opencl-1 .ca{fill:none;stroke:var(--acc);stroke-width:1.4}
+.f-img-vex-opencl-1 .cb{fill:none;stroke:var(--hin);stroke-width:1.2;stroke-dasharray:5 3}
+.f-img-vex-opencl-1 .cell{fill:var(--plane);stroke:var(--rule);stroke-width:1}
+.f-img-vex-opencl-1 .cell.run{fill:var(--hov);stroke:var(--acc)}
+.f-img-vex-opencl-1 .kb{fill:var(--plane);stroke:var(--acc);stroke-width:1}
+.f-img-vex-opencl-1 .slot{fill:none;stroke:var(--acc);stroke-width:1}
+.f-img-vex-opencl-1 .bar{fill:none;stroke:var(--rule);stroke-width:1}
+.f-img-vex-opencl-1 .sa{fill:var(--hov);stroke:var(--acc);stroke-width:1}
+.f-img-vex-opencl-1 .sb{fill:var(--plane);stroke:var(--hin);stroke-width:1}
+.f-img-vex-opencl-1 .free{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:2 2}
+.f-img-vex-opencl-1 .ln{stroke:var(--acc);stroke-width:1;fill:none}
+.f-img-vex-opencl-1 .map{stroke:var(--faint);stroke-width:1;fill:none;stroke-dasharray:3 3}
+.f-img-vex-opencl-1 .bad{stroke:var(--hbd);stroke-width:1.3;fill:none;stroke-dasharray:4 3}
+.f-img-vex-opencl-1 .x{stroke:var(--hbd);stroke-width:1.8}
+.f-img-vex-opencl-1 .ah{fill:var(--acc)}
+.f-img-vex-opencl-1 .t{font:12px sans-serif;fill:var(--ink)}
+.f-img-vex-opencl-1 .m{font:11px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;fill:var(--ink)}
+.f-img-vex-opencl-1 .s{font:11px sans-serif;fill:var(--mute)}
+.f-img-vex-opencl-1 .ta{font:600 12px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;fill:var(--acc)}
+.f-img-vex-opencl-1 .tb{font:600 12px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;fill:var(--hin)}
+.f-img-vex-opencl-1 .tr{font:11px sans-serif;fill:var(--hbd)}
+</style>
+<svg viewBox="0 0 640 356" role="img" aria-label="一台物理 GPU 上有两个 context。context A 里有命令队列、编译好的 kernel 和 A 地址空间里的三个 buffer，kernel 的参数槽指向这三个 buffer；context B 有自己的地址空间和 buffer g，A 的 kernel 不能把 g 当参数。两个地址空间的分配都落在同一块物理显存上。">
+<rect class="dev" x="8" y="8" width="624" height="340"/>
+<text class="m" x="20" y="28">物理设备 · GPU 0</text>
+<!-- context A -->
+<rect class="ca" x="22" y="40" width="404" height="222"/>
+<text class="ta" x="34" y="60">context A</text><text class="s" x="112" y="60">设备绑定：GPU 0</text>
+<rect class="cell" x="40" y="104" width="44" height="26"/><text class="m" x="62" y="121" text-anchor="middle">写 f</text>
+<rect class="cell" x="86" y="104" width="44" height="26"/><text class="m" x="108" y="121" text-anchor="middle">写 nb</text>
+<rect class="cell run" x="132" y="104" width="44" height="26"/><text class="m" x="154" y="121" text-anchor="middle">执行</text>
+<rect class="cell" x="178" y="104" width="44" height="26"/><text class="m" x="200" y="121" text-anchor="middle">读 fo</text>
+<text class="s" x="40" y="146">命令队列：从左往右依次发给 GPU</text>
+<path class="ln" d="M154 104V86H246"/><path class="ah" d="M250 86l-7-3.5v7z"/>
+<text class="s" x="168" y="80">调度</text>
+<rect class="kb" x="250" y="66" width="160" height="82"/>
+<text class="m" x="260" y="84">kernel diffuse()</text>
+<text class="s" x="260" y="100">已编译、加载进 A · 参数槽</text>
+<rect class="slot" x="260" y="108" width="44" height="24"/><text class="m" x="282" y="124" text-anchor="middle">f</text>
+<rect class="slot" x="308" y="108" width="44" height="24"/><text class="m" x="330" y="124" text-anchor="middle">nb</text>
+<rect class="slot" x="356" y="108" width="44" height="24"/><text class="m" x="378" y="124" text-anchor="middle">fo</text>
+<path class="ln" d="M282 132L83 200"/><path class="ln" d="M330 132L158 200"/><path class="ln" d="M378 132L228 200"/>
+<rect class="bar" x="40" y="200" width="368" height="24"/>
+<rect class="sa" x="48" y="200" width="70" height="24"/><text class="m" x="83" y="216" text-anchor="middle">f</text>
+<rect class="sa" x="118" y="200" width="80" height="24"/><text class="m" x="158" y="216" text-anchor="middle">nb</text>
+<rect class="sa" x="198" y="200" width="60" height="24"/><text class="m" x="228" y="216" text-anchor="middle">fo</text>
+<text class="s" x="268" y="216">A 的虚拟地址空间</text>
+<!-- context B -->
+<rect class="cb" x="438" y="40" width="182" height="222"/>
+<text class="tb" x="450" y="60">context B</text>
+<rect class="bar" x="452" y="200" width="154" height="24"/>
+<rect class="sb" x="458" y="200" width="56" height="24"/><text class="m" x="486" y="216" text-anchor="middle">g</text>
+<text class="s" x="520" y="216">B 的地址空间</text>
+<path class="bad" d="M410 120L484 198"/>
+<path class="x" d="M440 152l14 14M454 152l-14 14"/>
+<text class="tr" x="478" y="140">A 的 kernel</text><text class="tr" x="478" y="155">不认识 g</text>
+<!-- physical memory -->
+<path class="map" d="M83 224L105 300"/><path class="map" d="M158 224L215 300"/><path class="map" d="M228 224L330 300"/><path class="map" d="M486 224L525 300"/>
+<rect class="free" x="22" y="300" width="598" height="22"/>
+<rect class="sa" x="60" y="300" width="90" height="22"/><text class="m" x="105" y="315" text-anchor="middle">f</text>
+<rect class="sa" x="170" y="300" width="90" height="22"/><text class="m" x="215" y="315" text-anchor="middle">nb</text>
+<rect class="sa" x="290" y="300" width="80" height="22"/><text class="m" x="330" y="315" text-anchor="middle">fo</text>
+<rect class="sb" x="480" y="300" width="90" height="22"/><text class="m" x="525" y="315" text-anchor="middle">g</text>
+<text class="s" x="22" y="340">物理显存：两个 context 的分配共用同一块显存，但各自的地址只在本 context 内有效</text>
+</svg>
+<figcaption>context 是物理设备之上的隔离容器：设备绑定、命令队列、编译好的 kernel 和 buffer 都属于它。kernel 的参数槽只能绑定同一 context 地址空间里的 buffer；context B 的 g 虽然同样落在这块显存上，A 里的 kernel 也无法使用，除非显式建立跨上下文共享。</figcaption>
+</figure>
 <p>kernel 在三个阶段是三种不同的东西：</p>
 <div class="tw"><table>
 <colgroup>

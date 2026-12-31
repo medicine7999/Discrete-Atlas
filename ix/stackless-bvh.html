@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BVH 三种遍历</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;color-scheme:dark}
+:root[data-gn=light]{--bg:#f7f6f3;--card:#fff;--ink:#37352f;--head:#1f1e1b;--mute:#787774;--faint:#b9b8b3;--line:rgba(55,53,47,.13);--rule:rgba(55,53,47,.25);--acc:#e03e3e;--accs:rgba(224,62,62,.1);--blue:#2a7ab8;--green:#0f7b6c;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.bx{fill:none;stroke:var(--faint);stroke-width:1}
+.bx.leaf{stroke:var(--mute)}
+.bx.vis{stroke:var(--blue);stroke-width:1.4}
+.bx.hit{fill:var(--accs);stroke:var(--acc);stroke-width:1.6}
+.obj{fill:var(--mute);fill-opacity:.35}
+.obj.hit{fill:var(--acc);fill-opacity:.65}
+.q{fill:var(--accs);stroke:var(--acc);stroke-width:1.5;stroke-dasharray:5 3;cursor:move}
+.qh{fill:var(--acc);cursor:nwse-resize}
+.ed{stroke:var(--line);stroke-width:1.2}
+.ed.par{stroke:var(--green);stroke-dasharray:3 3}
+.nd circle{fill:var(--card);stroke:var(--faint);stroke-width:1.2}
+.nd text{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);text-anchor:middle;pointer-events:none}
+.nd.vis circle{stroke:var(--blue);stroke-width:1.8}
+.nd.hit circle{fill:var(--accs);stroke:var(--acc);stroke-width:2}
+.nd.miss circle{stroke:var(--faint);stroke-dasharray:3 2}
+.nd.cur circle{stroke:var(--head);stroke-width:3}
+.cell rect{fill:none;stroke:var(--line)}
+.cell text{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);text-anchor:middle}
+.cell.vis rect{stroke:var(--blue)}
+.cell.cur rect{stroke:var(--head);stroke-width:2}
+.cell.hit rect{fill:var(--accs);stroke:var(--acc)}
+.esc{fill:none;stroke:var(--faint);stroke-width:1}
+.esc.on{stroke:var(--acc);stroke-width:1.6}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+.st b{color:var(--acc);font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 16px ui-monospace,Menlo,Consolas,monospace;color:var(--head)}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button data-m="stack" class="on">带栈</button><button data-m="parent">父指针回溯</button><button data-m="skip">跳过指针</button>
+<span class="sep"></span>
+<button id="step">走一步</button><button id="run">走完</button><button id="reset">重来</button>
+</div>
+<div class="grid">
+<div class="pane"><h4>空间：拖动红框（右下角改大小）作为查询范围</h4><svg id="sp" viewBox="0 0 400 300"></svg></div>
+<div class="pane"><h4>树与前序数组</h4><svg id="tr" viewBox="0 0 520 330"></svg></div>
+</div>
+<div class="kv"><div><span>已测包围盒</span><b id="kt">0</b></div><div><span>移动步数</span><b id="km">0</b></div><div><span>每线程状态</span><b id="ks">—</b></div><div><span>重叠的叶子</span><b id="kh">0</b></div></div>
+<div class="st" id="st"></div>
+<div class="note" id="nt"></div>
+</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const objs=[];for(let i=0;i<10;i++){const w=22+rnd()*40,h=18+rnd()*34;const x=10+rnd()*(380-w),y=10+rnd()*(280-h);objs.push({x0:x,y0:y,x1:x+w,y1:y+h,id:i})}
+// build binary BVH, median split on longest axis, one object per leaf
+const nodes=[];
+function build(list,parent){const n={parent,box:null,l:null,r:null,obj:null};nodes.push(n);
+let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;list.forEach(o=>{x0=Math.min(x0,o.x0);y0=Math.min(y0,o.y0);x1=Math.max(x1,o.x1);y1=Math.max(y1,o.y1)});n.box={x0:x0-3,y0:y0-3,x1:x1+3,y1:y1+3};
+if(list.length===1){n.obj=list[0];n.box={x0:list[0].x0,y0:list[0].y0,x1:list[0].x1,y1:list[0].y1};return n}
+const ax=(x1-x0)>=(y1-y0)?'x':'y';const s=list.slice().sort((a,b)=>(a[ax+'0']+a[ax+'1'])-(b[ax+'0']+b[ax+'1']));const m=s.length>>1;
+n.l=build(s.slice(0,m),n);n.r=build(s.slice(m),n);return n}
+const root=build(objs,null);
+// preorder index and escape
+const pre=[];(function walk(n){n.i=pre.length;pre.push(n);if(n.l){walk(n.l);walk(n.r)}})(root);
+pre.forEach(n=>{let e=n;while(e.parent&&e.parent.r===e)e=e.parent;n.esc=e.parent?e.parent.r.i:pre.length});
+const leaf=n=>!n.l;
+// tree layout
+let lx=0;(function lay(n,d){if(leaf(n)){n.tx=30+lx*(460/9);lx++}else{lay(n.l,d+1);lay(n.r,d+1);n.tx=(n.l.tx+n.r.tx)/2}n.ty=24+d*42})(root,0);
+const sp=document.getElementById('sp'),tr=document.getElementById('tr');
+const gB=mk('g',{},sp),gO=mk('g',{},sp);
+pre.forEach(n=>{n.rb=mk('rect',{class:'bx'+(leaf(n)?' leaf':''),x:n.box.x0,y:n.box.y0,width:n.box.x1-n.box.x0,height:n.box.y1-n.box.y0,rx:2},gB)});
+objs.forEach(o=>{o.el=mk('rect',{class:'obj',x:o.x0,y:o.y0,width:o.x1-o.x0,height:o.y1-o.y0,rx:3},gO)});
+const Q={x0:150,y0:90,x1:250,y1:170};const qr=mk('rect',{class:'q',rx:3},sp),qh=mk('rect',{class:'qh',width:10,height:10,rx:2},sp);
+function drawQ(){qr.setAttribute('x',Q.x0);qr.setAttribute('y',Q.y0);qr.setAttribute('width',Q.x1-Q.x0);qr.setAttribute('height',Q.y1-Q.y0);qh.setAttribute('x',Q.x1-6);qh.setAttribute('y',Q.y1-6)}
+// tree svg
+const gE=mk('g',{},tr),gP=mk('g',{},tr),gN=mk('g',{},tr),gA=mk('g',{},tr),gC=mk('g',{},tr);
+pre.forEach(n=>{if(n.l){[n.l,n.r].forEach(c=>mk('line',{class:'ed',x1:n.tx,y1:n.ty,x2:c.tx,y2:c.ty},gE))}if(n.parent)n.pl=mk('path',{class:'ed par',d:`M${n.tx+6} ${n.ty-9} Q${n.tx+14} ${(n.ty+n.parent.ty)/2} ${n.parent.tx+8} ${n.parent.ty+6}`,fill:'none',opacity:0},gP);
+const g=mk('g',{class:'nd',transform:`translate(${n.tx} ${n.ty})`},gN);mk('circle',{r:11},g);mk('text',{y:4},g).textContent=n.i;n.g=g});
+const cw=520/(pre.length+1),cy=262;
+pre.forEach(n=>{const g=mk('g',{class:'cell'},gC);mk('rect',{x:n.i*cw+2,y:cy,width:cw-4,height:22,rx:3},g);mk('text',{x:n.i*cw+cw/2,y:cy+15},g).textContent=n.i;n.c=g;
+if(n.esc!==n.i+1){const xa=n.i*cw+cw/2,xb=n.esc*cw+cw/2,h=10+(n.esc-n.i)*4;n.ea=mk('path',{class:'esc',d:`M${xa} ${cy-2} C${xa} ${cy-2-h} ${xb} ${cy-2-h} ${xb} ${cy-3}`},gA)}});
+{const g=mk('g',{class:'cell'},gC);mk('rect',{x:pre.length*cw+2,y:cy,width:cw-4,height:22,rx:3},g);mk('text',{x:pre.length*cw+cw/2,y:cy+15},g).textContent='end'}
+mk('text',{x:4,y:cy+44,style:'font:11.5px ui-sans-serif,sans-serif;fill:var(--mute)'},tr).textContent='弧线：跳过指针 escape（与 i + 1 相同的不画）；绿色虚线：父指针';
+const ov=(b)=>!(b.x1<Q.x0||b.x0>Q.x1||b.y1<Q.y0||b.y0>Q.y1);
+let mode='stack',S,done;
+function reset(){S={tests:0,moves:0,hits:[],log:'',vis:new Set(),hitN:new Set(),miss:new Set(),cur:null,maxst:1};done=false;
+if(mode==='stack'){S.stack=[root]}else if(mode==='parent'){S.cur=root;S.prev=null}else{S.i=0}render()}
+function test(n){S.tests++;S.vis.add(n);const h=ov(n.box);if(h){S.hitN.add(n);if(leaf(n))S.hits.push(n.obj.id)}else S.miss.add(n);return h}
+function step(){if(done)return;S.moves++;
+if(mode==='stack'){if(!S.stack.length){done=true;S.moves--;return}const n=S.stack.pop();S.cur=n;const h=test(n);
+ if(h&&!leaf(n)){S.stack.push(n.r,n.l)}S.maxst=Math.max(S.maxst,S.stack.length);
+ S.log=`弹出 ${n.i}：${h?'命中':'未命中'}${h&&!leaf(n)?`，压入 ${n.r.i}、${n.l.i}`:''}\n栈 = [${S.stack.map(x=>x.i).join(', ')}]`;if(!S.stack.length)done=true}
+else if(mode==='parent'){const n=S.cur,p=S.prev;let nx,txt;
+ if(p===n.parent){const h=test(n);if(h&&!leaf(n)){nx=n.l;txt=`从上方到达 ${n.i}：命中，进入左子 ${n.l.i}`}else{nx=n.parent;txt=`从上方到达 ${n.i}：${h?'命中，叶子，记录':'未命中'}，回到父节点`}}
+ else if(p===n.l){nx=n.r;txt=`从左子回到 ${n.i}：转向右子 ${n.r.i}（不再测试）`}
+ else{nx=n.parent;txt=`从右子回到 ${n.i}：子树走完，继续向上`}
+ S.prev=n;S.cur=nx;S.log=txt+`\n状态 = (cur ${nx?nx.i:'null'}, prev ${n.i})`;if(!nx){done=true;S.log+='\n回到根之上，结束'}}
+else{const n=pre[S.i];S.cur=n;const h=test(n);const nx=(h&&!leaf(n))?S.i+1:n.esc;
+ S.log=`i = ${S.i}：${h?'命中':'未命中'}${leaf(n)?'，叶子':''} → ${(h&&!leaf(n))?'i + 1 = '+nx:'escape = '+nx}\n状态 = (i ${nx})`;S.i=nx;S.lastEsc=(nx===n.esc&&nx!==n.i+1)?n:null;if(S.i>=pre.length)done=true}
+render()}
+function render(){drawQ();
+objs.forEach(o=>o.el.classList.toggle('hit',ov(o)));
+pre.forEach(n=>{n.rb.classList.toggle('vis',S.vis.has(n));n.rb.classList.toggle('hit',S.hitN.has(n)&&leaf(n));
+ n.rb.style.display=(S.vis.has(n)||leaf(n))?'':'none';
+ n.g.classList.toggle('vis',S.vis.has(n));n.g.classList.toggle('hit',S.hitN.has(n));n.g.classList.toggle('miss',S.miss.has(n));
+ const cur=(mode==='skip'&&!done)?pre[S.i]===n:S.cur===n;n.g.classList.toggle('cur',cur);
+ n.c.classList.toggle('vis',S.vis.has(n));n.c.classList.toggle('hit',S.hitN.has(n));n.c.classList.toggle('cur',cur);
+ if(n.ea)n.ea.classList.toggle('on',mode==='skip'&&S.lastEsc===n);
+ if(n.pl)n.pl.setAttribute('opacity',mode==='parent'?1:0)});
+gA.style.opacity=mode==='skip'?1:.35;
+document.getElementById('kt').textContent=S.tests;document.getElementById('km').textContent=S.moves;
+document.getElementById('ks').textContent=mode==='stack'?`栈深 ≤ ${S.maxst}`:mode==='parent'?'2 个指针':'1 个下标';
+document.getElementById('kh').textContent=S.hits.length;
+document.getElementById('st').innerHTML=(S.log||'按“走一步”开始').replace(/命中/g,'<b>命中</b>').replace(/未<b>命中<\/b>/g,'未命中')+(done?'\n\n结束：重叠的叶子 = ['+S.hits.slice().sort((a,b)=>a-b).join(', ')+']':'');
+document.getElementById('nt').textContent=mode==='stack'?'带栈：每个线程私有一个栈，深度随树高增长，GPU 上占寄存器或溢出到局部内存。':mode==='parent'?'父指针回溯：状态只有 cur 与 prev，由 prev 是父、左子还是右子决定下一步；向上爬的步骤不测包围盒，但仍算一次移动。':'跳过指针：状态只有下标 i，下一步只由 (i, 是否命中) 决定，escape 在建树时算好、只读共享。三种方式找到的叶子相同。'}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));reset()}));
+document.getElementById('step').onclick=step;document.getElementById('run').onclick=()=>{let k=0;while(!done&&k++<500)step()};document.getElementById('reset').onclick=reset;
+const pt=e=>{const p=sp.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sp.getScreenCTM().inverse())};
+let drag=null;
+qr.addEventListener('pointerdown',e=>{const p=pt(e);drag={t:'m',x:p.x,y:p.y,q:{...Q}};sp.setPointerCapture(e.pointerId)});
+qh.addEventListener('pointerdown',e=>{const p=pt(e);drag={t:'r',x:p.x,y:p.y,q:{...Q}};sp.setPointerCapture(e.pointerId);e.stopPropagation()});
+sp.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e),dx=p.x-drag.x,dy=p.y-drag.y;
+ if(drag.t==='m'){const w=drag.q.x1-drag.q.x0,h=drag.q.y1-drag.q.y0;Q.x0=Math.min(Math.max(drag.q.x0+dx,0),400-w);Q.y0=Math.min(Math.max(drag.q.y0+dy,0),300-h);Q.x1=Q.x0+w;Q.y1=Q.y0+h}
+ else{Q.x1=Math.min(Math.max(drag.q.x1+dx,Q.x0+16),400);Q.y1=Math.min(Math.max(drag.q.y1+dy,Q.y0+16),300)}reset()});
+sp.addEventListener('pointerup',()=>drag=null);sp.addEventListener('pointercancel',()=>drag=null);
+reset();
+})();
+</script>
+</body>
+</html>

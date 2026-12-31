@@ -5,83 +5,108 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Discrete Atlas · 几何模拟计算 · 知识架构</title>
 <meta name="claude:search" content="Discrete Atlas（几何模拟计算 · 知识架构）主页：十一个主题块的关系图与各块篇目。主题包括存储结构、邻居与取值、邻域算子与离散、局部线性化、求解 Ax = b、粒子与约束、子步推进、参数与频谱、到机器、场景与管线、方法论。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0a0a0a;--panel:#0e0e0d;--panel2:#181817;--line:#2a2a28;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;--acc:#b1a6ff}
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}:root[data-gn=light]{color-scheme:light;
+--paper:#ffffff;--ink:#37352f;--head:#1f1e1b;--mute:#787774;--faint:#b9b8b3;
+--rule:rgba(55,53,47,.16);--line:rgba(55,53,47,.09);--plane:rgba(55,53,47,.04);--panel:#f7f6f3;
+--g1:rgba(55,53,47,.05);--acc:#e03e3e;--accfill:#e03e3e;--accink:#ffffff;
+--hov:rgba(224,62,62,.08);--glow:transparent;--link:#37352f;--hin:#2a7ab8;--hbd:#e03e3e;--hfl:#0f7b6c;
+--code:#eb5757;--codebg:rgba(135,131,120,.15);--prebg:#f7f6f3}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Hiragino Sans",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-html{scroll-padding-top:24px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{padding:56px 0 18px}
-h1{font:700 clamp(34px,5.4vw,52px)/1.05 "Noto Sans SC",sans-serif;margin:0 0 12px}
-.sub{font:600 clamp(18px,2.4vw,24px)/1.3 "Noto Sans SC",sans-serif;color:var(--mute);margin:-4px 0 16px}
-h1 small{font:400 .42em Silkscreen,monospace;color:var(--mute);margin-left:12px;vertical-align:middle}
-.lead{color:var(--mute);margin:0;max-width:44em}
-.map{position:relative;background:var(--panel);border:1px solid var(--line);margin:22px 0 0;touch-action:none;user-select:none;-webkit-user-select:none}
-.map svg{display:block;width:100%;height:auto}
-.hint{font-size:12.5px;color:var(--faint);margin:8px 0 0}
-.lk{stroke:#3d3c38;stroke-width:1.2;transition:stroke .15s,opacity .15s}
-.ll{font:calc(11.5px*var(--u,1)) "Noto Sans SC",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round;pointer-events:none;transition:opacity .15s}
-.nd{cursor:grab;transition:opacity .15s}
-.nd.dr{cursor:grabbing}
-.nd circle{fill:var(--c);fill-opacity:.16;stroke:var(--c);stroke-width:1.6;transition:fill-opacity .15s,stroke-width .15s}
-.nd .nm{font:500 calc(14px*var(--u,1)) "Noto Sans SC",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
-.nd .ct{font:600 calc(12px*var(--u,1)) "JetBrains Mono",monospace;fill:var(--c);pointer-events:none}
-.nd:hover circle,.nd:focus-visible circle,.nd.me circle{fill-opacity:.34;stroke-width:2.4}
+html{scroll-padding-top:64px;background:var(--paper)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+.topbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .in{display:flex;align-items:center;gap:18px;padding:12px 22px;font-size:14px}
+.topbar .brand{color:var(--head);font-weight:600}
+.topbar a{color:var(--mute);text-decoration:none}
+.topbar a:hover{color:var(--acc)}
+.topbar .sp{flex:1}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+header{padding:52px 0 18px}
+h1{font:700 clamp(34px,5.2vw,50px)/1.08 var(--sans);letter-spacing:-.02em;color:var(--head);margin:0 0 10px}
+.sub{font:500 clamp(17px,2.2vw,21px)/1.4 var(--sans);color:var(--mute);margin:0 0 18px;letter-spacing:.04em}
+.lead{color:var(--ink);margin:0;max-width:46em}
+.lead b{color:var(--acc);font-weight:600}
+.map{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:24px 0 0;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.map svg{display:block;width:100%;height:auto;cursor:grab;aspect-ratio:1000/640}
+.map svg:active{cursor:grabbing}
+.mapui{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+.mapui button{font:13px var(--sans);min-width:32px;height:32px;padding:0 10px;border:1px solid var(--rule);border-radius:6px;background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--mute);cursor:pointer}
+.mapui button:hover{color:var(--acc);border-color:var(--acc)}
+.tip{position:absolute;left:14px;bottom:12px;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--paper) 85%,transparent);border:1px solid var(--line);border-radius:6px;padding:4px 10px;pointer-events:none;max-width:calc(100% - 28px)}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+.hint a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+.hint a:hover{text-decoration-color:var(--acc)}
+.lk{stroke:var(--ink);stroke-opacity:.12;stroke-width:calc(.7px / var(--k,1));transition:stroke-opacity .15s,opacity .15s}
+.lk.h{stroke-opacity:.18}
+.lk.b{stroke:var(--mute);stroke-opacity:.35;stroke-dasharray:calc(4px / var(--k,1)) calc(3px / var(--k,1));stroke-width:calc(1px / var(--k,1))}
+.el{font:calc(11px / var(--k,1)) var(--sans);fill:var(--acc);opacity:0;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:calc(4px / var(--k,1));stroke-linejoin:round;transition:opacity .15s}
+.nd{cursor:pointer;transition:opacity .15s}
+.nd circle{fill:var(--mute);transition:fill .15s}
+.nd.hub circle{fill:var(--head)}
+.nd .nl{font:calc(10px / var(--k,1)) var(--sans);fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:calc(3px / var(--k,1));stroke-linejoin:round;pointer-events:none;opacity:0;transition:opacity .15s}
+.nd.hub .nl{font:600 calc(13.5px / var(--k,1)) var(--sans);fill:var(--head);opacity:1}
+svg.zin .nd.pg .nl{opacity:.85}
+.nd:hover circle,.nd:focus-visible circle,.nd.me circle{fill:var(--acc)}
 .nd:focus-visible{outline:none}
-svg.hov .nd,svg.hov .lk,svg.hov .ll{opacity:.2}
-svg.hov .on{opacity:1!important}
-svg.hov .lk.on{stroke:var(--ink)}
-.hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:34px 22px;padding:48px 0 60px}
-.mod{position:relative;padding-top:30px}
-.tab{position:absolute;top:0;left:0;height:31px;padding:0 34px 0 14px;background:var(--c);color:#0a0a0a;display:flex;align-items:center;font:13px Silkscreen,monospace;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 100%,0 100%)}
-.box{background:#111110;border:1px solid var(--line);border-top-color:var(--panel2);height:100%;padding:16px 18px 18px;display:flex;flex-direction:column;gap:10px}
-h2{margin:0;font:700 21px/1.3 "Noto Sans SC",sans-serif}
+svg.hov .nd{opacity:.18}
+svg.hov .lk{stroke-opacity:.04}
+svg.hov .nd.on{opacity:1}
+svg.hov .nd.on .nl{opacity:1}
+svg.hov .lk.on{stroke:var(--acc);stroke-opacity:.75}
+svg.hov .el.on{opacity:1}
+.hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:24px 22px;padding:48px 0 60px}
+.mod{position:relative}
+.tab{font:500 11.5px/1 var(--monof);letter-spacing:.14em;color:var(--mute);margin:0 0 8px 2px}
+.tab::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;height:calc(100% - 20px);padding:18px 20px 18px;display:flex;flex-direction:column;gap:10px}
+h2{margin:0;font:650 20px/1.35 var(--sans);color:var(--head)}
 .desc{margin:0;color:var(--mute);font-size:14.5px}
 .links{font-size:13px;color:var(--mute);margin:0}
 .links a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--faint)}
-.links a:hover{border-color:var(--acc)}
+.links a:hover{border-color:var(--acc);color:var(--acc)}
 .its{list-style:none;margin:4px 0 0;padding:0;border-top:1px solid var(--line)}
 .its li{border-bottom:1px solid var(--line)}
-.its a{display:flex;align-items:center;gap:10px;padding:7px 0;text-decoration:none;font-size:14.5px}
-.its a::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c);opacity:.7;flex:none}
+.its a{display:flex;align-items:center;gap:10px;padding:7px 0;text-decoration:none;font-size:14.5px;color:var(--ink)}
+.its a::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--faint);flex:none;transition:background .15s}
 .its a:hover{color:var(--acc)}
+.its a:hover::before{background:var(--acc)}
+.cov{display:block;text-decoration:none;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:12px 14px 10px;background:var(--plane);transition:border-color .15s}
+.cov:hover{border-color:var(--acc);color:var(--acc)}
+.cov .sk{display:block;max-width:240px;max-height:150px;margin:0 auto;overflow:hidden;opacity:.85;pointer-events:none}
+.cov .sk{width:100%;height:auto}
+.cov span{display:block;font-size:12.5px;margin-top:8px}
 .side{border-top:1px solid var(--line);padding:26px 0 60px;display:flex;flex-wrap:wrap;gap:12px 28px;color:var(--mute);font-size:14px}
-.side a{color:var(--ink)}
-.todo{border-top:1px solid var(--line);padding:40px 0 20px}
-.todo h2{margin:0 0 6px}
-.todo>p{color:var(--mute);margin:0 0 18px;font-size:14.5px}
-.todo details{border-bottom:1px solid var(--line)}
-.todo summary{cursor:pointer;padding:12px 0;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center}
-.todo summary::-webkit-details-marker{display:none}
-.todo summary b{font:12px "JetBrains Mono",monospace;color:var(--mute)}
-.todo summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.todo ol{margin:0 0 14px;padding-left:1.4em;color:var(--ink);font-size:14.5px;line-height:1.75}
-.todo ol a{color:var(--mute);font-size:13px}
+::selection{background:rgba(255,115,105,.28)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<nav class="topbar"><div class="in"><span class="brand">Discrete Atlas</span><a href="num/glossary.html">术语表</a><span class="sp"></span></div></nav>
 <div class="wrap">
 <header>
 <h1>Discrete Atlas</h1>
 <p class="sub">几何模拟计算 · 知识架构</p>
-<p class="lead">几何表示、约束动力学、流体与气体求解、数值方法、计算机实现与场景管线，按原理组织成十一块。每个圆是一块，圆内数字是篇数，连线上注明两块之间的关系。</p>
-<div class="map" id="map"><svg id="g" viewBox="0 0 1000 580" role="img" aria-label="十一个主题和它们之间的关系，可以拖动"></svg></div>
+<p class="lead">几何表示、约束动力学、流体与气体求解、数值方法、计算机实现与场景管线，按原理组织成十一块、113 篇。图中大点是块，小点是篇，实线是篇与篇之间的引用，虚线是块与块之间的关系。</p>
+<div class="map" id="map"><svg id="g" viewBox="0 0 1000 640" role="img" aria-label="知识关系图：十一个块与 113 篇文章之间的引用关系"></svg><div class="mapui"><button id="zo" type="button" aria-label="缩小">−</button><button id="zi" type="button" aria-label="放大">+</button><button id="fit" type="button">复位</button></div><div class="tip" id="tip" hidden></div></div>
+<p class="hint">滚轮或双指缩放，拖动空白处平移，拖动节点重排；放大后显示篇名。悬停时只保留相连的节点与连线，点小点打开该篇，点大点跳到该块的篇目。</p>
 <p class="hint">全站不使用人名术语，一律采用说明计算内容的描述性名字，对照见 <a href="num/glossary.html">术语去人名对照表</a>；每页顶栏的“术语表”同样指向这里。</p>
-<p class="hint">拖动一个圆，相连的圆随之移动，松开后复位。悬停时只高亮相连的块，点击跳到该块的篇目。</p>
 </header>
 <main class="hall" id="hall"></main>
 <div class="side"><span>每页顶栏的“Discrete Atlas”回到本页对应的块。</span></div>
 </div>
 <template id="figcss"><style>
-:host{color-scheme:dark;
---paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
---rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
---g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:host{color-scheme:inherit}
 
 *{box-sizing:border-box;min-width:0}
 
@@ -179,17 +204,17 @@ figure.box::before,figure.box::after{--c:var(--mute)}
 .f-sm{font-size:8.5px}
 .f-bv{fill:none;stroke:var(--rule);stroke-width:.8}.f-bv.on{stroke:var(--acc);stroke-dasharray:none}
 .f-q{fill:var(--acc)}
-.f-qv{fill:#8fe3f5;fill-opacity:.55}.f-hcv{fill:rgba(140,210,255,.04)}
+.f-qv{fill:var(--hin);fill-opacity:.55}.f-hcv{fill:rgba(140,210,255,.04)}
 .f-gl{stroke:var(--line);stroke-width:1;fill:none}
 .f-st{fill:none;stroke-linecap:round}
 .f-kv{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--ink)}.f-ke{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--hin)}.f-kf{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--hfl)}
-.f-tr0{fill:none;stroke:#8fe3f5;stroke-width:.9;stroke-opacity:.35;stroke-linecap:round}
-.f-tr{fill:none;stroke:#a6efff;stroke-width:1.1;stroke-opacity:.9;stroke-linecap:round;filter:drop-shadow(0 0 2px rgba(90,200,255,.55))}
-.f-trh{fill:#a6efff;opacity:.7}
-.f-cx{stroke:#8fe3f5;stroke-width:.5;stroke-opacity:.35}
-.f-po{fill:none;stroke:#a6efff;stroke-opacity:.75;stroke-width:.8}
-.f-ge{fill:#a6efff;fill-opacity:.85}
-.f-lb{font:italic 12px Georgia,"Times New Roman",serif;fill:#9fdcec;fill-opacity:.75;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-opacity:.6}
+.f-tr0{fill:none;stroke:var(--hin);stroke-width:.9;stroke-opacity:.35;stroke-linecap:round}
+.f-tr{fill:none;stroke:var(--hin);stroke-width:1.1;stroke-opacity:.9;stroke-linecap:round;filter:drop-shadow(0 0 2px rgba(90,200,255,.55))}
+.f-trh{fill:var(--hin);opacity:.7}
+.f-cx{stroke:var(--hin);stroke-width:.5;stroke-opacity:.35}
+.f-po{fill:none;stroke:var(--hin);stroke-opacity:.75;stroke-width:.8}
+.f-ge{fill:var(--hin);fill-opacity:.85}
+.f-lb{font:italic 12px Georgia,"Times New Roman",serif;fill:var(--hin);fill-opacity:.75;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-opacity:.6}
 .f-sb{font-size:8.5px}
 .f-ld{fill:none;stroke:var(--acc);stroke-width:.8}
 .f-qe{stroke:var(--acc);stroke-width:.8;opacity:.55}
@@ -208,18 +233,18 @@ figure.box::before,figure.box::after{--c:var(--mute)}
 .f-dim{stroke:var(--mute);stroke-width:1}
 .f-eq{margin:26px 0 0;padding-top:16px;border-top:1px solid var(--line);font:13px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 .f-eq span{font:13px -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--mute)}
-.q-lf{fill:none;stroke:#c9c6dd;stroke-opacity:.07;stroke-width:.5}
-.q-pt{fill:#c9c6dd}
-.q-cut{fill:#07060c;fill-opacity:.3;stroke:none}
-.q-keep{fill:#c9c6dd;fill-opacity:.05;stroke:#c9c6dd;stroke-opacity:.3;stroke-width:.6}
-.q-dig{fill:none;stroke:#c9c6dd;stroke-opacity:.16;stroke-width:.6}
-.q-ball{fill:#c9c6dd;fill-opacity:.025;stroke:#c9c6dd;stroke-opacity:.2;stroke-width:.6}
+.q-lf{fill:none;stroke:var(--ink);stroke-opacity:.07;stroke-width:.5}
+.q-pt{fill:var(--ink)}
+.q-cut{fill:var(--paper);fill-opacity:.3;stroke:none}
+.q-keep{fill:var(--ink);fill-opacity:.05;stroke:var(--ink);stroke-opacity:.3;stroke-width:.6}
+.q-dig{fill:none;stroke:var(--ink);stroke-opacity:.16;stroke-width:.6}
+.q-ball{fill:var(--ink);fill-opacity:.025;stroke:var(--ink);stroke-opacity:.2;stroke-width:.6}
 .q-glow{mix-blend-mode:screen}
-.q-fk{fill:#f4f3fa;filter:drop-shadow(0 0 1.2px rgba(220,218,235,.5))}
-.q-fd{fill:#dddbe9}
-.q-rl{stroke:#c9c6dd;stroke-opacity:.28;stroke-width:.5}
-.q-r{font:italic 10px Georgia,"Times New Roman",serif;fill:#c9c6dd;fill-opacity:.6}
-.q-q{fill:#f4f3fa;filter:drop-shadow(0 0 2px rgba(220,218,235,.6))}
+.q-fk{fill:var(--head);filter:drop-shadow(0 0 1.2px rgba(220,218,235,.5))}
+.q-fd{fill:var(--head)}
+.q-rl{stroke:var(--ink);stroke-opacity:.28;stroke-width:.5}
+.q-r{font:italic 10px Georgia,"Times New Roman",serif;fill:var(--ink);fill-opacity:.6}
+.q-q{fill:var(--head);filter:drop-shadow(0 0 2px rgba(220,218,235,.6))}
 
 
 :host{display:block;margin:6px 0 4px;--paper:transparent}.f-col{border-top:1px solid var(--rule);padding-top:12px}.f-col svg{max-width:340px;margin:8px auto 0}.f-hd span{min-height:0}
@@ -268,39 +293,66 @@ it:[['sg','OpenUSD 场景图：数据层、合成运算、语义层','usd-compos
 it:[['cl','压缩与塌缩','compression'],['cl','结构与解构','structure'],['cl','视角主义','perspective'],['cl','语义元：拆解编程术语','semantic'],['cl','范畴论与布尔巴基：修正，不是颠覆','category'],['cl','物理理论层级：从粒子到场到有效理论','physics'],['cl','Lean 4：形式化证明与极限唯一性','lean4'],['cl','AI 的本质：预测器加验证器','ai-essence'],['cl','节点 vs VEX：什么时候该收进 wrangle','node-vs-vex'],['geo','VEX 与 VOP 按语义查找','vex-lookup']]}];
 const E=[['store','nbr','结构决定邻居从哪来'],['nbr','op','邻居是算子的输入'],['op','solve','离散成稀疏矩阵'],['lin','solve','局部线性化后求解'],['lin','op','曲率矩阵的迹'],['solve','part','约束即方程组'],['solve','step','压力投影'],['part','step','同一子步框架'],['param','store','曲线存的是 mesh'],['param','op','在参数域上求导'],['store','mach','布局落到字节'],['solve','mach','SIMD 与矩阵单元'],['meth','mach','节点与 VEX 的取舍'],['store','scene','场景也是一棵树'],['nbr','scene','积分即加权取值'],['scene','mach','调度落到线程']];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const by={};C.forEach(c=>by[c.id]=c);
-const COL={entry:'#e6dfcc',store:'#d9b38c',nbr:'#93c47d',op:'#6fc3d6',lin:'#8fa8e6',solve:'#b1a6ff',part:'#e08a72',step:'#e3b15f',param:'#c9a0dc',mach:'#7fbfa3',meth:'#d68fb0',scene:'#9fb8c8'};
-const NS='http://www.w3.org/2000/svg',svg=document.getElementById('g');
+const by={};C.forEach(c=>by[c.id]=c);const COL={};
+const PE=[["cl/ai-essence.html", "cl/lean4.html"], ["cl/ai-essence.html", "cl/physics.html"], ["cl/ai-essence.html", "con/build-graph.html"], ["cl/category.html", "cl/perspective.html"], ["cl/category.html", "cl/physics.html"], ["cl/compile.html", "cl/cpu-core.html"], ["cl/compile.html", "cl/data-stack.html"], ["cl/compile.html", "cl/mathlib.html"], ["cl/compile.html", "cl/moc.html"], ["cl/compile.html", "cl/node-vs-vex.html"], ["cl/compile.html", "cl/semantic.html"], ["cl/compile.html", "cl/simd.html"], ["cl/compile.html", "cl/vex-opencl.html"], ["cl/compile.html", "geo/spatial-hash.html"], ["cl/compression.html", "cl/data-stack.html"], ["cl/compression.html", "con/layers.html"], ["cl/compression.html", "gas/field-ops.html"], ["cl/cpu-core.html", "cl/data-stack.html"], ["cl/cpu-core.html", "cl/gpu-arch.html"], ["cl/cpu-core.html", "cl/memory.html"], ["cl/cpu-core.html", "cl/moc.html"], ["cl/cpu-core.html", "cl/power.html"], ["cl/cpu-core.html", "cl/simd.html"], ["cl/cpu-core.html", "cl/vex-opencl.html"], ["cl/cpu-core.html", "sg/cpu-material.html"], ["cl/data-stack.html", "cl/memory.html"], ["cl/data-stack.html", "cl/moc.html"], ["cl/data-stack.html", "cl/semantic.html"], ["cl/data-stack.html", "cl/simd.html"], ["cl/data-stack.html", "cl/tiling.html"], ["cl/data-stack.html", "con/dop.html"], ["cl/data-stack.html", "gas/field-ops.html"], ["cl/data-stack.html", "geo/accel-ray.html"], ["cl/data-stack.html", "geo/mesh-halfedge.html"], ["cl/data-stack.html", "geo/pc-query.html"], ["cl/data-stack.html", "geo/spatial-hash.html"], ["cl/data-stack.html", "geo/spgrid.html"], ["cl/data-stack.html", "geo/vex-lookup.html"], ["cl/gpu-arch.html", "cl/memory.html"], ["cl/gpu-arch.html", "cl/moc.html"], ["cl/gpu-arch.html", "cl/power.html"], ["cl/gpu-arch.html", "cl/simd.html"], ["cl/gpu-arch.html", "cl/tiling.html"], ["cl/lean4.html", "cl/physics.html"], ["cl/mathlib.html", "num/decomp.html"], ["cl/mathlib.html", "num/laplacian.html"], ["cl/memory.html", "cl/power.html"], ["cl/memory.html", "geo/attr-cast.html"], ["cl/moc.html", "cl/node-vs-vex.html"], ["cl/moc.html", "cl/power.html"], ["cl/moc.html", "cl/simd.html"], ["cl/moc.html", "cl/vex-opencl.html"], ["cl/moc.html", "geo/spgrid.html"], ["cl/perspective.html", "cl/semantic.html"], ["cl/perspective.html", "con/layers.html"], ["cl/perspective.html", "con/state.html"], ["cl/perspective.html", "geo/structures.html"], ["cl/physics.html", "geo/exterior.html"], ["cl/simd.html", "cl/vex-opencl.html"], ["cl/simd.html", "gas/advect.html"], ["cl/simd.html", "gas/p2g.html"], ["cl/simd.html", "gas/project.html"], ["cl/simd.html", "gas/sparse.html"], ["cl/simd.html", "geo/connectivity.html"], ["cl/simd.html", "geo/spatial-hash.html"], ["cl/simd.html", "num/kernels.html"], ["cl/tiling.html", "gas/ocean-eval.html"], ["cl/tiling.html", "gas/project.html"], ["cl/tiling.html", "num/matrix.html"], ["cl/vex-opencl.html", "con/iterate.html"], ["cl/vex-opencl.html", "geo/spatial-hash.html"], ["con/breaking.html", "con/build-graph.html"], ["con/breaking.html", "con/bullet-types.html"], ["con/breaking.html", "con/dop.html"], ["con/breaking.html", "con/layers.html"], ["con/build-graph.html", "con/bullet-types.html"], ["con/build-graph.html", "con/dop.html"], ["con/bullet-step.html", "con/iterate.html"], ["con/bullet-step.html", "con/layers.html"], ["con/bullet-step.html", "con/matrix.html"], ["con/bullet-step.html", "con/state.html"], ["con/bullet-types.html", "con/dop.html"], ["con/bullet-types.html", "con/matrix.html"], ["con/dop.html", "con/pop-step.html"], ["con/iterate.html", "con/matrix.html"], ["con/iterate.html", "con/pop-step.html"], ["con/iterate.html", "num/diag-dominant.html"], ["con/iterate.html", "num/local-iter.html"], ["con/layers.html", "con/matrix.html"], ["con/layers.html", "con/pop-collide.html"], ["con/layers.html", "con/rod.html"], ["con/layers.html", "con/state.html"], ["con/layers.html", "con/vbd.html"], ["con/layers.html", "gas/project.html"], ["con/matrix.html", "con/state.html"], ["con/matrix.html", "con/vbd.html"], ["con/matrix.html", "geo/connectivity.html"], ["con/matrix.html", "num/fem.html"], ["con/matrix.html", "num/jacobian.html"], ["con/matrix.html", "num/local-iter.html"], ["con/matrix.html", "num/overview.html"], ["con/matrix.html", "num/solve.html"], ["con/pop-collide.html", "con/pop-step.html"], ["con/pop-step.html", "con/state.html"], ["con/pop-step.html", "num/step.html"], ["con/rod.html", "con/state.html"], ["con/state.html", "num/matrix.html"], ["con/state.html", "num/products.html"], ["con/vbd.html", "num/diag-dominant.html"], ["con/vbd.html", "num/jacobian.html"], ["con/vbd.html", "num/local-iter.html"], ["con/vbd.html", "num/overview.html"], ["con/vbd.html", "num/pde.html"], ["gas/advect.html", "gas/burn.html"], ["gas/advect.html", "gas/diffuse.html"], ["gas/advect.html", "gas/dissipation.html"], ["gas/advect.html", "gas/extrapolate.html"], ["gas/advect.html", "gas/forces.html"], ["gas/advect.html", "gas/grid-layout.html"], ["gas/advect.html", "gas/ocean-guide.html"], ["gas/advect.html", "gas/p2g.html"], ["gas/advect.html", "gas/project.html"], ["gas/advect.html", "gas/substep.html"], ["gas/advect.html", "gas/surface.html"], ["gas/advect.html", "geo/exterior.html"], ["gas/advect.html", "geo/volume-index.html"], ["gas/advect.html", "num/derivative.html"], ["gas/advect.html", "num/order.html"], ["gas/advect.html", "num/pde.html"], ["gas/advect.html", "num/step.html"], ["gas/boundary.html", "gas/diffuse.html"], ["gas/boundary.html", "gas/extrapolate.html"], ["gas/boundary.html", "gas/ocean-guide.html"], ["gas/boundary.html", "gas/project.html"], ["gas/boundary.html", "gas/tension.html"], ["gas/boundary.html", "gas/weights.html"], ["gas/burn.html", "gas/field-ops.html"], ["gas/burn.html", "gas/forces.html"], ["gas/burn.html", "gas/project.html"], ["gas/burn.html", "gas/sparse.html"], ["gas/burn.html", "gas/substep.html"], ["gas/burn.html", "sg/volume-shading.html"], ["gas/diffuse.html", "gas/dissipation.html"], ["gas/diffuse.html", "gas/field-ops.html"], ["gas/diffuse.html", "gas/p2g.html"], ["gas/diffuse.html", "gas/project.html"], ["gas/diffuse.html", "gas/substep.html"], ["gas/diffuse.html", "gas/tension.html"], ["gas/diffuse.html", "gas/weights.html"], ["gas/diffuse.html", "geo/diffusion.html"], ["gas/diffuse.html", "num/laplacian.html"], ["gas/diffuse.html", "num/pde.html"], ["gas/dissipation.html", "gas/forces.html"], ["gas/dissipation.html", "gas/p2g.html"], ["gas/dissipation.html", "gas/project.html"], ["gas/dissipation.html", "gas/substep.html"], ["gas/extrapolate.html", "gas/p2g.html"], ["gas/extrapolate.html", "gas/project.html"], ["gas/extrapolate.html", "gas/sparse.html"], ["gas/extrapolate.html", "gas/surface.html"], ["gas/extrapolate.html", "geo/sdf-boolean.html"], ["gas/extrapolate.html", "geo/spatial-hash.html"], ["gas/field-ops.html", "gas/forces.html"], ["gas/field-ops.html", "gas/project.html"], ["gas/field-ops.html", "gas/sparse.html"], ["gas/field-ops.html", "gas/substep.html"], ["gas/field-ops.html", "geo/sdf-boolean.html"], ["gas/field-ops.html", "geo/vdb-nodes.html"], ["gas/field-ops.html", "num/matrix.html"], ["gas/field-ops.html", "num/overview.html"], ["gas/field-ops.html", "num/transform.html"], ["gas/flip-mpm.html", "gas/grid-layout.html"], ["gas/flip-mpm.html", "gas/p2g.html"], ["gas/flip-mpm.html", "geo/volume-index.html"], ["gas/flip-mpm.html", "num/kernels.html"], ["gas/forces.html", "gas/project.html"], ["gas/forces.html", "gas/substep.html"], ["gas/forces.html", "geo/exterior.html"], ["gas/forces.html", "num/step.html"], ["gas/grid-layout.html", "gas/p2g.html"], ["gas/grid-layout.html", "gas/project.html"], ["gas/grid-layout.html", "geo/spatial-hash.html"], ["gas/grid-layout.html", "geo/structures.html"], ["gas/grid-layout.html", "num/finite-diff.html"], ["gas/ocean-eval.html", "gas/ocean-guide.html"], ["gas/ocean-eval.html", "gas/substep.html"], ["gas/ocean-eval.html", "num/fourier.html"], ["gas/ocean-eval.html", "sg/cpu-material.html"], ["gas/ocean-guide.html", "gas/surface.html"], ["gas/ocean-guide.html", "gas/weights.html"], ["gas/p2g.html", "gas/project.html"], ["gas/p2g.html", "gas/sparse.html"], ["gas/p2g.html", "geo/particles-to-volume.html"], ["gas/p2g.html", "num/finite-diff.html"], ["gas/p2g.html", "num/interp.html"], ["gas/p2g.html", "num/kernels.html"], ["gas/p2g.html", "num/overview.html"], ["gas/p2g.html", "num/products.html"], ["gas/project.html", "gas/sparse.html"], ["gas/project.html", "gas/surface.html"], ["gas/project.html", "gas/tension.html"], ["gas/project.html", "gas/weights.html"], ["gas/project.html", "num/diag-dominant.html"], ["gas/project.html", "num/finite-diff.html"], ["gas/project.html", "num/laplacian.html"], ["gas/project.html", "num/local-iter.html"], ["gas/project.html", "num/overview.html"], ["gas/project.html", "num/pde.html"], ["gas/project.html", "num/poisson.html"], ["gas/project.html", "num/solve.html"], ["gas/sparse.html", "gas/surface.html"], ["gas/sparse.html", "geo/spatial-hash.html"], ["gas/sparse.html", "geo/vdb-tree.html"], ["gas/substep.html", "num/local-iter.html"], ["gas/surface.html", "gas/tension.html"], ["gas/surface.html", "gas/weights.html"], ["gas/surface.html", "geo/particles-to-volume.html"], ["gas/surface.html", "sg/volume-shading.html"], ["gas/tension.html", "gas/weights.html"], ["gas/tension.html", "geo/diffusion.html"], ["gas/tension.html", "geo/exterior.html"], ["gas/tension.html", "num/jacobian.html"], ["geo/accel-ray.html", "geo/deform.html"], ["geo/accel-ray.html", "geo/pc-query.html"], ["geo/accel-ray.html", "geo/sdf-boolean.html"], ["geo/accel-ray.html", "geo/spatial-hash.html"], ["geo/accel-ray.html", "geo/spgrid.html"], ["geo/accel-ray.html", "geo/structures.html"], ["geo/accel-ray.html", "geo/vex-lookup.html"], ["geo/accel-ray.html", "geo/volume-index.html"], ["geo/accel-ray.html", "num/interp.html"], ["geo/attr-cast.html", "geo/structures.html"], ["geo/attr-cast.html", "geo/vdb-tree.html"], ["geo/automaton.html", "geo/diffusion.html"], ["geo/automaton.html", "geo/structures.html"], ["geo/channel.html", "geo/curve.html"], ["geo/connectivity.html", "geo/diffusion.html"], ["geo/connectivity.html", "geo/graph.html"], ["geo/connectivity.html", "geo/mesh-halfedge.html"], ["geo/connectivity.html", "geo/pc-query.html"], ["geo/connectivity.html", "geo/structures.html"], ["geo/connectivity.html", "geo/vdb-nodes.html"], ["geo/curve.html", "geo/gradient-normal.html"], ["geo/curve.html", "geo/nurbs-brep.html"], ["geo/curve.html", "geo/structures.html"], ["geo/deform.html", "geo/energy.html"], ["geo/deform.html", "geo/pc-query.html"], ["geo/diffusion.html", "geo/energy.html"], ["geo/diffusion.html", "geo/exterior.html"], ["geo/diffusion.html", "geo/gradient-normal.html"], ["geo/diffusion.html", "geo/mesh-halfedge.html"], ["geo/diffusion.html", "geo/pc-query.html"], ["geo/diffusion.html", "geo/remesh.html"], ["geo/diffusion.html", "geo/spgrid.html"], ["geo/diffusion.html", "geo/structures.html"], ["geo/diffusion.html", "geo/vdb-nodes.html"], ["geo/diffusion.html", "geo/volume-index.html"], ["geo/diffusion.html", "num/fourier.html"], ["geo/diffusion.html", "num/laplacian.html"], ["geo/energy.html", "geo/graph.html"], ["geo/energy.html", "geo/remesh.html"], ["geo/energy.html", "geo/structures.html"], ["geo/energy.html", "geo/uv.html"], ["geo/exterior.html", "geo/gradient-normal.html"], ["geo/exterior.html", "geo/structures.html"], ["geo/exterior.html", "geo/vdb-nodes.html"], ["geo/exterior.html", "num/derivative.html"], ["geo/exterior.html", "num/finite-diff.html"], ["geo/exterior.html", "num/laplacian.html"], ["geo/gradient-normal.html", "geo/mesh-topology.html"], ["geo/gradient-normal.html", "geo/sdf-boolean.html"], ["geo/gradient-normal.html", "geo/vdb-nodes.html"], ["geo/gradient-normal.html", "geo/volume-index.html"], ["geo/gradient-normal.html", "num/jacobian.html"], ["geo/gradient-normal.html", "sg/volume-shading.html"], ["geo/graph.html", "geo/mesh-halfedge.html"], ["geo/graph.html", "geo/spatial-hash.html"], ["geo/graph.html", "geo/structures.html"], ["geo/instance.html", "geo/structures.html"], ["geo/mesh-halfedge.html", "geo/mesh-topology.html"], ["geo/mesh-halfedge.html", "geo/pc-query.html"], ["geo/mesh-halfedge.html", "geo/structures.html"], ["geo/mesh-halfedge.html", "geo/vex-lookup.html"], ["geo/mesh-halfedge.html", "geo/volume-index.html"], ["geo/mesh-topology.html", "geo/remesh.html"], ["geo/mesh-topology.html", "geo/sdf-boolean.html"], ["geo/mesh-topology.html", "num/interp.html"], ["geo/nurbs-brep.html", "geo/remesh.html"], ["geo/nurbs-brep.html", "num/interp.html"], ["geo/particles-to-volume.html", "geo/pc-query.html"], ["geo/particles-to-volume.html", "geo/sdf-boolean.html"], ["geo/particles-to-volume.html", "geo/spatial-hash.html"], ["geo/particles-to-volume.html", "geo/vdb-nodes.html"], ["geo/pc-query.html", "geo/spatial-hash.html"], ["geo/pc-query.html", "geo/structures.html"], ["geo/pc-query.html", "geo/vex-lookup.html"], ["geo/pc-query.html", "num/kernels.html"], ["geo/remesh.html", "geo/uv.html"], ["geo/sdf-boolean.html", "geo/structures.html"], ["geo/sdf-boolean.html", "geo/vdb-nodes.html"], ["geo/sdf-boolean.html", "geo/vdb-tree.html"], ["geo/spatial-hash.html", "geo/vdb-tree.html"], ["geo/spatial-hash.html", "num/matrix.html"], ["geo/spgrid.html", "geo/vdb-tree.html"], ["geo/structures.html", "geo/vdb-tree.html"], ["geo/structures.html", "geo/vex-lookup.html"], ["geo/structures.html", "geo/volume-index.html"], ["geo/vdb-nodes.html", "geo/vdb-tree.html"], ["geo/vdb-tree.html", "geo/volume-index.html"], ["geo/vex-lookup.html", "num/interp.html"], ["geo/vex-lookup.html", "num/matrix.html"], ["geo/vex-lookup.html", "num/products.html"], ["num/autodiff.html", "num/derivative.html"], ["num/autodiff.html", "num/jacobian.html"], ["num/decomp.html", "num/fem.html"], ["num/decomp.html", "num/jacobian.html"], ["num/decomp.html", "num/local-iter.html"], ["num/decomp.html", "num/matrix.html"], ["num/decomp.html", "num/solve.html"], ["num/derivative.html", "num/finite-diff.html"], ["num/derivative.html", "num/jacobian.html"], ["num/derivative.html", "num/order.html"], ["num/derivative.html", "num/step.html"], ["num/diag-dominant.html", "num/fem.html"], ["num/diag-dominant.html", "num/laplacian.html"], ["num/diag-dominant.html", "num/local-iter.html"], ["num/diag-dominant.html", "num/order.html"], ["num/diag-dominant.html", "num/overview.html"], ["num/diag-dominant.html", "num/poisson.html"], ["num/diag-dominant.html", "num/solve.html"], ["num/fem.html", "num/finite-diff.html"], ["num/fem.html", "num/kernels.html"], ["num/fem.html", "num/laplacian.html"], ["num/fem.html", "num/local-iter.html"], ["num/fem.html", "num/overview.html"], ["num/fem.html", "num/solve.html"], ["num/finite-diff.html", "num/interp.html"], ["num/finite-diff.html", "num/jacobian.html"], ["num/finite-diff.html", "num/kernels.html"], ["num/finite-diff.html", "num/laplacian.html"], ["num/finite-diff.html", "num/matrix.html"], ["num/finite-diff.html", "num/order.html"], ["num/finite-diff.html", "num/overview.html"], ["num/finite-diff.html", "num/pde.html"], ["num/finite-diff.html", "num/poisson.html"], ["num/fourier.html", "num/laplacian.html"], ["num/fourier.html", "num/matrix.html"], ["num/fourier.html", "num/poisson.html"], ["num/fourier.html", "num/products.html"], ["num/interp.html", "num/kernels.html"], ["num/interp.html", "num/overview.html"], ["num/interp.html", "num/step.html"], ["num/interp.html", "num/transform.html"], ["num/interp.html", "sg/volume-shading.html"], ["num/jacobian.html", "num/laplacian.html"], ["num/jacobian.html", "num/matrix.html"], ["num/jacobian.html", "num/overview.html"], ["num/jacobian.html", "num/solve.html"], ["num/kernels.html", "num/matrix.html"], ["num/kernels.html", "num/overview.html"], ["num/kernels.html", "num/products.html"], ["num/laplacian.html", "num/local-iter.html"], ["num/laplacian.html", "num/overview.html"], ["num/laplacian.html", "num/pde.html"], ["num/laplacian.html", "num/poisson.html"], ["num/local-iter.html", "num/order.html"], ["num/local-iter.html", "num/overview.html"], ["num/local-iter.html", "num/pde.html"], ["num/local-iter.html", "num/poisson.html"], ["num/local-iter.html", "num/solve.html"], ["num/matrix.html", "num/overview.html"], ["num/matrix.html", "num/products.html"], ["num/matrix.html", "num/transform.html"], ["num/order.html", "num/step.html"], ["num/overview.html", "num/pde.html"], ["num/overview.html", "num/poisson.html"], ["num/overview.html", "num/step.html"], ["num/pde.html", "num/poisson.html"], ["num/pde.html", "num/step.html"], ["num/poisson.html", "num/solve.html"], ["sg/camera.html", "sg/lighting.html"], ["sg/camera.html", "sg/render-settings.html"], ["sg/camera.html", "sg/usd-compose.html"], ["sg/comp-color.html", "sg/openpbr.html"], ["sg/cpu-material.html", "sg/material-integral.html"], ["sg/material-integral.html", "sg/openpbr.html"], ["sg/material-integral.html", "sg/volume-shading.html"], ["sg/openpbr.html", "sg/volume-shading.html"], ["sg/render-settings.html", "sg/usd-compose.html"], ["sg/render-settings.html", "sg/volume-shading.html"]];
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('g'),tip=document.getElementById('tip');
 const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
-const N=C.map(c=>{const hx=70+(c.x-120)/760*860,hy=56+(c.y-60)/410*440;return c.node={c,hx,hy,x:hx,y:hy,vx:0,vy:0,r:22+Math.sqrt(c.it.length)*5}});
-const L=E.map(e=>{const a=by[e[0]].node,b=by[e[1]].node;return{a,b,L:Math.hypot(a.hx-b.hx,a.hy-b.hy),t:e[2]}});
-const gl=mk('g',{},svg),gt=mk('g',{},svg),gn=mk('g',{},svg);
-L.forEach(l=>{l.el=mk('line',{class:'lk'},gl);l.tx=mk('text',{class:'ll','text-anchor':'middle'},gt);l.tx.textContent=l.t});
-N.forEach(n=>{const a=mk('a',{class:'nd',style:'--c:'+COL[n.c.id],href:'#'+n.c.id,'aria-label':n.c.n+'，'+n.c.it.length+' 篇'},gn);n.el=a;mk('circle',{r:n.r},a);
-const ct=mk('text',{class:'ct','text-anchor':'middle',y:4.5},a);ct.textContent=n.c.it.length;const nm=mk('text',{class:'nm','text-anchor':'middle',y:n.r+17},a);nm.textContent=n.c.n});
-const nb=new Map(N.map(n=>[n,new Set([n])]));L.forEach(l=>{nb.get(l.a).add(l.b);nb.get(l.b).add(l.a)});
-function draw(){L.forEach(l=>{l.el.setAttribute('x1',l.a.x.toFixed(1));l.el.setAttribute('y1',l.a.y.toFixed(1));l.el.setAttribute('x2',l.b.x.toFixed(1));l.el.setAttribute('y2',l.b.y.toFixed(1));l.tx.setAttribute('x',((l.a.x+l.b.x)/2).toFixed(1));l.tx.setAttribute('y',((l.a.y+l.b.y)/2+3.5).toFixed(1))});
-N.forEach(n=>n.el.setAttribute('transform',`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`))}
-let drag=null,run=false;
-function tick(){let e=0;
-L.forEach(l=>{const dx=l.b.x-l.a.x,dy=l.b.y-l.a.y,d=Math.hypot(dx,dy)||1,f=(d-l.L)/d*.05;l.a.vx+=dx*f;l.a.vy+=dy*f;l.b.vx-=dx*f;l.b.vy-=dy*f});
-for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const p=N[i],o=N[j],dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1,m=p.r+o.r+34;if(d<m){const f=(m-d)/d*.25;p.vx+=dx*f;p.vy+=dy*f;o.vx-=dx*f;o.vy-=dy*f}}
-N.forEach(n=>{if(n===drag){n.vx=n.vy=0;return}n.vx+=(n.hx-n.x)*.012;n.vy+=(n.hy-n.y)*.012;n.vx*=.8;n.vy*=.8;n.x+=n.vx;n.y+=n.vy;n.x=Math.min(Math.max(n.x,n.r+6),994-n.r);n.y=Math.min(Math.max(n.y,n.r+6),550-n.r);e+=Math.abs(n.vx)+Math.abs(n.vy)+Math.abs(n.x-n.hx)+Math.abs(n.y-n.hy)});return e}
-const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function loop(){const e=tick();draw();if(drag||e>.3)requestAnimationFrame(loop);else{N.forEach(n=>{if(still){n.x=n.hx;n.y=n.hy}});draw();run=false}}
-const go=()=>{if(!run){run=true;requestAnimationFrame(loop)}};
-draw();
-new ResizeObserver(()=>{const s=svg.clientWidth/1000;svg.style.setProperty('--u',(1/Math.min(Math.max(s,.75),1.15)).toFixed(3))}).observe(svg);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const W=1000,H=640,CX=W/2,CY=H/2;
+const nodes=[],idx={},edges=[];
+C.forEach((c,i)=>{const a=i/C.length*Math.PI*2-Math.PI/2;const n={id:'#'+c.id,hub:true,c,lab:c.n,x:CX+Math.cos(a)*250,y:CY+Math.sin(a)*190,vx:0,vy:0,m:4};nodes.push(n);idx[n.id]=n});
+C.forEach(c=>c.it.forEach(t=>{const h=idx['#'+c.id],id=t[0]+'/'+t[2]+'.html';const n={id,hub:false,c,lab:t[1],x:h.x+(rnd()-.5)*80,y:h.y+(rnd()-.5)*80,vx:0,vy:0,m:1};nodes.push(n);idx[id]=n;edges.push({a:h,b:n,L:46,k:.1,t:'h'})}));
+PE.forEach(e=>{const a=idx[e[0]],b=idx[e[1]];if(a&&b)edges.push({a,b,L:a.c===b.c?70:120,k:a.c===b.c?.03:.012,t:'p'})});
+E.forEach(e=>{const a=idx['#'+e[0]],b=idx['#'+e[1]];edges.push({a,b,L:230,k:.02,t:'b',lab:e[2]})});
+const nb=new Map(nodes.map(n=>[n,new Set([n])]));edges.forEach(e=>{nb.get(e.a).add(e.b);nb.get(e.b).add(e.a)});
+nodes.forEach(n=>{const d=nb.get(n).size-1;n.r=n.hub?5+Math.sqrt(n.c.it.length)*1.3:1.8+Math.sqrt(d)*.55});
+const view=mk('g',{class:'vw'},svg),gl=mk('g',{},view),gb=mk('g',{},view),gn=mk('g',{},view),gt=mk('g',{},view);
+edges.forEach(e=>{e.el=mk('line',{class:'lk '+e.t},e.t==='b'?gb:gl);if(e.lab){e.tx=mk('text',{class:'el','text-anchor':'middle'},gt);e.tx.textContent=e.lab}});
+nodes.forEach(n=>{const a=mk('a',{class:n.hub?'nd hub':'nd pg',href:n.hub?n.id:n.id,'aria-label':n.hub?n.lab+'，'+n.c.it.length+' 篇':n.lab},gn);n.el=a;n.ci=mk('circle',{r:n.r},a);
+n.tl=mk('text',{class:'nl','text-anchor':'middle',y:n.r+(n.hub?15:11)},a);n.tl.textContent=n.lab});
+let k=1,tx=0,ty=0,alpha=1,run=false,drag=null,hov=null;
+function apply(){view.setAttribute('transform',`translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k.toFixed(3)})`);svg.style.setProperty('--k',k);svg.classList.toggle('zin',k>1.5)}
+function draw(){edges.forEach(e=>{e.el.setAttribute('x1',e.a.x.toFixed(1));e.el.setAttribute('y1',e.a.y.toFixed(1));e.el.setAttribute('x2',e.b.x.toFixed(1));e.el.setAttribute('y2',e.b.y.toFixed(1));if(e.tx){e.tx.setAttribute('x',((e.a.x+e.b.x)/2).toFixed(1));e.tx.setAttribute('y',((e.a.y+e.b.y)/2-4).toFixed(1))}});
+nodes.forEach(n=>n.el.setAttribute('transform',`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`))}
+function tick(){const N=nodes.length;
+for(let i=0;i<N;i++){const p=nodes[i];for(let j=i+1;j<N;j++){const o=nodes[j];let dx=p.x-o.x,dy=p.y-o.y,d2=dx*dx+dy*dy;if(d2>160000)continue;if(d2<1){dx=rnd()-.5;dy=rnd()-.5;d2=1}
+const d=Math.sqrt(d2),f=(p.hub&&o.hub?9000:p.hub||o.hub?500:260)/d2*alpha,fx=dx/d*f,fy=dy/d*f;p.vx+=fx/p.m;p.vy+=fy/p.m;o.vx-=fx/o.m;o.vy-=fy/o.m;
+const mn=p.r+o.r+3;if(d<mn){const s=(mn-d)/d*.5;p.vx+=dx*s/p.m;p.vy+=dy*s/p.m;o.vx-=dx*s/o.m;o.vy-=dy*s/o.m}}}
+edges.forEach(e=>{const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,d=Math.hypot(dx,dy)||1,f=(d-e.L)*e.k*alpha,fx=dx/d*f,fy=dy/d*f;e.a.vx+=fx/e.a.m;e.a.vy+=fy/e.a.m;e.b.vx-=fx/e.b.m;e.b.vy-=fy/e.b.m});
+nodes.forEach(n=>{n.vx+=(CX-n.x)*.003*alpha;n.vy+=(CY-n.y)*.0045*alpha;if(n===drag){n.vx=n.vy=0;return}n.vx*=.62;n.vy*=.62;n.x+=n.vx;n.y+=n.vy});
+alpha=Math.max(alpha*.985,drag?.3:0)}
+function loop(){tick();draw();if(alpha>.02||drag)requestAnimationFrame(loop);else run=false}
+const go=a=>{alpha=Math.max(alpha,a);if(!run){run=true;requestAnimationFrame(loop)}};
+for(let i=0;i<260;i++)tick();alpha=.25;
+function fit(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;nodes.forEach(n=>{x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x);y1=Math.max(y1,n.y)});
+k=Math.min((W-80)/(x1-x0),(H-80)/(y1-y0),1.3);tx=W/2-k*(x0+x1)/2;ty=H/2-k*(y0+y1)/2;apply()}
+draw();fit();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)go(.25);
 const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
-let down=null,moved=false;
-svg.addEventListener('pointerdown',e=>{const a=e.target.closest('.nd');if(!a)return;e.preventDefault();drag=N.find(n=>n.el===a);const p=pt(e);down=[p.x,p.y,drag.x,drag.y];moved=false;a.classList.add('dr');svg.setPointerCapture(e.pointerId);hl(drag);go()});
-svg.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);if(Math.hypot(p.x-down[0],p.y-down[1])>3)moved=true;drag.x=down[2]+p.x-down[0];drag.y=down[3]+p.y-down[1]});
-const up=()=>{if(drag){drag.el.classList.remove('dr');drag=null;hl(null);go()}};
+const toW=p=>({x:(p.x-tx)/k,y:(p.y-ty)/k});
+function hl(n){hov=n;svg.classList.toggle('hov',!!n);const s=n?nb.get(n):null;nodes.forEach(p=>{p.el.classList.toggle('on',!!s&&s.has(p));p.el.classList.toggle('me',p===n)});
+edges.forEach(e=>{const on=!!n&&(e.a===n||e.b===n);e.el.classList.toggle('on',on);e.tx&&e.tx.classList.toggle('on',on)});
+if(n&&!n.hub){tip.textContent=n.c.n+' · '+n.lab;tip.hidden=false}else if(n){tip.textContent=n.lab+' · '+n.c.it.length+' 篇';tip.hidden=false}else tip.hidden=true}
+const ptrs=new Map();let pan=null,pinch=null,moved=false;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,pt(e));moved=false;
+if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k,tx,ty,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};drag=null;pan=null;return}
+const a=e.target.closest('.nd');const p=pt(e);
+if(a){e.preventDefault();drag=nodes.find(n=>n.el===a);const w=toW(p);drag.ox=drag.x-w.x;drag.oy=drag.y-w.y;drag.sx=p.x;drag.sy=p.y;hl(drag);go(.3)}
+else pan={x:p.x,y:p.y,tx,ty}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=pt(e);ptrs.set(e.pointerId,p);
+if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),nk=Math.min(Math.max(pinch.k*d/pinch.d,.4),5);tx=pinch.cx-(pinch.cx-pinch.tx)*nk/pinch.k;ty=pinch.cy-(pinch.cy-pinch.ty)*nk/pinch.k;k=nk;apply();moved=true;return}
+if(drag){if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>3)moved=true;const w=toW(p);drag.x=w.x+drag.ox;drag.y=w.y+drag.oy;draw()}
+else if(pan){if(Math.hypot(p.x-pan.x,p.y-pan.y)>3)moved=true;tx=pan.tx+p.x-pan.x;ty=pan.ty+p.y-pan.y;apply()}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(drag){const d=drag;drag=null;if(!moved){if(d.hub)location.hash=d.c.id;else location.href=d.id}hl(null);go(.1)}pan=null};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-svg.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false}},true);
-const hl=n=>{svg.classList.toggle('hov',!!n);const s=n?nb.get(n):null;N.forEach(p=>{p.el.classList.toggle('on',!!s&&s.has(p));p.el.classList.toggle('me',p===n)});L.forEach(l=>{const on=!!n&&(l.a===n||l.b===n);l.el.classList.toggle('on',on);l.tx.classList.toggle('on',on)})};
-N.forEach(n=>{n.el.addEventListener('pointerenter',()=>{if(!drag)hl(n)});n.el.addEventListener('pointerleave',()=>{if(!drag)hl(null)});n.el.addEventListener('focus',()=>hl(n));n.el.addEventListener('blur',()=>hl(null))});
-const FIG={store:'<div class="cov"><iframe src="ix/topolink-slots.html" title="槽位、序号与页内存" loading="lazy" style="width:100%;height:680px;border:0;display:block;border-radius:6px;background:transparent"></iframe></div><div class="fig" data-f="0"></div>',nbr:'<div class="fig" data-f="1"></div><div class="fig" data-f="2"></div>',op:'<div class="fig" data-f="3"></div>',lin:'<div class="fig" data-f="4"></div>',solve:'<div class="fig" data-f="5"></div>',part:'<div class="fig" data-f="6"></div>',step:'<div class="fig" data-f="7"></div>',param:'<div class="fig" data-f="8"></div>',mach:'<div class="fig" data-f="9"></div>',scene:'<div class="fig" data-f="10"></div>'};
+svg.addEventListener('click',e=>{if(e.target.closest('.nd'))e.preventDefault()},true);
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=pt(e),nk=Math.min(Math.max(k*Math.exp(-e.deltaY*.0015),.4),5);tx=p.x-(p.x-tx)*nk/k;ty=p.y-(p.y-ty)*nk/k;k=nk;apply()},{passive:false});
+nodes.forEach(n=>{n.el.addEventListener('pointerenter',()=>{if(!drag&&!pan)hl(n)});n.el.addEventListener('pointerleave',()=>{if(!drag)hl(null)});n.el.addEventListener('focus',()=>hl(n));n.el.addEventListener('blur',()=>hl(null));
+n.el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(n.hub)location.hash=n.c.id;else location.href=n.id}})});
+document.getElementById('fit').addEventListener('click',()=>{fit()});
+document.getElementById('zi').addEventListener('click',()=>{const nk=Math.min(k*1.3,5);tx=W/2-(W/2-tx)*nk/k;ty=H/2-(H/2-ty)*nk/k;k=nk;apply()});
+document.getElementById('zo').addEventListener('click',()=>{const nk=Math.max(k/1.3,.4);tx=W/2-(W/2-tx)*nk/k;ty=H/2-(H/2-ty)*nk/k;k=nk;apply()});
+
+const FIG={"store": "<a class=\"cov\" href=\"cl/data-stack.html\"><svg class=\"sk\" viewBox=\"0 0 330 132\" role=\"img\" aria-label=\"槽位指向分页内存的示意：一排槽位，每页连续存放 x、y、z 分量，中间有空洞\"><circle cx=\"25\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"45\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"65\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"85\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"105\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"125\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"145\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"165\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"185\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"205\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"225\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"245\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"265\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"285\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><circle cx=\"305\" cy=\"16\" r=\"3.2\" fill=\"var(--mute)\"/><path d=\"M25 20 V52\" stroke=\"var(--acc)\" stroke-opacity=\".6\" stroke-width=\"1\"/><path d=\"M125 20 V52\" stroke=\"var(--acc)\" stroke-opacity=\".6\" stroke-width=\"1\"/><path d=\"M225 20 V52\" stroke=\"var(--acc)\" stroke-opacity=\".6\" stroke-width=\"1\"/><g transform=\"translate(24 52)\"><rect width=\"82\" height=\"70\" rx=\"6\" fill=\"none\" stroke=\"var(--rule)\"/><rect x=\"8\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"none\" stroke=\"var(--faint)\" stroke-dasharray=\"2 2\"/><rect x=\"64\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/></g><g transform=\"translate(124 52)\"><rect width=\"82\" height=\"70\" rx=\"6\" fill=\"none\" stroke=\"var(--rule)\"/><rect x=\"8\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"none\" stroke=\"var(--faint)\" stroke-dasharray=\"2 2\"/><rect x=\"36\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"none\" stroke=\"var(--faint)\" stroke-dasharray=\"2 2\"/><rect x=\"50\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/></g><g transform=\"translate(224 52)\"><rect width=\"82\" height=\"70\" rx=\"6\" fill=\"none\" stroke=\"var(--rule)\"/><rect x=\"8\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"8\" width=\"10\" height=\"10\" rx=\"2\" fill=\"none\" stroke=\"var(--faint)\" stroke-dasharray=\"2 2\"/><rect x=\"8\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"22\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"36\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"8\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"22\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/><rect x=\"36\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hin)\" fill-opacity=\".7\"/><rect x=\"50\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--acc)\" fill-opacity=\".7\"/><rect x=\"64\" y=\"50\" width=\"10\" height=\"10\" rx=\"2\" fill=\"var(--hfl)\" fill-opacity=\".7\"/></g></svg><span>完整交互图在《数据栈：模拟状态 → 字节》</span></a><div class=\"fig\" data-f=\"0\"></div>", "nbr": "<div class=\"fig\" data-f=\"1\"></div><div class=\"fig\" data-f=\"2\"></div>", "op": "<div class=\"fig\" data-f=\"3\"></div>", "lin": "<div class=\"fig\" data-f=\"4\"></div>", "solve": "<div class=\"fig\" data-f=\"5\"></div>", "part": "<div class=\"fig\" data-f=\"6\"></div>", "step": "<div class=\"fig\" data-f=\"7\"></div>", "param": "<div class=\"fig\" data-f=\"8\"></div>", "mach": "<div class=\"fig\" data-f=\"9\"></div>", "scene": "<div class=\"fig\" data-f=\"10\"></div>"};
 document.getElementById('hall').innerHTML=C.map(c=>{const nbs=E.filter(e=>e[0]===c.id||e[1]===c.id).map(e=>{const o=by[e[0]===c.id?e[1]:e[0]];return `<a href="#${o.id}">${esc(o.n)}</a>（${esc(e[2])}）`});
 return `<article class="mod" id="${c.id}" style="--c:${COL[c.id]}"><div class="tab">${c.en}</div><div class="box">
 <h2>${esc(c.n)}</h2><p class="desc">${esc(c.d)}</p>${FIG[c.id]||''}

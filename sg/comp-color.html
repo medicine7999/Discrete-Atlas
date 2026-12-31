@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <style id="ixf-css">
 .ixf{margin:2.2em 0;padding:34px 0 10px}
 .ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
@@ -78,9 +77,59 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#scene">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="lighting.html" aria-label="上一篇">←</a><a href="taskgraph.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#scene">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="lighting.html" aria-label="上一篇">←</a><a href="taskgraph.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#scene" style="color:inherit;text-decoration:none">场景与管线</a></div><h1>合成与色彩：Nuke 的原子操作与 ACES</h1></div>
 <article>
@@ -139,7 +188,89 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tbody>
 </table></div>
 <p>与 Write 对称的输入节点 Read 不是从这七类延伸出来的；Viewer、3D、Deep、粒子与机器学习节点也不在这个体系内。七类是 2D 处理类节点的心智模型，而非 Nuke 全部节点的严格分类。</p>
-<figure class="ixg box"><span class="tag">图 · Nuke 节点截图</span><div class="ims"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/2-2-image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/2-image.png" alt="配图 2" loading="lazy"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/2-2-2-image.png" alt="配图 3" loading="lazy"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/image.png" alt="配图 4" loading="lazy"></div></figure>
+<figure class="f-img-comp-color-1 box"><span class="tag">图 · 七个基础节点的输入</span>
+<style>
+.f-img-comp-color-1{margin:2.2em 0;padding:34px 20px 18px}
+.f-img-comp-color-1 svg{width:100%;height:auto;display:block}
+.f-img-comp-color-1 .nb{fill:var(--plane);stroke:var(--rule);stroke-width:1}
+.f-img-comp-color-1 .nn{font:10.5px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;fill:var(--ink)}
+.f-img-comp-color-1 .dl{font:10.5px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;fill:var(--mute)}
+.f-img-comp-color-1 .pin{stroke:var(--ink);stroke-width:1.2}
+.f-img-comp-color-1 .pl{font:600 10.5px ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;fill:var(--acc)}
+.f-img-comp-color-1 .tri{fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 112" role="img" aria-label="七个 Nuke 节点排成一行：Merge 与 Copy 顶部有 A、B 两个输入，Roto 的输入名为 bg，Grade、Transform、Blur、Write 只有一个主输入；Merge、Grade、Roto、Blur、Copy 右侧还有 mask 输入；节点下方括号内是节点上显示的当前设置">
+<line class="pin" x1="13.2" y1="22" x2="24.0" y2="51"/><text class="pl" x="18.6" y="44" text-anchor="middle">A</text>
+<line class="pin" x1="58.8" y1="22" x2="48.0" y2="51"/><text class="pl" x="53.4" y="44" text-anchor="middle">B</text>
+<rect class="nb" x="5.0" y="52" width="62" height="24"/>
+<text class="nn" x="36.0" y="68" text-anchor="middle">Merge1</text>
+<path class="tri" d="M32.0 77 L40.0 77 L36.0 83z"/>
+<path class="tri" d="M68.0 64 L73.0 60 L73.0 68z"/>
+<text class="dl" x="36.0" y="98" text-anchor="middle">(over)</text>
+<line class="pin" x1="104.0" y1="22" x2="114.0" y2="51"/>
+<rect class="nb" x="83.0" y="52" width="62" height="24"/>
+<text class="nn" x="114.0" y="68" text-anchor="middle">Grade1</text>
+<path class="tri" d="M110.0 77 L118.0 77 L114.0 83z"/>
+<path class="tri" d="M146.0 64 L151.0 60 L151.0 68z"/>
+<line class="pin" x1="182.0" y1="22" x2="192.0" y2="51"/>
+<rect class="nb" x="161.0" y="52" width="62" height="24"/>
+<text class="nn" x="192.0" y="68" text-anchor="middle">Transform1</text>
+<path class="tri" d="M188.0 77 L196.0 77 L192.0 83z"/>
+<line class="pin" x1="260.0" y1="22" x2="270.0" y2="51"/>
+<text class="pl" x="258.0" y="44" text-anchor="end">bg</text>
+<rect class="nb" x="239.0" y="52" width="62" height="24"/>
+<text class="nn" x="270.0" y="68" text-anchor="middle">Roto1</text>
+<path class="tri" d="M266.0 77 L274.0 77 L270.0 83z"/>
+<path class="tri" d="M302.0 64 L307.0 60 L307.0 68z"/>
+<text class="dl" x="270.0" y="98" text-anchor="middle">(alpha)</text>
+<line class="pin" x1="338.0" y1="22" x2="348.0" y2="51"/>
+<rect class="nb" x="317.0" y="52" width="62" height="24"/>
+<text class="nn" x="348.0" y="68" text-anchor="middle">Blur1</text>
+<path class="tri" d="M344.0 77 L352.0 77 L348.0 83z"/>
+<path class="tri" d="M380.0 64 L385.0 60 L385.0 68z"/>
+<text class="dl" x="348.0" y="98" text-anchor="middle">(all)</text>
+<line class="pin" x1="403.2" y1="22" x2="414.0" y2="51"/><text class="pl" x="408.6" y="44" text-anchor="middle">A</text>
+<line class="pin" x1="448.8" y1="22" x2="438.0" y2="51"/><text class="pl" x="443.4" y="44" text-anchor="middle">B</text>
+<rect class="nb" x="395.0" y="52" width="62" height="24"/>
+<text class="nn" x="426.0" y="68" text-anchor="middle">Copy1</text>
+<path class="tri" d="M422.0 77 L430.0 77 L426.0 83z"/>
+<path class="tri" d="M458.0 64 L463.0 60 L463.0 68z"/>
+<text class="dl" x="426.0" y="98" text-anchor="middle">(alpha → alpha)</text>
+<line class="pin" x1="494.0" y1="22" x2="504.0" y2="51"/>
+<rect class="nb" x="473.0" y="52" width="62" height="24"/>
+<text class="nn" x="504.0" y="68" text-anchor="middle">Write1</text>
+<path class="tri" d="M500.0 77 L508.0 77 L504.0 83z"/>
+</svg>
+<figcaption>顶部斜线是输入，底部小三角是输出，右侧小三角是 mask 输入（Transform 与 Write 没有）。Merge 与 Copy 有 A、B 两个图像输入，是七个中仅有的双输入节点；Roto 的输入名为 bg。括号内是节点上显示的当前设置：Merge 的 operation（默认 over），Roto 输出的通道（alpha），Blur 作用的通道（all），Copy 把 A 的 alpha 拷到 B 的 alpha。</figcaption>
+</figure>
+<p>处理节点的参数面板以 Blur 为例：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header"><th>参数</th><th>值</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr class="odd"><td><code>channels</code></td><td>all</td><td>作用的通道集合</td></tr>
+<tr class="even"><td><code>size</code></td><td>0</td><td>模糊半径（像素），0 即不模糊</td></tr>
+<tr class="odd"><td><code>filter</code></td><td>gaussian</td><td>卷积核类型</td></tr>
+<tr class="even"><td><code>mask</code></td><td>none</td><td>限制作用区域的遮罩通道</td></tr>
+<tr class="odd"><td><code>mix</code></td><td>1</td><td>处理结果与输入的混合比例，1 为完全使用处理结果</td></tr>
+</tbody>
+</table></div>
+<p>Copy 的面板在通道映射之后是 Layer Copy、Set BBox to、mask、(un)premult by、mix；mask 与 mix 是这类处理节点共有的末尾参数。</p>
+<p>最小的合成网络由两路输入经一个 Merge 合并：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header"><th>顺序</th><th>节点</th><th>名字</th><th>作用</th></tr>
+</thead>
+<tbody>
+<tr class="odd"><td>1</td><td>Read</td><td><code>Read2</code></td><td>读前景序列 <code>bb8_0071.png</code>（PNG，带 alpha）</td></tr>
+<tr class="even"><td>2</td><td>Grade</td><td><code>Grade2</code></td><td>只对前景调色，背景不受影响</td></tr>
+<tr class="odd"><td>3</td><td>Read</td><td><code>Read1</code></td><td>读背景 <code>BG.tga</code></td></tr>
+<tr class="even"><td>4</td><td>Merge（over）</td><td><code>Merge2</code></td><td>调色后的前景接 A，背景接 B，输出 A over B</td></tr>
+<tr class="odd"><td>5</td><td>Viewer</td><td><code>Viewer1</code></td><td>查看结果，格式 HD_720（1280 × 720），通道 rgba</td></tr>
+</tbody>
+</table></div>
+<p>Viewer 顶部的通道显示菜单默认 RGB，可切换为 Red、Green、Blue、Alpha、Luminance、Matte overlay，快捷键依次为 r、g、b、a、y、m。</p>
 <p>按基础节点重搭 Keylight 时，色差抠像约等于 G − max(R, B) 再裁定黑白点，去溢色是 G = min(G, (R + B)/2)，全部是逐像素运算，可以手工搭建，只是不保证与 Keylight 逐像素一致。七类节点在 Copernicus 中的对应：Merge → Blend，Grade → Color Correct / Remap，Transform → Transform 2D，Roto → Rasterize Curves / SDF Shape，Blur → Blur / Dilate Erode，Copy → Channel Split / Join，Write → ROP Image Output，另加 Read → File。</p>
 <p>Nuke 迁到 Copernicus 时有四处思路差异。第一，Roto 在 Houdini 中不是手绘，而是几何光栅化：遮罩形状在 SOP 中用曲线或几何体制作，再用 Rasterize Curves 或 Rasterize Geometry 转成图层，形状可以程序化生成、用 SOP 工具做动画，代价是没有逐帧手绘修形的便利；SDF Shape 用距离场描述形状，边缘软硬只由一个阈值控制。第二，COP 图层有类型（Mono、UV、RGB、RGBA、ID），而 Nuke 是一条流中携带一组通道，所以 Nuke 中「用 Copy 把 alpha 塞进去」在 COP 中是 Channel Join 把 Mono 层并进 RGBA，或用 Mono to RGBA；Nuke Viewer 的 R / G / B / A 切换是显示设置而非节点，要把某个通道当作图像使用时才对应 Channel Split。第三，Transform 2D 默认重新光栅化像素，但也可以只移动图层、不动数据，连续几次变换无损、最后统一光栅化，与 Nuke 中多个 Transform 串联时自动合并（concatenate）、只滤波一次的目的相同。第四，OpenCL COP 是对应 Nuke Expression / MergeExpression / BlinkScript 的通用节点，逐像素数学直接写成 GPU kernel。</p>
 <p>Keylight 式色差抠像在 COP 中有两种搭法：节点式为 Channel Split 拆出 R、G、B → Blend 取 max(R, B) → 用 G 减去它 → Remap 裁定黑白点 → Channel Join 合回；或在一个 OpenCL kernel 中写成几行。</p>

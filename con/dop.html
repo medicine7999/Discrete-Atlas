@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <style id="ixf-css">
 .ixf{margin:2.2em 0;padding:34px 0 10px}
 .ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--rule,#444);border-bottom:1px solid var(--rule,#444)}
@@ -78,9 +77,59 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#store">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="build-graph.html" aria-label="上一篇">←</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#store">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="build-graph.html" aria-label="上一篇">←</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#store" style="color:inherit;text-decoration:none">存储结构</a></div><h1>DOP 数据树</h1></div>
 <article>
@@ -392,9 +441,21 @@ dopfield            : 取到一个格子
 DOP Import Records  : 取整张表，一行一个点</code></pre>
 <h2 id="约束怎么挂到树上">约束怎么挂到树上</h2>
 <p>Constraint Network 节点内部有一个 Switch，按参数决定用哪种机制建立约束：把约束建成独立的关系连接，或者把约束数据打包挂到对象上，名为 ConstraintGeometry。</p>
-<figure class="ixg box"><span class="tag">截图 · Constraint Network 的两种挂法</span><div class="ims"><img src="../notion-raw/constraints-dynamics/assets/4013d2854726812fa2dcf648f13fc7f3/fd0b487b-7e25-4436-ae36-473236de7c2f.png" alt="配图 1" loading="lazy"></div></figure>
-<p>左分支基于关系（Relationship）：输入 2 → SOP Geometry（data 名 geometry）→ Constraint Network Relationship → Switch 左侧。约束线段作为一份名为 Geometry 的普通几何数据读入 DOP，再由 relationship 节点在 DOP 层面创建明确的关系实体；约束作为独立实体存在于动力学世界中，连接不同的模拟对象。</p>
-<p>右分支基于附加数据（Data）：输入 2 → SOP Geometry（constraint_geo）→ Modify Data（set_parms）→ Switch 右侧。它不创建独立的关系实体，而是把约束几何（线段和点属性）作为一个数据包直接挂到正在模拟的对象的数据树上，这是现在处理 RBD packed 碎片约束的主流方式。ConstraintGeometry 对 Bullet 解算器是一个保留的 Data Name：数据以这个名字挂在对象上，Bullet 每一帧到对象下面查找它，读取其中的多边形线和 name（如 glue、soft）、stiffness 等属性，转成底层的刚性连接或弹簧（约束线属性的分层和种类见 <a href="bullet-types.html">Bullet 约束种类与参数</a>，约束线的生成见 <a href="build-graph.html">约束图怎么建</a>）。</p>
+<p>Constraint Network 内部的节点（三个输入口：1 Objects to be processed，2 Constraints to create，3 Constraint Solver）：</p>
+<div class="tw"><table>
+<thead><tr><th>节点类型</th><th>名字</th><th>输入来自</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>SOP Geometry</td><td><code>geometry</code></td><td>—</td><td>约束线以 Data Name = Geometry 读入，作为 relationship 的数据</td></tr>
+<tr><td>SOP Solver</td><td><code>overwrite_with_sop</code></td><td>—</td><td>Data Name = Geometry，每步用 SOP 几何覆盖约束几何</td></tr>
+<tr><td>求解器开关</td><td><code>enablesolver</code></td><td>overwrite_with_sop</td><td>按参数启用或旁路上面的 SOP Solver</td></tr>
+<tr><td>Multi Solver</td><td><code>multisolver</code></td><td>enablesolver、输入 3</td><td>把内置覆盖与用户接入的约束求解器合并成一个求解器</td></tr>
+<tr><td>Constraint Network Relationship</td><td><code>relationship</code></td><td>输入 1、输入 2、geometry、multisolver</td><td>左分支：在 DOP 层面建立关系实体</td></tr>
+<tr><td>SOP Geometry</td><td><code>constraint_geo</code></td><td>输入 1、输入 2</td><td>右分支：Data Name = ConstraintGeometry，挂到输入 1 的对象上</td></tr>
+<tr><td>Modify Data</td><td><code>set_parms</code></td><td>constraint_geo</td><td>设置这份约束数据的参数</td></tr>
+<tr><td>Switch</td><td><code>switch_type</code></td><td>relationship（左）、set_parms（右）</td><td>按参数二选一，决定约束的挂法</td></tr>
+</tbody></table></div>
+<p>左分支基于关系（Relationship）：输入 1 的对象、输入 2 的约束线和 geometry 数据一起进入 Constraint Network Relationship → Switch 左侧，第三输入口的约束求解器经 multisolver 也挂在这个 relationship 上。约束线段作为一份名为 Geometry 的普通几何数据读入 DOP，再由 relationship 节点在 DOP 层面创建明确的关系实体；约束作为独立实体存在于动力学世界中，连接不同的模拟对象。</p>
+<p>右分支基于附加数据（Data）：输入 2 → SOP Geometry（constraint_geo，宿主为输入 1 的对象）→ Modify Data（set_parms）→ Switch 右侧。它不创建独立的关系实体，而是把约束几何（线段和点属性）作为一个数据包直接挂到正在模拟的对象的数据树上，这是现在处理 RBD packed 碎片约束的主流方式。ConstraintGeometry 对 Bullet 解算器是一个保留的 Data Name：数据以这个名字挂在对象上，Bullet 每一帧到对象下面查找它，读取其中的多边形线和 name（如 glue、soft）、stiffness 等属性，转成底层的刚性连接或弹簧（约束线属性的分层和种类见 <a href="bullet-types.html">Bullet 约束种类与参数</a>，约束线的生成见 <a href="build-graph.html">约束图怎么建</a>）。</p>
 <p>RBD Bullet Solver 不再使用 constraint relationship network，改用 attach 方式，所以 DOP 的 Geometry Spreadsheet 里不会出现约束的 sim object，约束附着在 geometry 上，相当于在对象上存了一张记录约束属性的邻接结构。约束线是一条条两点 polyline，每条记下两端是谁，结构上是邻接表（边表），而不是一张稠密的邻接矩阵。</p>
 <h3 id="sop-版-rbd-bullet-solver-的约束钩子">SOP 版 RBD Bullet Solver 的约束钩子</h3>
 <p>RBD Bullet Solver SOP 没有重写约束导入，导入仍由内部 dopnet 中的 Constraint Network DOP 完成，默认走 attachment（右）分支，约束以 ConstraintGeometry 挂在 RBD Packed Object 下。改变的是每步更新约束的接入位置：SOP Solver 的 Data Name 填 ConstraintGeometry，直接挂进对象自身的求解链，分两处。Constraint_Update_Solver 由 <code>enableconstraintupdatesolver</code> 控制，经 merge5 进入 pre-solve，在 Bullet 之前执行，对应 Constraints 页的 VEX Snippet、从 SOP 更新属性一类功能（按参数推断，未逐项核实）。Constraint_Solver 由 <code>enableconstraintsolver</code> 控制，经 switch_breaks 进入 post-solve，在 Bullet 之后执行，负责按阈值断约束，因为它要读 Bullet 当步算出的力（判定时机见 <a href="breaking.html#何时判怎么判">断裂与阈值</a>）。用户在 dive target 中放的 SOP Solver 接在 pre-solve 上。</p>

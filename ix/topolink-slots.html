@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh"><head><script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Topolink 槽位与分页</title>
 <meta name="claude:search" content="一个交互示意页，展示一类几何元素在分页存储里的槽位、空洞、连续序号和跨帧 id 之间的映射，以及每一页内属性按分量交错排列的内存格子。可以删点、加点、整理碎片，点任意槽位看它在序号和页内存里的位置。黑底米白等宽字的工程图风格，类似数据结构可视化或内存布局图。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500&display=swap">
@@ -42,7 +42,7 @@ svg#map line{stroke:var(--dim);stroke-width:1}svg#map line.sel{stroke:var(--ink)
 .small{color:var(--dim);font-size:13px;margin-top:22px}
 @media(max-width:600px){.row{grid-template-columns:1fr}.note{margin-left:0}.c{width:34px;height:34px}}
 @media(prefers-reduced-motion:no-preference){.c,.mem div{transition:background .15s}}
-</style></head><body><main>
+</style><style id="theme-v2">:root{--bg:#202020!important;--ink:#d4d4d2!important;--lab:#9b9a97!important;--dim:#5f5e5b!important;--line:rgba(255,255,255,.11)!important;--box:#272727!important;--fill:#2f2f2f!important;--red:#ff7369!important}:root[data-gn=light]{--bg:#f7f6f3!important;--ink:#37352f!important;--lab:#787774!important;--dim:#b9b8b3!important;--line:rgba(55,53,47,.13)!important;--box:#ffffff!important;--fill:#efeeea!important;--red:#e03e3e!important}html,body{background:#202020!important}:root[data-gn=light],:root[data-gn=light] body{background:#f7f6f3!important}</style></head><body><main>
 <h1>槽位、序号和页内存</h1>
 <p class="sub">一类元素（这里是 point）在 Topolink 里怎么存，Attributes 表格里又怎么显示。点任意槽位，看它在序号、id 和页内存里分别是哪一格。为了看得清，这里一页只有 8 个元素，实际是 1024 个。</p>
 <div class="bar">

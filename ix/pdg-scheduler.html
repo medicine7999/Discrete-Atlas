@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh">
-<head>
+<head><script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDG 调度图</title>
@@ -30,7 +30,7 @@ button.sel{background:var(--rdy);color:var(--rdyT);border-color:var(--rdyL)}
 .key i{width:11px;height:11px;border-radius:50%;border:1px solid}
 #clock{margin-left:auto;font-variant-numeric:tabular-nums}
 </style>
-</head>
+<style id="theme-v2">:root{--bg:#202020!important;--fg:#d4d4d2!important;--mut:#9b9a97!important;--line:rgba(255,255,255,.18)!important}:root[data-gn=light]{--bg:#f7f6f3!important;--fg:#37352f!important;--mut:#787774!important;--line:rgba(55,53,47,.22)!important}html,body{background:#202020!important}:root[data-gn=light],:root[data-gn=light] body{background:#f7f6f3!important}</style></head>
 <body>
 <svg viewBox="0 0 680 510" role="img"><title>PDG 调度结构</title><desc>左侧是 TOP 节点规则，右侧是展开后的 work item 依赖图，从 2 个 wedge 扇出到 8 个渲染任务，再按帧汇聚。</desc><g id="edges"></g><g id="rules"></g><g id="nodes"></g></svg>
 <div class="bar"><span>调度器 slots</span><span id="slots" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>

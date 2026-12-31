@@ -67,7 +67,6 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
 </style>
-<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 <script>/* GasLab：一个二维玩具求解器，一个子步 = 一串函数。
    每张图都用同一份状态和同一串环节函数，所以图可以拼在一起看：
    同一个子步，换一组打开的环节、换一组观察面板。
@@ -826,9 +825,59 @@ GasLab.pipeStrip = function (box, hl) {
 .ixg img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--rule,#444)}
 .ixg figcaption{font-size:14px;color:var(--mute,#999);padding-top:10px}
 </style>
+<style id="theme-v2">
+:root{color-scheme:dark;
+--paper:#191919;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;
+--rule:rgba(255,255,255,.13);--line:rgba(255,255,255,.07);--plane:rgba(255,255,255,.045);--panel:#202020;
+--g1:rgba(255,255,255,.03);--acc:#ff7369;--accfill:#d9534a;--accink:#ffffff;
+--hov:rgba(255,115,105,.13);--glow:transparent;--link:#e3e3e1;--hin:#5aa3d6;--hbd:#ff7369;--hfl:#4dab9a;
+--code:#ff7369;--codebg:rgba(135,131,120,.18);--prebg:#202020;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+--monof:"SFMono-Regular",ui-monospace,Menlo,Consolas,"JetBrains Mono","Noto Sans Mono CJK SC",monospace}
+
+html{background:var(--paper)}
+html body{background:var(--paper);color:var(--ink);font:16.5px/1.78 var(--sans);letter-spacing:.005em}
+a{color:var(--link);text-decoration:underline;text-decoration-color:var(--faint);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--acc);text-decoration-thickness:1px}
+code{font-family:var(--monof);font-size:.85em;color:var(--code);background:var(--codebg);padding:.15em .38em;border-radius:4px}
+pre{background:var(--prebg);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;padding:16px 18px;line-height:1.6}
+pre code{color:var(--ink);background:none;padding:0;border-radius:0;font-size:13.5px}
+mark{color:var(--acc);text-shadow:none;font-weight:600}
+.mono{font-family:var(--monof)}
+.lbl{font:500 13px/1.5 var(--sans);letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.top .lbl b{color:var(--acc);text-shadow:none}
+.bar{background:color-mix(in srgb,var(--paper) 90%,transparent);border-bottom:1px solid var(--line)}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .glos{color:var(--mute)!important}
+.bar .glos:hover{color:var(--acc)!important}
+.thm{font:12px var(--sans);letter-spacing:.04em;padding:4px 10px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--mute)}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+h1{color:var(--head);font-weight:700;letter-spacing:-.01em}
+h2{color:var(--head);font-size:21px;font-weight:650;border-top:1px solid var(--line)}
+h2::before{background:var(--acc);box-shadow:none;width:24px}
+h3{color:var(--head);font-weight:600}
+h4{color:var(--head)}
+strong,b{color:var(--head)}
+article>p:first-child{border-left:2px solid var(--acc);color:var(--ink)}
+blockquote{border-left:3px solid var(--rule);color:var(--mute)}
+th{color:var(--mute);border-bottom:1px solid var(--rule)}
+td{border-bottom:1px solid var(--line)}
+.pn a{color:var(--ink);text-decoration:none}
+.pn a:hover{color:var(--acc)}
+.pn span{font:12px/1.8 var(--sans);letter-spacing:.04em}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.box::before,.box::after{display:none}
+.tag{top:10px;left:18px;background:none;color:var(--mute);padding:0;font:500 12px/18px var(--sans);letter-spacing:.06em}
+.tag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-right:8px;vertical-align:1px}
+figcaption{color:var(--mute)}
+.ixf .ixw{border-color:var(--line)}
+.ixg img{border:1px solid var(--line);border-radius:4px}
+::selection{background:rgba(255,115,105,.28)}
+</style>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html#op">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../geo/particles-to-volume.html" aria-label="上一篇">←</a><a href="diffuse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html#op">Discrete Atlas</a><a class="glos" href="../num/glossary.html" style="color:var(--acc)">术语表</a><span class="sp"></span><a href="../geo/particles-to-volume.html" aria-label="上一篇">←</a><a href="diffuse.html" aria-label="下一篇">→</a></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#op" style="color:inherit;text-decoration:none">邻域算子与离散</a></div><h1>逐体素运算、归约与衰减</h1></div>
 <article>
@@ -1268,7 +1317,7 @@ sel(13);
 <p>Gas Dissipate 是数值衰减（Wrangle）与平滑（Gas Blur）的组合。gasfieldwrangle 对体素做纯标量计算，用时间步 timestep = <code>@TimeInc</code> 和消散率 rate 修改 <code>f@vol</code>；gasblur 作为低通滤波器，在物质被削减时抹平边缘的突变，使烟的消散边缘柔和。四种 Mode：</p>
 <pre class="c"><code>float timestep = @TimeInc;
 
-// Mode 0  Evaporation Rate：指数衰减，每秒保留 (1 − rate) 的比例，按 Δt 取幂
+// Mode 0  Dissipation Rate：指数衰减，每秒保留 (1 − rate) 的比例，按 Δt 取幂
 decay = pow(1 - (rate * control), timestep);  f@vol *= decay;
 
 // Mode 1  Subtraction Rate：线性衰减，每秒扣固定的量
@@ -1281,11 +1330,133 @@ decay = min(f@vol, rate * control * timestep); f@vol -= decay;
 decay = pow(0.5, timestep / (rate * control)); f@vol *= decay;</code></pre>
 <p>最后按上下限钳制：开启下限时 <code>f@vol = max(f@vol, 下限)</code>，开启上限时 <code>f@vol = min(f@vol, 上限)</code>。Mode 0 和 Mode 3 乘以一个与 Δt 挂钩的系数，结果与子步的切分方式无关；Mode 1 和 Mode 2 按 Δt 线性扣减。Pyro Solver 与 SOP Pyro 都不暴露这一 Mode 选项。</p>
 <p>这四种 Mode 与 Gas Burn 的四种消耗模式一一对应，见 <a href="burn.html">燃烧链</a>。</p>
-<figure class="ixg box"><span class="tag">Gas Dissipate 节点</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2026-07-26_055736.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/3533d2854726809e9013d2228b9b9220/image.png" alt="配图 2" loading="lazy"></div></figure>
+<p>节点内部（<code>/obj/dopnet1/gasdissipate1</code>）的网络，按数据流顺序：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>节点类型</th>
+<th>名字</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Gas Field Wrangle</td>
+<td>gasfieldwrangle1</td>
+<td>VEX 实现的衰减，即上面四种 Mode 的代码；switch1 的第一个输入</td>
+</tr>
+<tr class="even">
+<td>Gas OpenCL</td>
+<td>gasopencl_scalar 及另一个 gasopencl_ 节点</td>
+<td>同一衰减的 OpenCL 实现，标量场与另一类场各一个内核；后者先经一个 Enable Solver 门控</td>
+</tr>
+<tr class="odd">
+<td>Merge</td>
+<td>merge2</td>
+<td>合并两个 OpenCL 分支</td>
+</tr>
+<tr class="even">
+<td>Enable Solver</td>
+<td>enablesolver3</td>
+<td>门控整个 OpenCL 分支，接 switch1 的第二个输入</td>
+</tr>
+<tr class="odd">
+<td>Switch</td>
+<td>switch1</td>
+<td>在 VEX 实现与 OpenCL 实现之间二选一</td>
+</tr>
+<tr class="even">
+<td>Gas Blur</td>
+<td>gasblur1</td>
+<td>Diffusion 部分的平滑</td>
+</tr>
+<tr class="odd">
+<td>Enable Solver</td>
+<td>enablesolver1</td>
+<td>门控 gasblur1：Enable Solvers 由表达式驱动，Diffusion 关闭时为 0，模糊不执行；Enable on Data When = All Data Present，Enable on Attrib When = All Attributes，Enable Attrib Class = Point，Enable on Field When = All，Group = <code>*</code>，Data Name = <code>$OS</code>，Unique Data Name 开</td>
+</tr>
+<tr class="even">
+<td>Merge</td>
+<td>merge1</td>
+<td>合并衰减分支与模糊分支</td>
+</tr>
+<tr class="odd">
+<td>Output</td>
+<td>output0</td>
+<td>节点输出</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dissipate 页签的参数，以 Pyro Solver (Sparse) 内的 gasdissipate_density（其后接名为 DISSIPATION 的 Enable Solver）和 Smoke Solver (Sparse) 内的 gasdissipate_temperature 两个实例对照：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>gasdissipate_density</th>
+<th>gasdissipate_temperature</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Time Scale</td>
+<td>24（表达式驱动）</td>
+<td>1</td>
+<td>对 Δt 的缩放</td>
+</tr>
+<tr class="even">
+<td>Mode</td>
+<td>Dissipation Rate</td>
+<td>Dissipation Rate</td>
+<td>可选 Dissipation Rate / Subtraction Rate / Lifespan / Half-Life，对应上面 Mode 0–3</td>
+</tr>
+<tr class="odd">
+<td>Dissipation Rate</td>
+<td>—</td>
+<td>0.5</td>
+<td>代码中的 rate</td>
+</tr>
+<tr class="even">
+<td>Goal Value</td>
+<td>关</td>
+<td>关，0</td>
+<td>开启时向该值衰减，而不是向 0</td>
+</tr>
+<tr class="odd">
+<td>Goal Tolerance</td>
+<td>开</td>
+<td>关，0.005</td>
+<td>与目标值的差小于此容差时直接取目标值</td>
+</tr>
+<tr class="even">
+<td>Dissipate Color</td>
+<td>关</td>
+<td>关</td>
+<td>颜色场随之衰减</td>
+</tr>
+<tr class="odd">
+<td>Use Control Field</td>
+<td>开</td>
+<td>关</td>
+<td>用控制场逐体素缩放 rate，即代码中的 control</td>
+</tr>
+<tr class="even">
+<td>Use Bound Control</td>
+<td>关</td>
+<td>关</td>
+<td>用包围范围限制衰减区域</td>
+</tr>
+<tr class="odd">
+<td>Diffusion</td>
+<td>关，Radius 1</td>
+<td>关，Radius 0，Filter Gaussian</td>
+<td>gasblur1 的开关、半径与滤波核</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="temperature-cooling-rate绑定了-temperature-的-dissipate">Temperature Cooling Rate：绑定了 temperature 的 Dissipate</h2>
 <p>Temperature Cooling Rate 和 Flame Life Span 直接决定 Pyro 消散的快慢：前者作用于 temperature 场，后者只影响 flame。temperature 经浮力给 velocity 加力，velocity 再平流 temperature，因此冷却快慢会改变烟的运动，也影响后续的 Pyro Bake Volume。</p>
-<p>Temperature Cooling Rate 等价于绑定了 temperature 场的 Gas Dissipate。它只是数值衰减，同样可以用 Gas Linear Combination 加钟形核模糊组合实现。</p>
-<figure class="ixg box"><span class="tag">Temperature Cooling Rate</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/gas-dynamics/assets/1e53d285472681418a4ecade1f007625/image.png" alt="配图 2" loading="lazy"></div></figure>
+<p>Temperature Cooling Rate 等价于绑定了 temperature 场的 Gas Dissipate。它只是数值衰减，同样可以用 Gas Linear Combination 加钟形核模糊组合实现。Smoke Solver (Sparse) 内部就是这样做的：冷却由一个名为 gasdissipate_temperature 的 Gas Dissipate 完成，Mode 为 Dissipation Rate、Dissipation Rate 0.5、Diffusion 关闭，输出进入名为 TEMPERATURE 的 Merge（参数见上表）。</p>
 </article>
 <nav class="pn"><a href="../geo/particles-to-volume.html"><span>←</span>粒子转 Volume</a><a class="n" href="diffuse.html"><span>→</span>扩散：Diffuse、Viscosity、Blur</a></nav>
 </main>
