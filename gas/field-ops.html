@@ -853,7 +853,7 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 <p>这种对角矩阵无需存储，wrangle 逐元素计算一遍就等于乘以该矩阵。因此同一套运算移到 mesh 的点属性上（Attribute Mix、wrangle）完全成立。</p>
 <p>数据结构开始起作用，是在运算需要读取邻居的时候。按此标准分为三层：</p>
 <ol type="1">
-<li>逐点运算：矩阵为对角阵，与数据结构无关。Volume Mix 属于这一层。</li>
+<li>逐点运算：不读邻居，与数据结构无关；线性的逐点运算矩阵为对角阵，Volume Mix 属于这一层。</li>
 <li>邻域运算：模糊、梯度、邻域不平衡算子 ∇² 同样是线性的，但矩阵在对角线两侧多出若干条带，条带的位置就是邻居关系。Volume 的邻居是固定的 ±1 偏移，模板处处相同；mesh 的邻居来自拓扑连接，每个点的权重都不同，例如余切权重邻域不平衡算子。这一层在子步中就是 <a href="diffuse.html">扩散</a>。</li>
 <li>求逆：压力投影解 L·p = b，L 是第 2 层中的稀疏矩阵，用共轭梯度（CG）一类迭代法求解，见 <a href="project.html">压力投影</a>。</li>
 </ol>
@@ -920,6 +920,199 @@ Invert:  result = [−I  0] · [A; B]</code></pre>
 </table></div>
 <p>Multiply 在 B 固定时对 A 是线性的，相当于乘以以 B 为对角元的矩阵，用遮罩场做 mask 即属此类；把 A 与 B 一起看是双线性的，整体不是线性。Divide 同理：对 A 线性，对 B 非线性。Pre-Mul 和 Post-Mul 仍是线性的；Pre-Add 和 Post-Add 使结果成为仿射映射，原点不再映射到原点，与平移不是线性变换同理，见 <a href="../num/transform.html">仿射变换与齐次坐标</a>。</p>
 <p>二维场上的运算（合成、材质、模拟算子、地形）也可以按计算一个输出像素需要读取哪些输入像素来分类：逐点映射 out(x) = f(in(x))；逐点多输入；固定模板（模糊、梯度、邻域不平衡算子、扩散）；重采样 out(x) = in(g(x))，Transform、STMap、domain warp 与回溯取样平流 in(x − velocity·dt) 属于同一种运算；生成器 out(x) = f(x)；散射（Stamp Points、粒子写入格点、侵蚀沉积）；全局运算（距离变换、连通标记、快速频率分解、压力求解）。其上是时间迭代 state(t+1) = F(state(t))，F 由前几类组合而成。</p>
+<h2 id="三个逐体素节点的矩阵读法作用范围与叠加原理">三个逐体素节点的矩阵读法、作用范围与叠加原理</h2>
+<p>Gas Calculate 几乎就是 DOP 中的 Volume Mix：同样是二元运算 D = A op B（Copy、Add、Subtract、Multiply、Divide、Max、Min，外加 Average），同样因 Pre-Add / Post-Add 而成为仿射；区别在于 A 就是 Dest 自身，结果写回原场，是原地更新 D ← f(D, B)。它多出三类功能：</p>
+<ul>
+<li>时间缩放。Add 的操作数可以乘 dt；Multiply 的操作数可以取 m^dt（文档写作 e^(ln m · t)）。后者是指数衰减的精确解：每秒衰减到 m 倍，则每步乘 m^dt，结果与子步数无关。这一步对场值仍是线性的（只乘一个数），非线性的只是 m 与 dt 的关系。</li>
+<li>混合场 Wa、Wb。Weighted Sum 为 Wa·A + Wb·B，权重固定时是 diag(Wa) 与 diag(Wb) 两个对角矩阵，对 A、B 线性；Weighted Average 再除以 (Wa + Wb)，权重固定时仍对 A、B 线性，归一化只作用在权重上；Net New Source、Net New Volume 的权重含 max 或条件判断，对权重非线性，但权重一旦确定，对 A、B 仍是逐点选择或加权。</li>
+<li>批量：Dest 与 Source 可以各是一串场，按顺序两两配对。</li>
+</ul>
+<p>Gas Linear Combination 的名字就是它的本质：result = 总系数 × (c₁·v₁ OP c₂·v₂ OP c₃·v₃ OP 常数)。OP 取加法时它是矩阵的一行：</p>
+<pre class="txt"><code>result = c·[c₁I  c₂I  c₃I] · [v₁; v₂; v₃] + c·k</code></pre>
+<p>常数 k 不为 0 时为仿射。它与 Volume Mix、Gas Calculate 有四点区别。一是从二元变成多元，且 Dest 可以是任意场，不必是参与运算的某一个；Gas Calculate 要算 a·X + b·Y + c·Z 需要串两个节点，中间还会覆盖原场。二是系数可以乘 dt 或体素尺寸，这正是离散化最常用的两种缩放：系数乘 dt 即显式的切线一步外推 x += dt·f，乘 1/dx 即把“每格”换算为“每单位长度”，许多按时间步更新某个场的操作就是这一行公式。三是 Stencil Field 只在 stencil &gt; 0.5 的体素上运算。四是填写 Geometry 参数后，同一个公式直接作用于点属性，说明逐点运算与数据结构无关。</p>
+<p>Gas Calculate 能做的加、减、缩放、混合，Gas Linear Combination 用“系数 + 常数 + stencil”都能更紧凑地表达，且一次可以合三个场，所以多数场景已由它取代。Gas Calculate 仍保留的功能：混合场一套（尤其是按密度或 SDF 做有条件合并的 Net New Source、Net New Volume）、乘法操作数的指数时间缩放、一串场的批量模式、通过 Index Field 按物体 ID 查属性作为源。旧场景中出现它，多半是在用这些特性，例如 SDF 取并或取交、按物体合并。</p>
+<p>在哪些体素上计算，有三种机制：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>机制</th>
+<th>例子</th>
+<th>形式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>整个网格</td>
+<td>稠密 Volume 上的所有体素</td>
+<td>N 固定</td>
+</tr>
+<tr class="even">
+<td>激活拓扑</td>
+<td>VDB Combine；Volume Mix、Volume Wrangle 作用于 VDB</td>
+<td>下标集合本身改变</td>
+</tr>
+<tr class="odd">
+<td>值掩码</td>
+<td>Gas 节点的 Stencil Field；Volume Combine 的 Blend Volume；Gas Calculate 的 Wa、Wb</td>
+<td>S·新值 + (I − S)·旧值</td>
+</tr>
+</tbody>
+</table></div>
+<p>激活拓扑改变的是 N（向量的维数）；值掩码不改变 N，只是一个对角矩阵 S。stencil 与 blend 是同一个公式：stencil 的 S 只取 0 或 1（阈值 0.5），blend 的 S 在 0 到 1 之间连续取值。stencil 固定时运算仍是线性的。SOP 的 Volume Combine、VDB Combine 没有 stencil 参数：VDB Combine 没有掩码，范围由 A 或 B 任一激活的体素决定，要限制范围只能先把 A 与 mask 相乘，或先用 Activity 运算改动激活区；Volume Combine 不跳过体素，逐体素计算 lerp(D, 新值, b)，Post 处理（缩放、阈值、clamp）对所有体素执行，与 blend 值无关；Volume Mix 在稠密 Volume 上遍历全部体素，在 VDB 上只遍历目标激活区。这一族节点的选用见 <a href="../geo/vdb-nodes.html#volume-combine-的多层流程与同族节点的选法">Volume Combine 的多层流程与同族节点的选法</a>。</p>
+<p>逐点与线性要分开看。逐点指第 i 格的输出只依赖第 i 格的输入；线性指在此基础上公式对加法和数乘保持。Add、Blend、乘常数既逐点又线性，是对角矩阵；length、clamp、max 逐点但非线性，写不成矩阵，但在每一点附近做线性近似时，局部拉伸矩阵是块对角的（velocity 求长度时每格一个 1×3 小块）。所以更一般的说法是：逐点运算的局部拉伸矩阵是块对角的，“逐点 = 对角矩阵”只适用于线性的逐点运算。</p>
+<figure class="f-add-voxflat box"><span class="tag">图 · 体素摊平与逐点运算</span>
+<style>
+.f-add-voxflat{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-voxflat svg{width:100%;height:auto;display:block}
+.f-add-voxflat .vx{stroke:var(--rule);stroke-width:1}
+.f-add-voxflat .vx.z0,.f-add-voxflat .cl.z0{fill:var(--accfill);fill-opacity:.10}
+.f-add-voxflat .vx.z1,.f-add-voxflat .cl.z1{fill:var(--hin);fill-opacity:.12}
+.f-add-voxflat .cl{fill:none;stroke:var(--rule);stroke-width:1}
+.f-add-voxflat .ix{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.f-add-voxflat .vt{font:10px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.f-add-voxflat .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-add-voxflat .zh{font:12px sans-serif;fill:var(--mute)}
+.f-add-voxflat .mt{font:italic 14px Georgia,"Times New Roman",serif;fill:var(--ink)}
+.f-add-voxflat .axl{stroke:var(--faint);stroke-width:1;fill:none}
+.f-add-voxflat .br{stroke:var(--faint);stroke-width:1;fill:none}
+.f-add-voxflat .vec{stroke:var(--hfl);stroke-width:1.6;fill:none}
+.f-add-voxflat .vh{fill:var(--hfl)}
+.f-add-voxflat .dn{stroke:var(--faint);stroke-width:1;fill:none}
+.f-add-voxflat .dnh{fill:var(--faint)}
+.f-add-voxflat .lv{fill:var(--acc)}
+.f-add-voxflat .hit{cursor:pointer}
+.f-add-voxflat .on .vx,.f-add-voxflat .on .cl{stroke:var(--acc);stroke-width:2}
+.f-add-voxflat .dn.on{stroke:var(--acc);stroke-width:1.6}
+.f-add-voxflat .dnh.on{fill:var(--acc)}
+</style>
+<svg viewBox="0 0 640 450" role="img" aria-label="一个 3×3×2 的体素块按 i = x + y·nx + z·nx·ny 摊平成 18 格的数组；下方每格 velocity 向量竖直对应一格 length 标量，互不交叉。">
+<g class="hit" data-i="9"><path class="vx z1" d="M40.0 105.0 L80.0 105.0 L98.0 92.0 L58.0 92.0Z"/><text class="ix" x="69.0" y="102.5">9</text></g>
+<g class="hit" data-i="10"><path class="vx z1" d="M80.0 105.0 L120.0 105.0 L138.0 92.0 L98.0 92.0Z"/><text class="ix" x="109.0" y="102.5">10</text></g>
+<g class="hit" data-i="11"><path class="vx z1" d="M120.0 105.0 L160.0 105.0 L178.0 92.0 L138.0 92.0Z"/><text class="ix" x="149.0" y="102.5">11</text></g>
+<g class="hit" data-i="12"><path class="vx z1" d="M58.0 92.0 L98.0 92.0 L116.0 79.0 L76.0 79.0Z"/><text class="ix" x="87.0" y="89.5">12</text></g>
+<g class="hit" data-i="13"><path class="vx z1" d="M98.0 92.0 L138.0 92.0 L156.0 79.0 L116.0 79.0Z"/><text class="ix" x="127.0" y="89.5">13</text></g>
+<g class="hit" data-i="14"><path class="vx z1" d="M138.0 92.0 L178.0 92.0 L196.0 79.0 L156.0 79.0Z"/><text class="ix" x="167.0" y="89.5">14</text></g>
+<g class="hit" data-i="15"><path class="vx z1" d="M76.0 79.0 L116.0 79.0 L134.0 66.0 L94.0 66.0Z"/><text class="ix" x="105.0" y="76.5">15</text></g>
+<g class="hit" data-i="16"><path class="vx z1" d="M116.0 79.0 L156.0 79.0 L174.0 66.0 L134.0 66.0Z"/><text class="ix" x="145.0" y="76.5">16</text></g>
+<g class="hit" data-i="17"><path class="vx z1" d="M156.0 79.0 L196.0 79.0 L214.0 66.0 L174.0 66.0Z"/><text class="ix" x="185.0" y="76.5">17</text></g>
+<text class="lt" x="224" y="89.5">z = 1</text>
+<g class="hit" data-i="0"><path class="vx z0" d="M40.0 180.0 L80.0 180.0 L98.0 167.0 L58.0 167.0Z"/><text class="ix" x="69.0" y="177.5">0</text></g>
+<g class="hit" data-i="1"><path class="vx z0" d="M80.0 180.0 L120.0 180.0 L138.0 167.0 L98.0 167.0Z"/><text class="ix" x="109.0" y="177.5">1</text></g>
+<g class="hit" data-i="2"><path class="vx z0" d="M120.0 180.0 L160.0 180.0 L178.0 167.0 L138.0 167.0Z"/><text class="ix" x="149.0" y="177.5">2</text></g>
+<g class="hit" data-i="3"><path class="vx z0" d="M58.0 167.0 L98.0 167.0 L116.0 154.0 L76.0 154.0Z"/><text class="ix" x="87.0" y="164.5">3</text></g>
+<g class="hit" data-i="4"><path class="vx z0" d="M98.0 167.0 L138.0 167.0 L156.0 154.0 L116.0 154.0Z"/><text class="ix" x="127.0" y="164.5">4</text></g>
+<g class="hit" data-i="5"><path class="vx z0" d="M138.0 167.0 L178.0 167.0 L196.0 154.0 L156.0 154.0Z"/><text class="ix" x="167.0" y="164.5">5</text></g>
+<g class="hit" data-i="6"><path class="vx z0" d="M76.0 154.0 L116.0 154.0 L134.0 141.0 L94.0 141.0Z"/><text class="ix" x="105.0" y="151.5">6</text></g>
+<g class="hit" data-i="7"><path class="vx z0" d="M116.0 154.0 L156.0 154.0 L174.0 141.0 L134.0 141.0Z"/><text class="ix" x="145.0" y="151.5">7</text></g>
+<g class="hit" data-i="8"><path class="vx z0" d="M156.0 154.0 L196.0 154.0 L214.0 141.0 L174.0 141.0Z"/><text class="ix" x="185.0" y="151.5">8</text></g>
+<text class="lt" x="224" y="164.5">z = 0</text>
+<path class="axl" d="M40 194h120"/><text class="lt" x="164" y="198">x</text>
+<path class="axl" d="M30 180l54 -39"/><text class="lt" x="72" y="137">y</text>
+<text class="mt" x="260" y="60">i = x + y·nx + z·nx·ny</text>
+<text class="zh" x="260" y="82">nx = 3，ny = 3，nz = 2，共 18 个体素</text>
+<text class="zh" x="260" y="104">摊平后 Volume 就是一个 18 维向量</text>
+<text class="zh" x="260" y="126">点一个体素，看它在数组中的位置</text>
+<text class="lt" x="32" y="217">数组下标</text>
+<g class="hit" data-i="0"><rect class="cl z0" x="32" y="225" width="32" height="26"/><text class="ix" x="48.0" y="242">0</text></g>
+<g class="hit" data-i="1"><rect class="cl z0" x="64" y="225" width="32" height="26"/><text class="ix" x="80.0" y="242">1</text></g>
+<g class="hit" data-i="2"><rect class="cl z0" x="96" y="225" width="32" height="26"/><text class="ix" x="112.0" y="242">2</text></g>
+<g class="hit" data-i="3"><rect class="cl z0" x="128" y="225" width="32" height="26"/><text class="ix" x="144.0" y="242">3</text></g>
+<g class="hit" data-i="4"><rect class="cl z0" x="160" y="225" width="32" height="26"/><text class="ix" x="176.0" y="242">4</text></g>
+<g class="hit" data-i="5"><rect class="cl z0" x="192" y="225" width="32" height="26"/><text class="ix" x="208.0" y="242">5</text></g>
+<g class="hit" data-i="6"><rect class="cl z0" x="224" y="225" width="32" height="26"/><text class="ix" x="240.0" y="242">6</text></g>
+<g class="hit" data-i="7"><rect class="cl z0" x="256" y="225" width="32" height="26"/><text class="ix" x="272.0" y="242">7</text></g>
+<g class="hit" data-i="8"><rect class="cl z0" x="288" y="225" width="32" height="26"/><text class="ix" x="304.0" y="242">8</text></g>
+<g class="hit" data-i="9"><rect class="cl z1" x="320" y="225" width="32" height="26"/><text class="ix" x="336.0" y="242">9</text></g>
+<g class="hit" data-i="10"><rect class="cl z1" x="352" y="225" width="32" height="26"/><text class="ix" x="368.0" y="242">10</text></g>
+<g class="hit" data-i="11"><rect class="cl z1" x="384" y="225" width="32" height="26"/><text class="ix" x="400.0" y="242">11</text></g>
+<g class="hit" data-i="12"><rect class="cl z1" x="416" y="225" width="32" height="26"/><text class="ix" x="432.0" y="242">12</text></g>
+<g class="hit" data-i="13"><rect class="cl z1" x="448" y="225" width="32" height="26"/><text class="ix" x="464.0" y="242">13</text></g>
+<g class="hit" data-i="14"><rect class="cl z1" x="480" y="225" width="32" height="26"/><text class="ix" x="496.0" y="242">14</text></g>
+<g class="hit" data-i="15"><rect class="cl z1" x="512" y="225" width="32" height="26"/><text class="ix" x="528.0" y="242">15</text></g>
+<g class="hit" data-i="16"><rect class="cl z1" x="544" y="225" width="32" height="26"/><text class="ix" x="560.0" y="242">16</text></g>
+<g class="hit" data-i="17"><rect class="cl z1" x="576" y="225" width="32" height="26"/><text class="ix" x="592.0" y="242">17</text></g>
+<path class="br" d="M35 256v4h90v-4"/>
+<text class="lt" x="80.0" y="271" text-anchor="middle">y=0 z=0</text>
+<path class="br" d="M131 256v4h90v-4"/>
+<text class="lt" x="176.0" y="271" text-anchor="middle">y=1 z=0</text>
+<path class="br" d="M227 256v4h90v-4"/>
+<text class="lt" x="272.0" y="271" text-anchor="middle">y=2 z=0</text>
+<path class="br" d="M323 256v4h90v-4"/>
+<text class="lt" x="368.0" y="271" text-anchor="middle">y=0 z=1</text>
+<path class="br" d="M419 256v4h90v-4"/>
+<text class="lt" x="464.0" y="271" text-anchor="middle">y=1 z=1</text>
+<path class="br" d="M515 256v4h90v-4"/>
+<text class="lt" x="560.0" y="271" text-anchor="middle">y=2 z=1</text>
+<text class="lt" x="32" y="294">velocity（向量）</text>
+<g class="hit" data-i="0"><rect class="cl" x="32" y="302" width="32" height="40"/><path class="vec" d="M37.4 314.4L58.6 329.6"/><path class="vh" d="M58.6 329.6L53.7 328.7L56.2 325.2Z"/></g>
+<path class="dn" data-i="0" d="M48.0 345V389"/><path class="dnh" data-i="0" d="M48.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="0"><rect class="cl" x="32" y="396" width="32" height="28"/><rect class="lv" x="34" y="398" width="28" height="24" style="opacity:0.53"/><text class="vt" x="48.0" y="414">1.54</text></g>
+<g class="hit" data-i="1"><rect class="cl" x="64" y="302" width="32" height="40"/><path class="vec" d="M69.4 321.2L90.6 322.8"/><path class="vh" d="M90.6 322.8L85.9 324.7L86.3 320.3Z"/></g>
+<path class="dn" data-i="1" d="M80.0 345V389"/><path class="dnh" data-i="1" d="M80.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="1"><rect class="cl" x="64" y="396" width="32" height="28"/><rect class="lv" x="66" y="398" width="28" height="24" style="opacity:0.43"/><text class="vt" x="80.0" y="414">1.25</text></g>
+<g class="hit" data-i="2"><rect class="cl" x="96" y="302" width="32" height="40"/><path class="vec" d="M101.4 327.9L122.6 316.1"/><path class="vh" d="M122.6 316.1L119.7 320.2L117.6 316.4Z"/></g>
+<path class="dn" data-i="2" d="M112.0 345V389"/><path class="dnh" data-i="2" d="M112.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="2"><rect class="cl" x="96" y="396" width="32" height="28"/><rect class="lv" x="98" y="398" width="28" height="24" style="opacity:0.49"/><text class="vt" x="112.0" y="414">1.43</text></g>
+<g class="hit" data-i="3"><rect class="cl" x="128" y="302" width="32" height="40"/><path class="vec" d="M141.0 314.4L147.0 329.6"/><path class="vh" d="M147.0 329.6L143.3 326.2L147.4 324.6Z"/></g>
+<path class="dn" data-i="3" d="M144.0 345V389"/><path class="dnh" data-i="3" d="M144.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="3"><rect class="cl" x="128" y="396" width="32" height="28"/><rect class="lv" x="130" y="398" width="28" height="24" style="opacity:0.33"/><text class="vt" x="144.0" y="414">0.97</text></g>
+<g class="hit" data-i="4"><rect class="cl" x="160" y="302" width="32" height="40"/><path class="vec" d="M173.0 321.2L179.0 322.8"/><path class="vh" d="M179.0 322.8L174.0 323.7L175.2 319.5Z"/></g>
+<path class="dn" data-i="4" d="M176.0 345V389"/><path class="dnh" data-i="4" d="M176.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="4"><rect class="cl" x="160" y="396" width="32" height="28"/><rect class="lv" x="162" y="398" width="28" height="24" style="opacity:0.13"/><text class="vt" x="176.0" y="414">0.36</text></g>
+<g class="hit" data-i="5"><rect class="cl" x="192" y="302" width="32" height="40"/><path class="vec" d="M205.0 327.9L211.0 316.1"/><path class="vh" d="M211.0 316.1L210.9 321.1L207.0 319.1Z"/></g>
+<path class="dn" data-i="5" d="M208.0 345V389"/><path class="dnh" data-i="5" d="M208.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="5"><rect class="cl" x="192" y="396" width="32" height="28"/><rect class="lv" x="194" y="398" width="28" height="24" style="opacity:0.27"/><text class="vt" x="208.0" y="414">0.78</text></g>
+<g class="hit" data-i="6"><rect class="cl" x="224" y="302" width="32" height="40"/><path class="vec" d="M244.7 314.4L235.3 329.6"/><path class="vh" d="M235.3 329.6L235.8 324.6L239.5 326.9Z"/></g>
+<path class="dn" data-i="6" d="M240.0 345V389"/><path class="dnh" data-i="6" d="M240.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="6"><rect class="cl" x="224" y="396" width="32" height="28"/><rect class="lv" x="226" y="398" width="28" height="24" style="opacity:0.36"/><text class="vt" x="240.0" y="414">1.05</text></g>
+<g class="hit" data-i="7"><rect class="cl" x="256" y="302" width="32" height="40"/><path class="vec" d="M276.7 321.2L267.3 322.8"/><path class="vh" d="M267.3 322.8L271.4 319.9L272.2 324.2Z"/></g>
+<path class="dn" data-i="7" d="M272.0 345V389"/><path class="dnh" data-i="7" d="M272.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="7"><rect class="cl" x="256" y="396" width="32" height="28"/><rect class="lv" x="258" y="398" width="28" height="24" style="opacity:0.19"/><text class="vt" x="272.0" y="414">0.56</text></g>
+<g class="hit" data-i="8"><rect class="cl" x="288" y="302" width="32" height="40"/><path class="vec" d="M308.7 327.9L299.3 316.1"/><path class="vh" d="M299.3 316.1L303.8 318.3L300.4 321.0Z"/></g>
+<path class="dn" data-i="8" d="M304.0 345V389"/><path class="dnh" data-i="8" d="M304.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="8"><rect class="cl" x="288" y="396" width="32" height="28"/><rect class="lv" x="290" y="398" width="28" height="24" style="opacity:0.31"/><text class="vt" x="304.0" y="414">0.89</text></g>
+<g class="hit" data-i="9"><rect class="cl" x="320" y="302" width="32" height="40"/><path class="vec" d="M325.4 316.5L346.6 327.5"/><path class="vh" d="M346.6 327.5L341.6 327.4L343.6 323.5Z"/></g>
+<path class="dn" data-i="9" d="M336.0 345V389"/><path class="dnh" data-i="9" d="M336.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="9"><rect class="cl" x="320" y="396" width="32" height="28"/><rect class="lv" x="322" y="398" width="28" height="24" style="opacity:0.48"/><text class="vt" x="336.0" y="414">1.41</text></g>
+<g class="hit" data-i="10"><rect class="cl" x="352" y="302" width="32" height="40"/><path class="vec" d="M357.4 323.3L378.6 320.7"/><path class="vh" d="M378.6 320.7L374.4 323.4L373.8 319.1Z"/></g>
+<path class="dn" data-i="10" d="M368.0 345V389"/><path class="dnh" data-i="10" d="M368.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="10"><rect class="cl" x="352" y="396" width="32" height="28"/><rect class="lv" x="354" y="398" width="28" height="24" style="opacity:0.43"/><text class="vt" x="368.0" y="414">1.26</text></g>
+<g class="hit" data-i="11"><rect class="cl" x="384" y="302" width="32" height="40"/><path class="vec" d="M389.4 330.0L410.6 314.0"/><path class="vh" d="M410.6 314.0L408.3 318.4L405.7 315.0Z"/></g>
+<path class="dn" data-i="11" d="M400.0 345V389"/><path class="dnh" data-i="11" d="M400.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="11"><rect class="cl" x="384" y="396" width="32" height="28"/><rect class="lv" x="386" y="398" width="28" height="24" style="opacity:0.54"/><text class="vt" x="400.0" y="414">1.57</text></g>
+<g class="hit" data-i="12"><rect class="cl" x="416" y="302" width="32" height="40"/><path class="vec" d="M429.0 316.5L435.0 327.5"/><path class="vh" d="M435.0 327.5L430.9 324.6L434.7 322.5Z"/></g>
+<path class="dn" data-i="12" d="M432.0 345V389"/><path class="dnh" data-i="12" d="M432.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="12"><rect class="cl" x="416" y="396" width="32" height="28"/><rect class="lv" x="418" y="398" width="28" height="24" style="opacity:0.25"/><text class="vt" x="432.0" y="414">0.74</text></g>
+<g class="hit" data-i="13"><rect class="cl" x="448" y="302" width="32" height="40"/><path class="vec" d="M461.0 323.3L467.0 320.7"/><path class="vh" d="M467.0 320.7L463.7 324.5L462.0 320.5Z"/></g>
+<path class="dn" data-i="13" d="M464.0 345V389"/><path class="dnh" data-i="13" d="M464.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="13"><rect class="cl" x="448" y="396" width="32" height="28"/><rect class="lv" x="450" y="398" width="28" height="24" style="opacity:0.13"/><text class="vt" x="464.0" y="414">0.38</text></g>
+<g class="hit" data-i="14"><rect class="cl" x="480" y="302" width="32" height="40"/><path class="vec" d="M493.0 330.0L499.0 314.0"/><path class="vh" d="M499.0 314.0L499.4 318.9L495.4 317.4Z"/></g>
+<path class="dn" data-i="14" d="M496.0 345V389"/><path class="dnh" data-i="14" d="M496.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="14"><rect class="cl" x="480" y="396" width="32" height="28"/><rect class="lv" x="482" y="398" width="28" height="24" style="opacity:0.35"/><text class="vt" x="496.0" y="414">1.01</text></g>
+<g class="hit" data-i="15"><rect class="cl" x="512" y="302" width="32" height="40"/><path class="vec" d="M532.7 316.5L523.3 327.5"/><path class="vh" d="M523.3 327.5L524.6 322.7L527.9 325.5Z"/></g>
+<path class="dn" data-i="15" d="M528.0 345V389"/><path class="dnh" data-i="15" d="M528.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="15"><rect class="cl" x="512" y="396" width="32" height="28"/><rect class="lv" x="514" y="398" width="28" height="24" style="opacity:0.29"/><text class="vt" x="528.0" y="414">0.85</text></g>
+<g class="hit" data-i="16"><rect class="cl" x="544" y="302" width="32" height="40"/><path class="vec" d="M564.7 323.3L555.3 320.7"/><path class="vh" d="M555.3 320.7L560.3 319.8L559.1 324.0Z"/></g>
+<path class="dn" data-i="16" d="M560.0 345V389"/><path class="dnh" data-i="16" d="M560.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="16"><rect class="cl" x="544" y="396" width="32" height="28"/><rect class="lv" x="546" y="398" width="28" height="24" style="opacity:0.20"/><text class="vt" x="560.0" y="414">0.57</text></g>
+<g class="hit" data-i="17"><rect class="cl" x="576" y="302" width="32" height="40"/><path class="vec" d="M596.7 330.0L587.3 314.0"/><path class="vh" d="M587.3 314.0L591.5 316.8L587.7 318.9Z"/></g>
+<path class="dn" data-i="17" d="M592.0 345V389"/><path class="dnh" data-i="17" d="M592.0 394l-3.5 -6h7z"/>
+<g class="hit" data-i="17"><rect class="cl" x="576" y="396" width="32" height="28"/><rect class="lv" x="578" y="398" width="28" height="24" style="opacity:0.38"/><text class="vt" x="592.0" y="414">1.10</text></g>
+<text class="lt" x="32" y="440">length（标量）：第 i 格只读第 i 格，箭头互不交叉</text>
+</svg>
+<figcaption>左上是分层展开的 3×3×2 体素块，每格标的是线性下标。按 x 最快、z 最慢的顺序摊平后，Volume 就是一条 18 格的数组。下面两行：每格 velocity 求 length，竖线只连同一下标，不跨格，所以这类运算的矩阵（线性时）只有对角元，非线性时局部拉伸矩阵是块对角的。点任一格可高亮它在三处的对应位置。</figcaption>
+<script>
+(function(){
+var fig=document.querySelector('.f-add-voxflat');if(!fig)return;
+var els=fig.querySelectorAll('[data-i]');
+function sel(i){for(var k=0;k<els.length;k++){els[k].classList.toggle('on',els[k].getAttribute('data-i')===String(i));}}
+for(var k=0;k<els.length;k++){els[k].addEventListener('click',function(){sel(this.getAttribute('data-i'));});}
+sel(13);
+})();
+</script>
+</figure>
+<p>线性带来叠加原理：线性运算可以拆开做再拼回。两个源分别加进 density 再相加，等于先合并再加；blur 是线性的，对两个场之和做 blur 等于分别 blur 再相加，blur(A + B) = blur(A) + blur(B)，乘常数与 blur 也可以交换顺序；Max、Clamp 不行，先 clamp 再 blur 与先 blur 再 clamp 结果不同。节点能否调换顺序，判据就是这一点。</p>
+<p>对逐点运算而言，用矩阵思考基本是多余的：最直接的理解是对每个元素调用同一个函数 f(v[i])，写成对角矩阵并不增加信息。对角矩阵在这里只作参照系，说明逐点运算为什么与数据结构无关（没有非对角项，用不到邻居），以及运算一旦出现非对角项，就进入需要关心数据结构的层次。矩阵视角在元素之间开始相互影响时才真正有用：除上一节的邻域运算、求逆与重采样矩阵 R 之外，还有隐式积分与切线迭代（需要局部拉伸矩阵与局部曲率矩阵）；压力投影中 L 对称正定所以能用共轭梯度，条件数决定迭代次数。</p>
 <h2 id="归约gas-reduce-与-volume-reduce">归约：Gas Reduce 与 Volume Reduce</h2>
 <p>归约把 N 个标量 x₁ … x_N 映射为一个统计量 r = f(x₁, …, x_N)。Gas Reduce 把体素场压缩为单个标量，模式分为三类：</p>
 <div class="tw"><table>

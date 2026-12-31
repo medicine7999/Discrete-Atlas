@@ -94,6 +94,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <p>塑性同样属于这个模板，只是动作一格填的是“改 ℓ₀”而不是“删约束”：Vellum 的 Plasticity 有自己的 Threshold，越过后静止状态向当前形态更新。断裂删除约束图元属于约束图的拓扑变化；塑性只改变 rest length，属于属性变化，不改变拓扑（约束图的持久层与瞬态层见 <a href="build-graph.html#持久约束图与瞬态交互图">约束图怎么建</a>）。</p>
 <h2 id="何时判怎么判">何时判、怎么判</h2>
 <p>判定时机：解算前，或每轮迭代 / 每个子步后，越细响应越及时，开销越大。瞬时值还是累积值：只看当前这一步的量，还是把历史叠加。衰减：累积值可以随时间衰减（例如半衰期），避免很久以前的小冲击一直叠加。传播：一处受到的量是否沿约束网络分给邻居。</p>
+<p>在 RBD Bullet Solver 中，按受力断约束天然滞后一个 step。内置断裂逻辑位于 post-solve：当步求解完拿到受力即判定，断掉的约束从下一步起生效；放在 dive target（pre-solve）里的 SOP Solver 读到的 force、impact 是上一步留下的（两处挂接位置见 <a href="dop.html#sop-版-rbd-bullet-solver-的约束钩子">DOP 数据树</a>）。两种位置都做不到当步受力超阈值、当步就断。冲击猛烈或子步很少时滞后可见，提高 Global Substeps 可以缓解；Bullet Substeps 在每个 global substep 内部执行，dive target 中的自定义求解器只跟随 Global Substeps。</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">

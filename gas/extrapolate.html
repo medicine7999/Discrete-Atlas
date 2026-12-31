@@ -999,11 +999,11 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </tr>
 <tr class="odd">
 <td>Treat as Ballistic</td>
-<td>当抛射体，只用粒子自身速度运动，不采样网格速度，也就不参与压力解算</td>
+<td>当抛射体，只按自身速度运动，不采样网格速度，不接收压力修正；写出 <code>underresolved</code> 属性并与 Force Override 合并，值为 1 时关闭体积力。它仍把速度传给网格（单向），与 Droplet Detection 中完全成为 droplet 后不再回传速度正好相反</td>
 </tr>
 <tr class="even">
 <td>Use Extrapolated Velocity</td>
-<td>启用 Gas Extrapolate 时，从网格读外推速度场来更新位置，能减少高速喷溅产生的”细丝”状尾迹，让边界外的粒子运动更自然</td>
+<td>启用 Gas Extrapolate 时，从网格读外推速度场来更新位置，能减少高速喷溅产生的”细丝”状尾迹，让边界外的粒子运动更自然；只有超出 Max Cells to Extrapolate 范围的粒子才等同于 Treat as Ballistic</td>
 </tr>
 <tr class="odd">
 <td>Kill</td>
@@ -1011,6 +1011,9 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 </tr>
 </tbody>
 </table></div>
+<p>是否欠解析由 FLIP Object 上的 Particle Radius Scale 与 Grid Scale 决定：Particle Radius Scale / Grid Scale ≥ √3/2 时粒子永远不会欠解析。欠解析指粒子相对网格过小、网格采样不到它，它因而从压力解算中消失；这类粒子常与飞溅粒子重合，但判据不同。</p>
+<p>Treat as Ballistic 写出的 <code>underresolved</code> 属性与 Force Override 属性合并，决定粒子按弹道还是按流体运动。Force Override 为 1 的粒子关闭体积力，只按自身速度飞行，但其运动仍影响其他粒子：它们不接收压力修正，却仍把速度传给网格，耦合是单向的。完全成为 droplet 的粒子正好相反，不再把速度回传流体（见下文 <a href="#reseed-与-droplet">reseed 与 droplet</a>）。</p>
+<p>Velocity Transfer 选 APIC 时 Under-Resolved 选项被禁用：APIC 的传递半径按体素大小计算，粒子总能被网格完全解析。SOP FLIP Solver 有 Detect Droplets，没有 Under-Resolved 与 Treat as Ballistic。</p>
 <h2 id="工程补丁">实现细节</h2>
 <p>Valid 场防止错误值外推：投影只更新了真正属于液体的面，若把未更新的旧值也当作种子，会把错误速度扩散出去；因此 Variational 投影写出 Valid 场，外推只从有效样本出发。</p>
 <p>最近点先推出碰撞体：贴着碰撞体的粒子，其最近点可能落在碰撞体内部，那里的速度是碰撞速度而非流体速度，所以先投影到碰撞体外再采样。</p>

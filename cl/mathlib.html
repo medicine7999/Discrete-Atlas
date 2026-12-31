@@ -277,6 +277,7 @@ draw();
 </table></div>
 <p>表从最底层往上排：SYS 只负责单个数的计算，UT 负责向量、矩阵与求解器，GA / GU 负责几何，最上层的 SOP 与 VEX 才是节点网络中直接使用的部分。VEX 一行的 LLVM 如何生成本机码见 <a href="compile.html">编译栈</a>。</p>
 <p>HDK 的命名规则是类名前缀等于所属库：UT_ 在 libUT，SYS_ 在 libSYS，GU_ 在 libGU。UT（Utility）是 SideFX 自写的 C++ 类库，不是 C++ 标准库，相当于 SideFX 版的「标准容器 + 线性代数库」：常用的有 UT_Vector3、UT_Matrix4D、UT_Array（约等于 std::vector）、UT_String、UT_SparseMatrix、UT_MatrixSolver，模板如 UT_Vector3T&lt;T&gt;，UT_Vector3F / UT_Vector3D 是 float / double 版本。CORE-MATH 封装在 SYS 而不是 UT 中，对外接口是 SYSsin、SYSpow（SYS_Math.h），SYS 也直接导出 cr_ 函数；UT 在 SYS 之上，封装 Eigen、Spectra、MKL。</p>
+<p>SYS 层函数的 safe / Unsafe 命名（HDK 22）：Unsafe 版本不做定义域保护，例如 <code>SYSlogUnsafe</code> 只对 x &gt; 0 有定义（x = 0 得 −∞，x &lt; 0 得 NaN），安全版 <code>SYSlog</code> 对 x ≤ 0 返回 0。命名并不统一：pow 一族反过来，不带前缀的 <code>SYSpow</code> 不做保护，<code>SYSsafepow</code> 才是安全版（x &lt; 0 时先把指数取整，y = 0 时返回 1），读代码时不能只凭有无 Unsafe 后缀判断。</p>
 <p>混用多个库是大型软件控制复杂度的常规做法：每个库的边界窄而明确（CORE-MATH 只负责返回正确舍入的 sin，MKL 只负责矩阵求解，LLVM 只负责把 IR 变成机器码），使用方只需掌握接口约定。Houdini 依赖上百个第三方库（TBB、OpenVDB、USD、Embree、Alembic、OCIO、OpenSubdiv），SideFX 自有的是中间层：几何数据结构、节点系统、解算器、VEX。真正的难点在交界处：MKL 与 TBB 各自开线程争抢核心、版本锁死、各平台数学库的最后一位差异（这正是换用 CORE-MATH 的原因）。</p>
 <h2 id="标量数学22-起换成-core-math">标量数学：22 起换成 CORE-MATH</h2>
 <p>22 之前，<code>SYSsin</code> 等只是内联调用系统 libm（Linux 为 glibc，Windows 为 UCRT，macOS 为 Apple Libm），各平台实现不同，都不保证正确舍入。22 起换成 CORE-MATH，结果正确舍入、跨平台逐位一致；21 与 22 之间出现最后一位的差异，原因即在于此。</p>
@@ -320,6 +321,34 @@ draw();
 <p>VEX 中的 sin、cos 没有一个经过 MKL。libVEX.dll 的导入表里没有任何 __svml_ 符号，<code>$HFS/bin</code> 中也没有 SVML 的实现；DLL 中出现的 __svml_sin4 字符串，来自内嵌 LLVM 自带的「标量函数 → 各平台向量库函数名」映射表（VecFuncs.def，同一处还有 macOS 的 <code>fwrite$UNIX2003</code>），并不代表实际调用。仅凭 DLL 内的字符串推断库的来源可能误判，必须以导入表为准。尚未测试：单点 wrangle 与大批量 wrangle 中 <code>sin()</code> 的结果是否逐位一致。</p>
 <h2 id="为什么各层用不同的库">为什么各层用不同的库</h2>
 <p>不统一使用 MKL，原因不是 MKL 缺函数，而是各层的调用粒度与跨平台要求不同。向量算术（add、mul、dot、clamp）几条指令即完成，必须内联并贴合 UT_Vector3 与属性数组的布局，所以是 SideFX 自写的 VM。VEX 把点打包进寄存器，sin 只是其中一步，要求寄存器进、寄存器出的内联实现；MKL 的向量数学是数组接口，数据搬运的开销比 sin 本身还大。标量初等函数要求跨平台逐位一致，农场上的 Linux 与本机的 Windows 不能让 FLIP、RBD 这类混沌系统发散，所以用 CORE-MATH。矩阵分解（LU、SVD、QR、特征值）一次调用承载大量计算，才交给静态链接进 libUT 的 MKL；调度交给 TBB（MKL 也可以用 TBB 作线程后端，共用一个线程池）。MKL 只支持 x86，Apple Silicon 无法运行。总的规律是：运算越细碎、越频繁，越需要内联与可移植；运算越大块，库的优化越有价值。</p>
+<p>这些要求相互拉扯，所以没有一个库能全包：向量算术要内联（只能是头文件模板或编译器内建），超越函数要跨平台逐位一致（不能依赖某家 CPU 的特化实现），矩阵分解要极致优化（往往针对特定 CPU 手调），还要支持 ARM（排除只支持 x86 的 MKL）。最接近的几个库各缺一块：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>库</th>
+<th>长处</th>
+<th>缺口</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SLEEF</td>
+<td>开源，x86 与 ARM 都支持，标量与 SIMD 版初等函数都有</td>
+<td>不做 LAPACK</td>
+</tr>
+<tr class="even">
+<td>Eigen</td>
+<td>头文件库可内联，有矩阵分解，跨平台</td>
+<td>大矩阵分解比 MKL 慢，超越函数不保证正确舍入</td>
+</tr>
+<tr class="odd">
+<td>MKL</td>
+<td>矩阵运算最强</td>
+<td>不能内联，只支持 x86，跨 CPU 结果不保证一致</td>
+</tr>
+</tbody>
+</table></div>
+<p>只选其一，必然在某一层付出明显代价：Mac ARM 无法运行、模拟结果跨平台对不上，或 VEX 变慢。真正的统一在 SideFX 自己的接口层：Houdini 与 HDK 代码只调用 <code>SYSsin</code>、<code>VM_Math</code>、<code>UT_Matrix</code> 这类自有 API，底层是 CORE-MATH、系统库还是 MKL 对上层不可见；对上统一，对下可替换，Mac ARM 版换掉 MKL、将来换更快的数学库，都只改底层。原则是接口统一、实现按需选型：自定一层薄抽象，把每个外部库都当作可拆换的零件。</p>
 <p>CORE-MATH 只覆盖「难以算准」的超越函数与特殊函数（多项式逼近加误差修正）。IEEE 754 规定加减乘除、开方、fma 必须正确舍入，硬件一条指令即精确；clamp 是 min / max，不涉及舍入；dot 的每一步都正确舍入，但求和顺序会影响末几位（(a + b) + c ≠ a + (b + c)），SIMD 化改变求和顺序就会产生微小差异，这属于算法中的运算次序问题。VM 的意义在速度，不在精度。</p>
 <p>最大的方程组通常不用上下三角拆分：百万级稀疏矩阵做上下三角拆分会产生大量填充（0 变为非 0），内存溢出，所以要用只反复做矩阵乘向量的迭代法（预条件共轭梯度、多重网格）；MKL 的 LAPACK 适合中等规模的稠密矩阵。MKL 也不提供四点试探积分、抛物线拼接积分这类算法框架，它只提供「数据进、数据出」的批量内核，不回调用户函数：抛物线拼接积分就是权重 (1, 4, 2, 4, …, 2, 4, 1)·h/3 与采样值的点积，四点试探积分的最后一步更新就是一次 daxpy，每段 f 的求值由用户函数完成。分解算法本身见 <a href="../num/decomp.html">矩阵分解</a>。</p>
 <h2 id="sop-层的矩阵流水线">SOP 层的矩阵流水线</h2>
@@ -459,7 +488,7 @@ draw();
 </tr>
 </tbody>
 </table></div>
-<p>Houdini 只能使用自带的 MKL，但对 AMD 平台影响不大，因为求解器主体不经过 MKL；Zen 5 上大规模稀疏求解偏慢时，可以把 Linear Solver 的后端从 PARDISO 换成 Eigen 或迭代法。</p>
+<p>Houdini 只能使用自带的 MKL，但对 AMD 平台影响不大，因为求解器主体不经过 MKL；Zen 5 上大规模稀疏求解偏慢时，可以把 Linear Solver 的后端从 PARDISO 换成 Eigen 或迭代法。MKL 在 AMD 上的路径：用环境变量 <code>MKL_DEBUG_CPU_TYPE=5</code> 强制走 AVX2 路径的做法在 2020 版之后已被移除；GEMM 有 Zen 路径，快速频率分解、向量数学与稀疏求解没有针对 AMD 的承诺。</p>
 <h2 id="vex-里的矩阵">VEX 里的矩阵：只有固定尺寸</h2>
 <p>VEX 中只有固定尺寸的小矩阵运算：invert()、determinant()、transpose()、svddecomp()（3×3 SVD）、polardecomp()（极分解，从变形矩阵中取出旋转）、eigenvalues()、solvequadratic() / solvecubic() / solvepoly()，逐点各算各的。VEX 没有 N×N 的大方程组求解：VEX 逐元素并行，每个元素只看自己与少量邻居，而大方程组是全局耦合的，两者无法对应，所以大方程组封装在节点内部（Gas Project Non-Divergent、FEM）。</p>
 </article>

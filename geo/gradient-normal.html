@@ -81,8 +81,110 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>从梯度的角度，面积加权的点法线正是一个梯度：把物体所包围的体积 V 看成顶点坐标的函数，∇ₓᵢ V = (1/3) Σ_f A_f·n_f，即相邻面的面积乘法线之和。一环面积 A 对顶点位置的梯度则是另一个量：∇ₓᵢ A = (1/2) Σⱼ (cot αᵢⱼ + cot βᵢⱼ)(xᵢ − xⱼ)，它同样沿法线方向，长度正比于平均曲率 H 乘以该点分到的面积，在平坦处为零，因此给不出法线；它与坐标的曲面邻域不平衡算子只差一个符号和面积因子：Lap(x)ᵢ = (1/(2Aᵢ)) Σⱼ (cot αᵢⱼ + cot βᵢⱼ)(xⱼ − xᵢ) = −2H·n。日常的 Normal SOP 使用叉乘加面积加权，是最廉价的一阶做法；mesh 平滑、极小曲面、偏微分方程求解这类几何处理才需要组装余切权重矩阵，见 <a href="diffusion.html">扩散与邻域不平衡算子</a>。</p>
 <p>Cusp 处理法线的不连续。硬边是边两侧的面使用各自独立、不共享的顶点法线，不做平滑插值，光照因此出现清晰的棱线；软边是两侧共享顶点法线并平滑插值，视觉上连续。早期渲染管线的做法是把共享的 point 拆成多个独立 point，沿折角阈值在几何上断开 mesh，使光栅化阶段出现锐利的明暗分界；这一做法已基本过时：Normal SOP 设置 Cusp Angle 后法线直接写在 vertex 上，同一个点在不同面上可以有不同法线，无需拆点即可得到硬边，只有确实需要拓扑断开时才使用 Facet 的 Unique Points。vertex 本身就不共享，Facet 拆分的是共享的 point。相关节点：Facet（Cusp Polygons、Cusp Angle、Unique Points，合并或拆分点并重算法线），Edge Cusp（对选定边制造折痕，Group、Update Point Normals），Normal（Compute Normals、Cusp Angle），Vertex Split（按 Attribute 和 Tolerance 拆点），PolyDoctor（检测与修复，如 Globally / Locally Small Edges）。</p>
 <p>反转法线有三个层次。数值上，Attribute Wrangle 中 <code>@N = -@N;</code> 把单位法线乘以 −1，但它只修改属性，下游再执行一次 Normal SOP 就会按原绕序算回原方向。Reverse SOP 不修改 normal 属性，而是把每个 primitive 的顶点顺序倒置，[0, 1, 2] 变为 [2, 1, 0]。Houdini 按右手定则确定正面：右手四指沿顶点顺序弯曲，拇指指向正面。顺序倒置后边向量的叉乘顺序随之倒置，而 v × u = −(u × v)，因此 Reverse SOP 修改的是法线的前置条件，此后 Normal SOP 或渲染器动态计算的法线自然翻转。几何上，反转法线即改变参数化方向或叉乘顺序。</p>
-<p>Winding Number 与 Reverse 名称相近，但属于不同维度，不能直接替代。Reverse 修改单个面的局部拓扑（顶点顺序），与面在空间中的位置无关。Winding Number（广义环绕数，对应 Winding Number SOP）是全局空间查询：从空间点 p 观察整个曲面，把每个面张成的带符号立体角求和再除以 4π，w(p) = (1/4π) Σ Ω_f(p)。点位于闭合物体内部时 w ≈ 1；位于外部时正反两面的立体角相互抵消，w ≈ 0；曲面有破洞时取 0 到 1 之间的值，因此比射线奇偶判断更稳健。两者的关系是：Winding Number 负责判定内外，Reverse 负责执行翻转。扫描模型中的面朝向混乱，直接 Reverse 会把正确与错误的面一并翻转；可以先用环绕数判定真实的内外，再检查每个面的法线是否指向内部（指向 w ≈ 1 的一侧），只对这些面单独执行 Reverse。Houdini 现成的朝向修正走的是另一条路：Facet、Clean 的 Orient Polygons 与 PolyDoctor 的绕向修正沿连通拓扑传播，PolyDoctor 把每个流形片内的面统一到该片的多数绕向；它们只保证片内一致，不判断片整体朝内还是朝外，且依赖连续的 mesh。按环绕数逐面判定、选择性 Reverse 的流程需要自行搭建。内外判断本身见 <a href="sdf-boolean.html">SDF 与布尔</a>，面朝向一致性和 mesh 合法性见 <a href="mesh-topology.html">拓扑与 mesh 合法性</a>。</p>
+<p>Winding Number 与 Reverse 名称相近，但属于不同维度，不能直接替代。Reverse 修改单个面的局部拓扑（顶点顺序），与面在空间中的位置无关。Winding Number（广义环绕数，对应 Winding Number SOP）是全局空间查询：从空间点 p 观察整个曲面，把每个面张成的带符号立体角求和再除以 4π，w(p) = (1/4π) Σ Ω_f(p)。点位于闭合物体内部时 w ≈ 1；位于外部时正反两面的立体角相互抵消，w ≈ 0；曲面有破洞时取 0 到 1 之间的值，因此比射线奇偶判断更稳健。Winding Number SOP 实现的是广义环绕数及其快速近似算法（2018），破损、开口 mesh 也能稳定判定内外的原因在此。两者的关系是：Winding Number 负责判定内外，Reverse 负责执行翻转。扫描模型中的面朝向混乱，直接 Reverse 会把正确与错误的面一并翻转；可以先用环绕数判定真实的内外，再检查每个面的法线是否指向内部（指向 w ≈ 1 的一侧），只对这些面单独执行 Reverse。Houdini 现成的朝向修正走的是另一条路：Facet、Clean 的 Orient Polygons 与 PolyDoctor 的绕向修正沿连通拓扑传播，PolyDoctor 把每个流形片内的面统一到该片的多数绕向；它们只保证片内一致，不判断片整体朝内还是朝外，且依赖连续的 mesh。按环绕数逐面判定、选择性 Reverse 的流程需要自行搭建。内外判断本身见 <a href="sdf-boolean.html">SDF 与布尔</a>，面朝向一致性和 mesh 合法性见 <a href="mesh-topology.html">拓扑与 mesh 合法性</a>。</p>
 <p>PolyFrame SOP 不只计算法线 n，而是在表面上建立完整的局部正交基（切空间）：沿 mesh 拓扑的走向或 UV 的梯度求出切线 t 和副切线 b。引导流体或粒子沿表面运动、各向异性材质着色都依赖它。</p>
+<h2 id="mesh-上标量场的梯度">mesh 上标量场的梯度</h2>
+<p>mesh 内部的梯度给不出法线。在三角 mesh 上给每个点赋一个标量 f（温度、距离、权重），在三角形内做线性插值，每个面上的梯度是一个常向量：</p>
+<pre class="txt"><code>∇f|_face = (1/(2A)) · Σᵢ fᵢ·(n × eᵢ)</code></pre>
+<p>eᵢ 是点 i 对面的那条边（按顶点顺序取向），A 是三角形面积。n × eᵢ 是把这条边在面内旋转 90°，仍落在三角形所在平面内，所以这个梯度永远是切向的，而且计算它之前必须先知道法线。法线描述曲面在三维空间中如何摆放，属于嵌入层面的信息，而不是曲面上某个函数的变化方向。法线是梯度只有两种情形：对外部空间的场求梯度（SDF，n = ∇φ/|∇φ|，见下文 Volume 一节），或对点位置求梯度（体积或面积对顶点位置的导数，见上文）。面法线 e₁ × e₂ 或多边形的 ½ Σᵢ xᵢ × xᵢ₊₁（后者对非平面多边形也稳定）在外微分中是位置坐标的二次量（2-形式），不是一阶梯度。</p>
+<p>梯度有三种离散形式。边上：(df)ᵢⱼ = fⱼ − fᵢ，每条边一个数，记录沿这条边 f 变化了多少，是纯拓扑版本（1-形式，见 <a href="exterior.html">外微分与旋度</a>）。面上：即上式的分片线性梯度，位于三角形平面内，相邻面之间不连续，最常用。点上：把周围各面的梯度按面积加权平均，得到平滑的点属性向量场，它大致切于曲面但不严格切向，需要时减去沿点法线的分量。结果都是沿曲面切向的向量场，指向 f 在曲面内增长最快的方向，长度等于单位长度上的变化率。</p>
+<figure class="f-add-trigrad box"><span class="tag">图 · 三角形上的梯度</span>
+<style>
+.f-add-trigrad{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-trigrad svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-add-trigrad .tri{fill:var(--plane);stroke:var(--ink);stroke-width:1.4;stroke-linejoin:round}
+.f-add-trigrad .tri2{fill:var(--plane);stroke:var(--rule);stroke-width:1.2;stroke-linejoin:round;opacity:.85}
+.f-add-trigrad .iso{stroke:var(--faint);stroke-width:.9;stroke-dasharray:3 3}
+.f-add-trigrad .ne{stroke:var(--hin);stroke-width:1.5}
+.f-add-trigrad .neh{fill:var(--hin)}
+.f-add-trigrad .nel{font:italic 12px Georgia,"Times New Roman",serif;fill:var(--hin)}
+.f-add-trigrad .el{font:italic 12px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-add-trigrad .gr{stroke:var(--acc);stroke-width:2.6;stroke-linecap:round}
+.f-add-trigrad .grh{fill:var(--acc)}
+.f-add-trigrad .grl{font:italic 14px Georgia,"Times New Roman",serif;fill:var(--acc)}
+.f-add-trigrad .vx{fill:var(--ink)}
+.f-add-trigrad .vl{font:italic 12px Georgia,"Times New Roman",serif;fill:var(--ink)}
+.f-add-trigrad .fv{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-add-trigrad .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 380" role="img" aria-label="三角形 p0 p1 p2 上的分片线性标量场：三个顶点的值 f0、f1、f2，各对边 e 在面内转 90 度后的向量 n×e，面中心的梯度箭头落在三角形平面内并垂直于等值线；相邻三角形 p1 p3 p2 的梯度方向不同">
+<path class="tri" d="M70.0 330.0 L406.0 298.5 L206.5 57.0 Z"/>
+<path class="tri2" d="M406.0 298.5 L479.5 46.5 L206.5 57.0 Z"/>
+<path class="iso" d="M91.0 328.0 L87.1 295.9"/>
+<path class="iso" d="M133.0 324.1 L121.2 227.6"/>
+<path class="iso" d="M175.0 320.2 L155.3 159.4"/>
+<path class="iso" d="M217.0 316.2 L189.4 91.1"/>
+<path class="iso" d="M259.0 312.3 L231.4 87.2"/>
+<path class="iso" d="M301.0 308.3 L281.3 147.6"/>
+<path class="iso" d="M343.0 304.4 L331.2 207.9"/>
+<path class="iso" d="M385.0 300.5 L381.1 268.3"/>
+<path class="iso" d="M470.9 76.1 L418.8 48.8"/>
+<path class="iso" d="M462.2 105.8 L358.2 51.2"/>
+<path class="iso" d="M453.6 135.4 L297.5 53.5"/>
+<path class="iso" d="M444.9 165.1 L236.8 55.8"/>
+<path class="iso" d="M436.3 194.7 L231.4 87.2"/>
+<path class="iso" d="M427.6 224.4 L281.3 147.6"/>
+<path class="iso" d="M419.0 254.0 L331.2 207.9"/>
+<path class="iso" d="M410.3 283.7 L381.1 268.3"/>
+<path class="ne" d="M306.2 177.8 L272.3 205.8"/><path class="neh" d="M272.3 205.8 L279.7 203.8 L275.6 198.9 Z"/>
+<text class="nel" x="266.2" y="167.3" text-anchor="middle" dominant-baseline="middle">n×e₀</text>
+<text class="el" x="322.4" y="164.4" text-anchor="middle" dominant-baseline="middle">e₀</text>
+<path class="ne" d="M138.2 193.5 L177.7 213.2"/><path class="neh" d="M177.7 213.2 L172.8 207.3 L170.0 212.9 Z"/>
+<text class="nel" x="144.9" y="234.4" text-anchor="middle" dominant-baseline="middle">n×e₁</text>
+<text class="el" x="119.5" y="184.1" text-anchor="middle" dominant-baseline="middle">e₁</text>
+<path class="ne" d="M238.0 314.2 L233.9 270.3"/><path class="neh" d="M233.9 270.3 L231.4 277.6 L237.7 277.0 Z"/>
+<text class="nel" x="269.2" y="287.0" text-anchor="middle" dominant-baseline="middle">n×e₂</text>
+<text class="el" x="240.0" y="335.2" text-anchor="middle" dominant-baseline="middle">e₂</text>
+<path class="gr" d="M193.8 228.0 L271.7 218.5"/><path class="grh" d="M271.7 218.5 L262.3 215.6 L263.2 223.6 Z"/>
+<path class="gr" d="M389.4 85.6 L338.6 182.4"/><path class="grh" d="M338.6 182.4 L346.4 176.3 L339.2 172.5 Z"/>
+<text class="grl" x="273.8" y="241.6">∇f</text>
+<text class="grl" x="412.5" y="85.6" text-anchor="start">∇f（相邻面）</text>
+<circle class="vx" cx="70.0" cy="330.0" r="3.6"/>
+<text class="vl" x="60.8" y="353.1" text-anchor="end">p₀</text>
+<text class="fv" x="68.8" y="353.1">f₀ = 0.15</text>
+<circle class="vx" cx="406.0" cy="298.5" r="3.6"/>
+<text class="vl" x="412.5" y="321.6" text-anchor="end">p₁</text>
+<text class="fv" x="420.5" y="321.6">f₁ = 0.95</text>
+<circle class="vx" cx="206.5" cy="57.0" r="3.6"/>
+<text class="vl" x="186.8" y="38.1" text-anchor="end">p₂</text>
+<text class="fv" x="194.8" y="38.1">f₂ = 0.55</text>
+<circle class="vx" cx="479.5" cy="46.5" r="3.6"/>
+<text class="vl" x="454.5" y="28.6" text-anchor="end">p₃</text>
+<text class="fv" x="462.5" y="28.6">f₃ = 0.10</text>
+<text class="nm" x="290" y="348">虚线：f 的等值线（每 0.1 一条）</text>
+<text class="nm" x="290" y="366">∇f = Σ fᵢ·(n × eᵢ) / (2A)</text>
+</svg>
+<figcaption>法线 n 垂直纸面朝外，顶点按 p₀ → p₁ → p₂ 逆时针排列。eᵢ 是点 i 对面的边，蓝色箭头 n × eᵢ 是这条边在面内转 90°，指向点 i 一侧。三个顶点值按 n × eᵢ 加权求和、除以 2A，得到紫色的梯度箭头：它落在三角形平面内，垂直于 f 的等值线。相邻三角形 p₁ p₃ p₂ 的梯度是另一个常向量，两者方向相差约 125°，跨过公共边 p₁p₂ 时不连续。</figcaption>
+</figure>
+<pre class="c"><code>// Primitive Wrangle：每个三角形求梯度（前接 Divide SOP 三角化）
+int pts[] = primpoints(0, @primnum);
+vector p0 = point(0, &quot;P&quot;, pts[0]);
+vector p1 = point(0, &quot;P&quot;, pts[1]);
+vector p2 = point(0, &quot;P&quot;, pts[2]);
+float f0 = point(0, &quot;f&quot;, pts[0]);
+float f1 = point(0, &quot;f&quot;, pts[1]);
+float f2 = point(0, &quot;f&quot;, pts[2]);
+
+vector c = cross(p1 - p0, p2 - p0);
+float  A = 0.5 * length(c);
+vector n = normalize(c);
+
+v@grad = ( f0 * cross(n, p2 - p1)
+         + f1 * cross(n, p0 - p2)
+         + f2 * cross(n, p1 - p0) ) / (2.0 * A);
+f@area = A;</code></pre>
+<pre class="c"><code>// Point Wrangle：面梯度按面积平均到点上，并去掉法向分量（需要点法线，先接 Normal SOP）
+int prims[] = pointprims(0, @ptnum);
+vector g = 0;
+float  w = 0;
+foreach (int pr; prims) {
+    float a = prim(0, &quot;area&quot;, pr);
+    g += a * vector(prim(0, &quot;grad&quot;, pr));
+    w += a;
+}
+g /= max(w, 1e-12);
+v@grad = g - dot(g, @N) * @N;</code></pre>
+<p>用途：沿表面的流场（雨水沿表面下流、毛发或纹理走向）；热方法求测地距离（扩散 → 求梯度并归一化 → 由散度反解，一次用到扩散、梯度、散度、邻域不平衡算子四种运算，见 <a href="diffusion.html#测地线与热方法">扩散与邻域不平衡算子</a>）；对这个梯度场再求一次散度，即得余切权重不平衡算子。</p>
 <h2 id="volume">Volume</h2>
 <p>在 Volume 上，法线完全归结为求导。设 SDF 为 φ(x, y, z)，梯度 ∇φ = (∂φ/∂x, ∂φ/∂y, ∂φ/∂z) 指向距离增长最快的方向；理想 SDF 处处满足 |∇φ| = 1，因此梯度本身就是单位法线，∇φ ≈ N。φ 外正内负，梯度指向距离增大的方向，即背离表面、朝外；指向最近表面点的是 −∇φ，最近表面点为 p − φ(p)·∇φ(p)。</p>
 <p>离散时使用中心差分：∂φ/∂x ≈ (φ[i+1] − φ[i−1]) / (2h)，y、z 同理。Volume Analysis / VDB Analysis 选择 Gradient 即按此方式对相邻体素采样求梯度场；VEX 中对应 volumegradient()。</p>
@@ -98,6 +200,12 @@ g.y = volumeindex(0, &quot;surface&quot;, set(@ix, @iy+1, @iz)) - volumeindex(0,
 g.z = volumeindex(0, &quot;surface&quot;, set(@ix, @iy, @iz+1)) - volumeindex(0, &quot;surface&quot;, set(@ix, @iy, @iz-1));
 g /= 2 * h;</code></pre>
 <p>VDB Smooth 的 Mean Value 模式是盒式均值滤波；VDB Smooth SDF 中的平均曲率流是单独的一种运算，只有这类运算才真正依赖法线和曲率去收缩或扩张表面。</p>
+<h2 id="measure-sop-的曲率与形状算子">Measure SOP 的曲率与形状算子</h2>
+<p>Measure SOP 先估算主曲率与主方向，两者合起来包含曲面弯曲的全部信息，两主曲率之积、平均曲率、curvedness 都由它们导出；所以它内部估算的是一个 2×2 曲率张量，而不是分别计算两主曲率之积与平均曲率。输出是积分量：每个点或面输出的不是单点读数，而是该量在这个元素所占份额上的积分估计；面的份额是它自身，点的份额是每个相邻三角形的 1/3，非三角形输入先在内部三角化，这正是离散曲率要除以的面积 Aᵢ。多边形曲面并不光滑，曲率、梯度、邻域不平衡算子在经典意义上只对光滑曲面有定义；作为积分量，它们可以理解为在一个隐含的光滑曲面上测得的值。具体离散公式未公开，与离散微分几何的标准做法一致：平均曲率由边上二面角乘边长累加或用余切权重，两主曲率之积用角亏，完整曲率张量用以边二面角加权的 e⊗e 累加（法向圈方法），在一块区域上得到的都是积分值。离散公式本身见 <a href="diffusion.html#mesh-上计算曲率需要的数据">扩散与邻域不平衡算子</a>。</p>
+<p>连续理论中曲率就是法线场的导数。取单位外法线，形状算子 S = ∇ₛn 是法线在曲面上的梯度，为 2×2 矩阵，特征值是主曲率，特征向量是主方向；平均曲率 H = ½ tr S = ½ ∇ₛ·n，即法线曲面散度的一半；两主曲率之积 K = det S。按这一约定，半径 R 的球面 H = 1/R，与坐标的曲面邻域不平衡算子 Lap(x) = −2H·n 一致；取 S = −∇ₛn 时所有曲率变号。这与 SDF 上 κ = ∇·(∇φ/|∇φ|) 是同一个公式，括号内的归一化梯度就是法线，κ = tr S = 2H。曲率即对法线求梯度，再取迹（平均曲率）或行列式（两主曲率之积）。</p>
+<p>验证方法：两个 Measure SOP 对比。第一个用 Laplacian 模式，Source Attribute 填 position（<code>P</code>），Full Vector 模式，得到坐标的曲面邻域不平衡算子，即平均曲率向量（本页约定下为 −2H·n）；第二个用 Curvature 模式取平均曲率。两者大小成比例，前者方向沿法线。两个节点必须统一是否除以面积（Make Scale Independent / Divide by Element Area），否则数值对不上。</p>
+<h2 id="平均曲率以外的曲率">平均曲率以外的曲率</h2>
+<p>平均曲率可以读作几何的扩散趋势：伞形算子计算的是某点相对邻居平均位置的偏离，偏离越大曲率越大，扩散时被拉回的趋势越强；同一个量也是面积的梯度，即朝哪个方向移动面积减小最快，扩散视角与能量视角是同一件事（见 <a href="diffusion.html#扩散与曲率过程与形状量">扩散与邻域不平衡算子</a>）。曲率还有平均曲率不包含的内容。两主曲率之积 K = κ₁κ₂ 与扩散无关，是内蕴量，只由曲面自身的度规决定（绝妙定理），描述曲面能否不经拉伸地展平：圆柱面 K = 0，可以展成平面；球面 K &gt; 0，展不平。主曲率与主方向描述形状的各向异性，用于特征线提取、各向异性 remesh，以及判断局部是碗状、鞍状还是柱状。Houdini 中测量曲率很多时候只是把它当作形状描述符，驱动磨损、积灰、散布等效果，不涉及任何流动。</p>
 <h2 id="曲线">曲线</h2>
 <p>曲线上与法线对应的是切线，即位置对参数 u 的导数，离散时同样使用中心差分，tᵢ = (xᵢ₊₁ − xᵢ₋₁)/|xᵢ₊₁ − xᵢ₋₁|，端点使用单侧差分。曲线上只有切线方向是确定的，法线和副法线需要另行约定（由 PolyFrame、Orient Along Curve 负责），详见 <a href="curve.html">曲线：参数 u 上的结构与运算</a>。参数曲面（如 NURBS）上可以分别对 u、v 求偏导再做叉乘，N = ∂P/∂u × ∂P/∂v，得到解析意义上精确的法线，而非多边形的离散近似；VEX 中 prim_normal() 可以在参数 (u, v) 处取法线。</p>
 <p>SOP 的 wrangle 中修改 position 之后，normal 不会自动更新。computenormal() 属于着色语境的函数，在 SOP 中需在下游接一个 Normal SOP 重算法线。</p>

@@ -868,12 +868,120 @@ for p in particles:                    # 收回来：两个候选按 s 混合
 </script>
 </figure>
 <p>FLIP 每个子步的主干是六步：粒子到网格（按权重插值）、加外力、处理边界（碰撞体的 SDF）、去散度投影、网格到粒子（PIC、FLIP 或 APIC）、移动粒子 x_new = x_old + dt · velocity。Houdini 22 的 FLIP Solver 中的对应关系是：FLIP_setup 做 P2G 并把 vel 复制为 oldvel；solve 用 Gas Project Non Divergent Variational 投影；particle_update 中的 flip_pic_update 用 vel − oldvel 得到 Δv 加回粒子，再与 PIC 混合；最后 particle_motion 用 Gas Advect 移动粒子（三阶多点试探积分，单步跨格数 0.75）。同一个解算器中，粒子沿特征线向前走，网格上的场沿特征线向回追，两种做法并存：advect_surface 每个子步用 Gas Advect Field 平流 surface；advect_vel_by_oldvel 在全部子步结束后用 oldvel 平流 vel；advect_vel_by_oldvel2 只在开启窄带时启用（窄带下深水区没有粒子，网格速度只能每子步自行平流）；advect_pressure 平流上一步的压力做暖启动，开启多重网格预条件时不用。</p>
-<p>GAS_ParticleToSDF 与 Gas Advect 构成 FLIP 的平流与表面重建逻辑：surface 不是从上一帧的场平流而来，而是每步由粒子重建，因此表面的合并、断裂、飞溅等形状变化自动成立，也避开了纯水平集平流的耗散与体积损失。这里的“拓扑”要与 GPU Pyro 所回避的动态拓扑区分：前者是表面形状的连通性，后者是稀疏数据结构中哪些块被分配（见 <a href="sparse.html">稀疏与存储</a>）；FLIP 的重建解决的是前者。</p>
+<p>FLIP 中真正被平流的是粒子（Gas Advect 按速度场移动粒子），网格上的场则有两种更新方式可选。每步解压力之前的网格速度总是由 P2G（gasparticletofield_vel）从粒子重新撒出，本质是重建；步末那一次 surface 和 vel 如何更新，由 FLIP Solver 的 Update Surface 与 Update Velocity 两个菜单决定，选项都是 None / Advect / Rebuild，默认都是 Advect。选 Rebuild 时 surface 每步由粒子重建（Gas Particle to SDF），表面的合并、断裂、飞溅等形状变化自动成立，也避开了纯水平集平流的耗散与体积损失；选 Advect 时 surface 由上一步的场沿 vel 平流而来（Gas Advect Field）。这里的“拓扑”要与 GPU Pyro 所回避的动态拓扑区分：前者是表面形状的连通性，后者是稀疏数据结构中哪些块被分配（见 <a href="sparse.html">稀疏与存储</a>）；FLIP 的重建解决的是前者。</p>
+<p>Update Surface / Update Velocity 两个菜单对应的内部节点（flipsolver::2.0）：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>Advect</th>
+<th>Rebuild</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Update Surface</td>
+<td>advect_surface（Gas Advect Field，用 vel 平流 surface）</td>
+<td>rebuild_surface（Gas Particle to SDF，从粒子重新生成）</td>
+</tr>
+<tr class="even">
+<td>Update Velocity</td>
+<td>advect_vel_by_oldvel（Gas Advect Field，用 oldvel 平流 vel）</td>
+<td>rebuild_vel（Gas Particle to Field，从粒子重新撒到网格）</td>
+</tr>
+</tbody>
+</table></div>
+<p>打开 Narrow Band 后这两个参数被禁用，surface 强制走 Advect。网格容器本身由 dynamically_resize_fields（Gas Resize Field）按粒子包围盒每步调整，find_advected_bounds 与 bound_forward 把包围盒沿速度前推一步，为下一步预留空间；只有包围盒变化时才重新分配，粒子属性数组原地更新，只在增删粒子时改变长度。</p>
+<p>粒子推进写作 x_new = x_old + dt·velocity；x − dt·velocity 是网格场回溯取样时求出发点的写法（格点固定，沿速度倒退找上一时刻的来源），两者方向相反，不可混用。</p>
 <h2 id="p2g粒子把速度交给网格">P2G：粒子把速度交给网格</h2>
 <p>PIC 和 FLIP 在这一半完全相同：每个粒子只交出一个速度 v_p，按核函数权重 splat 到周围格点，格点值是这些粒子速度的加权平均。</p>
 <p>APIC 交出的是一个局部线性速度场 v_p + C_p·(x_i − x_p)。距粒子不同位置的格点收到不同的值，因此粒子周围的旋转、剪切能完整传到网格上。</p>
 <figure class="vf box"><span class="tag">图 · MAC 上的 P2G</span><svg viewBox="0 0 640 345" role="img" aria-label="MAC 网格上的 P2G：FLIP 把同一个速度的分量分别撒到竖直面和水平面，APIC 按粒子的局部线性场给每个面不同的值"><path class="ln" d="M24 40v240M24 40h240"/><path class="ln" d="M84 40v240M24 100h240"/><path class="ln" d="M144 40v240M24 160h240"/><path class="ln" d="M204 40v240M24 220h240"/><path class="ln" d="M264 40v240M24 280h240"/><text class="k" x="24" y="26">FLIP / PIC：每个面收到同一个速度的一个分量</text><path class="vel" d="M84.0 70.0L106.0 70.0"/><path class="velh" d="M112.0 70.0L106.0 73.5L106.0 66.5Z"/><path d="M121.2 122.8L84.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="vel" d="M84.0 130.0L106.0 130.0"/><path class="velh" d="M112.0 130.0L106.0 133.5L106.0 126.5Z"/><path d="M121.2 122.8L84.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M144.0 70.0L166.0 70.0"/><path class="velh" d="M172.0 70.0L166.0 73.5L166.0 66.5Z"/><path d="M121.2 122.8L144.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M144.0 130.0L166.0 130.0"/><path class="velh" d="M172.0 130.0L166.0 133.5L166.0 126.5Z"/><path d="M121.2 122.8L144.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M114.0 100.0L114.0 103.8"/><path class="velh" d="M114.0 109.8L110.5 103.8L117.5 103.8Z"/><path d="M121.2 122.8L114.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M114.0 160.0L114.0 163.8"/><path class="velh" d="M114.0 169.8L110.5 163.8L117.5 163.8Z"/><path d="M121.2 122.8L114.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M174.0 100.0L174.0 103.8"/><path class="velh" d="M174.0 109.8L170.5 103.8L177.5 103.8Z"/><path d="M121.2 122.8L174.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M174.0 160.0L174.0 163.8"/><path class="velh" d="M174.0 169.8L170.5 163.8L177.5 163.8Z"/><path d="M121.2 122.8L174.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="q" d="M121.2 122.8L149.5 132.7"/><path class="velh" d="M155.2 134.7L148.4 136.0L150.7 129.4Z"/><circle class="p" cx="121.2" cy="122.8" r="5"/><path class="ln" d="M344 40v240M344 40h240"/><path class="ln" d="M404 40v240M344 100h240"/><path class="ln" d="M464 40v240M344 160h240"/><path class="ln" d="M524 40v240M344 220h240"/><path class="ln" d="M584 40v240M344 280h240"/><text class="k" x="344" y="26">APIC：每个面收到 v_p + C·(x_i − x_p)</text><path class="vel" d="M404.0 70.0L440.8 70.0"/><path class="velh" d="M446.8 70.0L440.8 73.5L440.8 66.5Z"/><path d="M441.2 122.8L404.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="vel" d="M404.0 130.0L424.0 130.0"/><path class="velh" d="M430.0 130.0L424.0 133.5L424.0 126.5Z"/><path d="M441.2 122.8L404.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M464.0 70.0L500.8 70.0"/><path class="velh" d="M506.8 70.0L500.8 73.5L500.8 66.5Z"/><path d="M441.2 122.8L464.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M464.0 130.0L484.0 130.0"/><path class="velh" d="M490.0 130.0L484.0 133.5L484.0 126.5Z"/><path d="M441.2 122.8L464.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M434.0 100.0L434.0 101.8"/><path class="velh" d="M434.0 107.8L430.5 101.8L437.5 101.8Z"/><path d="M441.2 122.8L434.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M434.0 160.0L434.0 161.8"/><path class="velh" d="M434.0 167.8L430.5 161.8L437.5 161.8Z"/><path d="M441.2 122.8L434.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M494.0 100.0L494.0 118.6"/><path class="velh" d="M494.0 124.6L490.5 118.6L497.5 118.6Z"/><path d="M441.2 122.8L494.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M494.0 160.0L494.0 178.6"/><path class="velh" d="M494.0 184.6L490.5 178.6L497.5 178.6Z"/><path d="M441.2 122.8L494.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="q" d="M441.2 122.8L469.5 132.7"/><path class="velh" d="M475.2 134.7L468.4 136.0L470.7 129.4Z"/><circle class="p" cx="441.2" cy="122.8" r="5"/><text x="24" y="304">u 只在竖直面上，v 只在水平面上，</text><text x="24" y="322">粒子要分别对两套面做插值</text><text x="344" y="304">粒子多带一个局部线性场，左右上下的面</text><text x="344" y="322">收到的值不同，旋转就跟着传了过去</text></svg><figcaption class="cap">橙色圆点是粒子，橙色箭头是它的速度，青色小箭头是它撒到各个面上的分量，虚线的深浅是权重。左图每个竖直面收到的 u 一样、每个水平面收到的 v 一样，粒子周围的旋转在网格上看不出来；右图用了 APIC 的局部线性场：上面的面 u 大、下面的面 u 小，右边的面往下的 v 大、左边的小，合起来是一个顺时针的旋转被交给了网格。</figcaption></figure>
 <p>MAC 上 u、v 存在不同的面上，粒子要分别从附近的竖直面插值 u、从水平面插值 v，这是 MAC 上做 P2G / G2P 比同位网格繁琐之处。</p>
+<h3 id="p2g-对值线性对位置非线性">P2G 对值线性、对位置非线性</h3>
+<p>把所有粒子的速度乘以 2，P2G 后格点上的速度也正好变成 2 倍；两批粒子的值先相加再做 P2G，与分别做 P2G 再相加结果相同，这两条正是线性的定义。把一个粒子向旁边挪半格，它分给周围格点的权重要按核函数的形状（二次 B 样条核或钟形核）重新计算，挪动距离加倍，权重并不成比例变化，所以对位置非线性。格点值 = W(距离) × u：u 在乘法外面，对 u 是直线；距离在 W 里面，W 本身是曲线，对位置就是曲线。放到 FLIP 的一个时间步里：位置一旦确定，这一步的 P2G 就是一个固定矩阵，对粒子值做线性映射（即下文的 S）；粒子每一步都在移动，所以每一步的矩阵都不同，位置的变化决定下一步用哪个矩阵。</p>
+<figure class="f-add-p2glin box"><span class="tag">图 · P2G 对值线性、对位置非线性</span>
+<style>
+.f-add-p2glin{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-p2glin svg{width:100%;height:auto;display:block}
+.f-add-p2glin .ctl{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;align-items:center}
+.f-add-p2glin input[type=range]{accent-color:var(--acc)}
+.f-add-p2glin label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-add-p2glin .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-add-p2glin .ax{stroke:var(--rule);stroke-width:1;fill:none}
+.f-add-p2glin .tk{stroke:var(--line);stroke-width:1;fill:none}
+.f-add-p2glin .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-add-p2glin .nl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);text-anchor:middle}
+.f-add-p2glin .zh{font:12px sans-serif;fill:var(--mute)}
+.f-add-p2glin .bar{fill:var(--hin);fill-opacity:.35;stroke:var(--hin);stroke-width:1}
+.f-add-p2glin .bar.n2{fill:var(--acc);fill-opacity:.45;stroke:var(--acc)}
+.f-add-p2glin .ker{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3}
+.f-add-p2glin .pt{fill:var(--hfl)}
+.f-add-p2glin .nd{fill:var(--ink)}
+.f-add-p2glin .cv{fill:none;stroke:var(--acc);stroke-width:1.6}
+.f-add-p2glin .mk{fill:var(--acc);stroke:var(--ink);stroke-width:1}
+.f-add-p2glin .gd{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 3;fill:none}
+</style>
+<svg viewBox="0 0 640 430" role="img" aria-label="一维格点 0 到 4，一个带值 u 的粒子位于 x，按二次 B 样条核在各格点画出柱高 W(i − x)·u。下方左图固定 x，格点 2 的值随 u 是一条过原点的直线；右图固定 u，格点 2 的值随 x 是一个在 x = 2 处最高、离开 1.5 格后为 0 的鼓包。">
+<g class="f-add-p2glin-st"></g>
+<g class="f-add-p2glin-dy"></g>
+</svg>
+<div class="ctl">
+<label>粒子位置 x <input type="range" min="0.5" max="3.5" step="0.01" value="1.6" data-k="x"> <b class="f-add-p2glin-xv">1.60</b></label>
+<label>粒子值 u <input type="range" min="0" max="2" step="0.01" value="1" data-k="u"> <b class="f-add-p2glin-uv">1.00</b></label>
+</div>
+<p class="ro f-add-p2glin-ro"></p>
+<figcaption>上方是一维格点 0 到 4 上的一个粒子，柱高是它撒给各格点的量 W(i − x)·u，虚线是以粒子为中心的二次 B 样条核乘 u。左下固定 x、只改 u：格点 2 的值沿一条过原点的直线变化，这是对值线性。右下固定 u、只改 x：格点 2 的值是一个在 x = 2 处最高、离开 1.5 格后为 0 的鼓包，挪动距离加倍，值并不成比例变化，这是对位置非线性。</figcaption>
+<script>
+(function(){
+var fig=document.querySelector('.f-add-p2glin');if(!fig)return;
+var NS='http://www.w3.org/2000/svg';
+var st=fig.querySelector('.f-add-p2glin-st'),dy=fig.querySelector('.f-add-p2glin-dy');
+function el(p,n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.appendChild(e);return e;}
+function W(r){r=Math.abs(r);if(r<0.5)return 0.75-r*r;if(r<1.5)return 0.5*(1.5-r)*(1.5-r);return 0;}
+var X0=80,SX=120,BY=190,SV=95;
+function X(s){return X0+s*SX;}
+var A={x0:70,x1:290,y0:400,y1:290},B={x0:360,x1:590,y0:400,y1:290};
+function ax(P,xs,xe,ys,ye){return {px:function(v){return P.x0+(v-xs)/(xe-xs)*(P.x1-P.x0);},py:function(v){return P.y0-(v-ys)/(ye-ys)*(P.y0-P.y1);}};}
+var Am=ax(A,0,2,0,1.6),Bm=ax(B,0.5,3.5,0,1.6);
+el(st,'path',{class:'ax',d:'M'+X(-0.3)+' '+BY+'H'+X(4.3)});
+for(var i=0;i<=4;i++){el(st,'circle',{class:'nd',cx:X(i),cy:BY,r:2.5});el(st,'text',{class:'nl',x:X(i),y:BY+18},String(i));}
+el(st,'text',{class:'lt',x:X0-60,y:24},'格点值 = W(i − x)·u');
+el(st,'path',{class:'ax',d:'M'+A.x0+' '+A.y1+'V'+A.y0+'H'+A.x1});
+el(st,'path',{class:'ax',d:'M'+B.x0+' '+B.y1+'V'+B.y0+'H'+B.x1});
+el(st,'text',{class:'lt',x:A.x0,y:A.y1-10},'A · 固定 x：格点 2 的值 vs u');
+el(st,'text',{class:'lt',x:B.x0,y:B.y1-10},'B · 固定 u：格点 2 的值 vs x');
+[0,1,2].forEach(function(v){el(st,'text',{class:'nl',x:Am.px(v),y:A.y0+15},String(v));});
+[0.5,1,2,3,3.5].forEach(function(v){el(st,'text',{class:'nl',x:Bm.px(v),y:B.y0+15},String(v));});
+el(st,'text',{class:'lt',x:A.x1+8,y:A.y0+4},'u');el(st,'text',{class:'lt',x:B.x1+10,y:B.y0+4},'x');
+el(st,'path',{class:'gd',d:'M'+Bm.px(2)+' '+B.y0+'V'+B.y1});
+var S={x:1.6,u:1};
+function draw(){
+ while(dy.firstChild)dy.removeChild(dy.firstChild);
+ var x=S.x,u=S.u,d='',k;
+ for(k=0;k<=60;k++){var s=x-1.5+3*k/60;d+=(k?'L':'M')+X(s).toFixed(1)+' '+(BY-W(s-x)*u*SV).toFixed(1);}
+ el(dy,'path',{class:'ker',d:d});
+ for(var i=0;i<=4;i++){var h=W(i-x)*u*SV;if(h>0.2)el(dy,'rect',{class:'bar'+(i===2?' n2':''),x:X(i)-9,y:BY-h,width:18,height:h});
+  el(dy,'text',{class:'nl',x:X(i),y:BY-h-6},(W(i-x)*u).toFixed(2));}
+ el(dy,'circle',{class:'pt',cx:X(x),cy:BY+34,r:6});
+ el(dy,'path',{class:'gd',d:'M'+X(x)+' '+(BY+28)+'V'+(BY-4)});
+ el(dy,'text',{class:'nl',x:X(x),y:BY+56},'粒子 x = '+x.toFixed(2)+'，u = '+u.toFixed(2));
+ var w2=W(2-x);
+ el(dy,'path',{class:'cv',d:'M'+Am.px(0)+' '+Am.py(0)+'L'+Am.px(2)+' '+Am.py(2*w2)});
+ el(dy,'circle',{class:'mk',cx:Am.px(u),cy:Am.py(u*w2),r:4.5});
+ d='';for(k=0;k<=120;k++){var xx=0.5+3*k/120;d+=(k?'L':'M')+Bm.px(xx).toFixed(1)+' '+Bm.py(u*W(2-xx)).toFixed(1);}
+ el(dy,'path',{class:'cv',d:d});
+ el(dy,'circle',{class:'mk',cx:Bm.px(x),cy:Bm.py(u*w2),r:4.5});
+ fig.querySelector('.f-add-p2glin-xv').textContent=x.toFixed(2);
+ fig.querySelector('.f-add-p2glin-uv').textContent=u.toFixed(2);
+ fig.querySelector('.f-add-p2glin-ro').textContent='格点 2 的值 = W(2 − x)·u = '+w2.toFixed(3)+' × '+u.toFixed(2)+' = '+(w2*u).toFixed(3)+'；五个格点权重之和 = '+[0,1,2,3,4].reduce(function(a,i){return a+W(i-x);},0).toFixed(3);
+}
+fig.querySelectorAll('input[data-k]').forEach(function(inp){inp.addEventListener('input',function(){S[inp.getAttribute('data-k')]=parseFloat(inp.value);draw();});});
+draw();
+})();
+</script>
+</figure>
+
 <h2 id="g2p粒子从网格取回速度">G2P：粒子从网格取回速度</h2>
 <p>网格解完压力后，粒子有两个候选。FLIP 候选是 v_p + Δu，网格装不下的差异原样保留；PIC 候选是 u_new(x_p)，网格装不下的差异被丢掉。</p>
 <p>Velocity Smoothing 就是这两个候选之间的线性插值系数 s，发生在 G2P，不在 P2G：</p>

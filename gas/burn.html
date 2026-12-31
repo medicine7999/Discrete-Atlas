@@ -873,6 +873,7 @@ GasLab.pipeStrip = function (box, hl) {
 <p>每一团 flame 从源出发，被速度场带走，同时匀速减少。flame 值 f 需要 Lifespan × f 秒才耗尽，因此：</p>
 <p>火焰高度 ≈ 上升速度 × Lifespan × 源的 flame 值</p>
 <p>例：上升速度 2 m/s、Lifespan 0.5、源值 1，火焰约在 1 米处消失。</p>
+<p>Pyro Solver 的 Time Scale 同时改变燃烧与冷却的节奏：Flame Lifespan 与 Cooling Rate 都按秒计，时间缩放对两者同时生效。</p>
 <h2 id="为什么-temperature-和-flame-范围差不多">为什么 temperature 和 flame 范围差不多</h2>
 <p>两者从同一个源出发、被同一个速度场平流，形状本就一致。temperature 的主要部分来自 flame：Gas Burn 的温度输出默认 Pull，flame 存在处把温度拉向反应温度，温度基本复现 flame 的形状。flame 耗尽后，温度按 Cooling Rate 冷却，同时温度扩散向四周模糊。</p>
 <p>因此 temperature = flame 的范围 + 一条冷却尾迹 + 一圈扩散边。</p>

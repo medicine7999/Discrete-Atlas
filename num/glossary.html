@@ -222,6 +222,55 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <tr class="even"><td>Cuthill-McKee 重排</td><td>广度优先带宽压缩重排</td><td>按广度优先的层次给节点重新编号，使稀疏矩阵的非零元集中在对角线附近</td></tr>
 <tr class="odd"><td>Arakawa 网格（A–E 型）</td><td>错位分型网格（A 到 E 型）</td><td>按速度分量与压力在格子里的相对位置，把离散格子分成五种摆法</td></tr>
 <tr class="even"><td>Catmull-Clark 细分</td><td>四边形平均细分</td><td>每轮按面点、边点、原顶点的加权平均生成新点，把 mesh 细分成全四边形，极限曲面在规则区二阶连续</td></tr>
+<tr class="odd"><td>Euler 曲率公式</td><td>主曲率混合公式</td><td>κ(θ) = k₁·cos²θ + k₂·sin²θ，任一方向的法曲率由两主曲率混合而成</td></tr>
+<tr class="even"><td>Verlet 积分</td><td>蛙跳式位置积分</td><td>用前后两步位置直接推下一步位置的二阶辛积分</td></tr>
+<tr class="odd"><td>Brakke flow</td><td>测度意义下的弱曲率流</td><td>把曲面看成测度，使平均曲率流在奇点之后仍可继续定义</td></tr>
+<tr class="even"><td>Taubin 平滑</td><td>体积保持的正负交替平滑</td><td>正负两种步长交替做邻域平均，抵消收缩</td></tr>
+<tr class="odd"><td>Stokes 极限（流体）</td><td>过阻尼极限</td><td>黏性远大于惯性、加速度项可忽略的极限</td></tr>
+<tr class="even"><td>covector fluids</td><td>余向量流体</td><td>把速度当余向量平流，用回溯映射拉伸矩阵的转置变换取回的速度</td></tr>
+<tr class="odd"><td>Burgers 方程</td><td>一维自平流方程</td><td>u 被自身平流，特征线相交形成激波</td></tr>
+<tr class="even"><td>Itô 随机微积分</td><td>随机微积分</td><td>对处处不可导的随机路径定义积分与微分</td></tr>
+<tr class="odd"><td>Maxwell 方程组</td><td>电磁场方程组</td><td>电场、磁场与电荷电流的四条关系</td></tr>
+<tr class="even"><td>Yee 网格</td><td>电磁交错网格</td><td>E 放在边上、B 放在面上的三维交错网格</td></tr>
+<tr class="odd"><td>Manhattan 距离</td><td>各轴差之和距离（L1）</td><td>各坐标轴差的绝对值之和</td></tr>
+<tr class="even"><td>Chebyshev 距离</td><td>各轴最大差距离（L∞）</td><td>各坐标轴差的绝对值中的最大者</td></tr>
+<tr class="odd"><td>Kuwahara 滤波</td><td>分区最小方差平滑滤镜</td><td>在几个子窗口中取方差最小者的均值，保边平滑</td></tr>
+<tr class="even"><td>Gaussian splatting</td><td>钟形核泼溅</td><td>用带朝向的钟形核椭球表示场景并投影合成</td></tr>
+<tr class="odd"><td>Jump Flooding</td><td>跳点洪泛</td><td>步长逐趟减半的并行传播，log₂N 趟得到距离场或最近点分区</td></tr>
+<tr class="even"><td>Hodge star</td><td>度量对偶算子 ⋆</td><td>把 k 形式换成对偶胞腔上的形式，带入长度、面积、体积这类度量</td></tr>
+<tr class="odd"><td>Ricci 流</td><td>度规曲率流</td><td>让度规按自身曲率演化的几何流</td></tr>
+<tr class="even"><td>Huisken 单调性公式</td><td>曲率流单调性公式</td><td>平均曲率流中一个按钟形核加权的面积量单调不增，用于分析奇点</td></tr>
+<tr class="odd"><td>Desbrun 隐式光顺（implicit fairing）</td><td>隐式光顺</td><td>对 mesh 坐标做隐式步的平均曲率流，大步长也稳定</td></tr>
+<tr class="even"><td>Weingarten 映射</td><td>形状算子</td><td>法线在曲面上的梯度，2×2，特征值是主曲率</td></tr>
+<tr class="odd"><td>Meyer 混合面积（mixed Voronoi area）</td><td>混合面积</td><td>锐角三角形取最近点分区面积，钝角三角形改取 1/2 或 1/4 面积</td></tr>
+<tr class="even"><td>拉普拉斯变换 Laplace transform</td><td>复频率分解</td><td>先给信号乘衰减因子 e^(−σt) 再做频率分解，s = σ + iω；离散对应 Z 变换</td></tr>
+<tr class="odd"><td>离散时间傅里叶变换 DTFT</td><td>离散时间频率分解</td><td>离散序列在单位圆上的频率分解，采样后即离散频率分解</td></tr>
+<tr class="even"><td>离散傅里叶变换 DFT</td><td>离散频率分解</td><td>n 个等距采样乘单位根矩阵 F 的一次换基，快速频率分解是它的快速算法</td></tr>
+<tr class="odd"><td>Wendland 核</td><td>紧支撑多项式核</td><td>超出支撑半径恒为零的分段多项式径向核，矩阵稀疏</td></tr>
+<tr class="even"><td>Matérn 核族</td><td>可调光滑度核族</td><td>参数 ν 连续调节光滑度：ν = 1/2 为指数核，ν → ∞ 为钟形衰减核</td></tr>
+<tr class="odd"><td>Butcher 级数 B-series</td><td>有根树级数</td><td>试探积分的展开项与有根树一一对应，阶条件即每棵树上系数对上</td></tr>
+<tr class="even"><td>Butcher 群</td><td>试探积分系数群</td><td>全部试探积分格式在复合下构成的群</td></tr>
+<tr class="odd"><td>Connes–Kreimer Hopf 代数</td><td>有根树切割代数</td><td>以对有根树的容许切割定义余积的代数结构，与试探积分系数群同构</td></tr>
+<tr class="even"><td>Gauss–Legendre 隐式 Runge–Kutta</td><td>最优取样点隐式试探积分</td><td>取样点取最优取样点积分的节点，在每步内做多项式配置</td></tr>
+<tr class="odd"><td>Radau IIA</td><td>含右端点取样的隐式试探积分</td><td>取样点包含步末端点的隐式配置格式</td></tr>
+<tr class="even"><td>贝叶斯求积 Bayesian quadrature</td><td>先验条件化求积</td><td>给被积函数一个正态随机过程先验，对后验积分得到求积权重</td></tr>
+<tr class="odd"><td>积分 Wiener 过程</td><td>积分随机游走过程</td><td>对随机游走过程积分得到的先验，后验均值为三次样条</td></tr>
+<tr class="even"><td>Theorema Egregium（高斯绝妙定理）</td><td>绝妙定理</td><td>两主曲率之积只由曲面自身度规决定，是内在量</td></tr>
+<tr class="odd"><td>Riemann 曲率张量</td><td>度规曲率张量</td><td>由度规的二阶导数算出的内在曲率</td></tr>
+<tr class="even"><td>Riemann 流形</td><td>带度规的光滑流形</td><td>整体弯曲、每点附近近似平直并带内积的空间</td></tr>
+<tr class="odd"><td>广义 Stokes 定理</td><td>边界积分定理</td><td>区域内导数的积分等于边界上的积分，通量守恒定理与微积分基本定理是特例</td></tr>
+<tr class="even"><td>de Boor 算法</td><td>按节点逐层 lerp 求值</td><td>B 样条求值，每层插值权重由节点决定</td></tr>
+<tr class="odd"><td>Bernstein 基多项式</td><td>Bézier 基多项式</td><td>单段 Bézier 曲线所用的多项式基 C(n,i)·tⁱ(1 − t)ⁿ⁻ⁱ</td></tr>
+<tr class="even"><td>Weierstrass 函数</td><td>无穷多层锯齿叠加的函数</td><td>Σ aⁿ·cos(bⁿπx)，处处连续处处不可导</td></tr>
+<tr class="odd"><td>Adams–Bashforth / Adams 多步法</td><td>历史斜率插值多步法</td><td>用过去几步的斜率拟合多项式再积分，推进下一步</td></tr>
+<tr class="even"><td>Heun 法（改进欧拉法）</td><td>梯形预测校正式二点试探积分</td><td>先用起点斜率预测终点，再取起终点斜率平均走一步；f 不依赖 y 时即梯形积分</td></tr>
+<tr class="odd"><td>Worley 噪声 / cellular noise（F1、F2）</td><td>最近特征点距离噪声</td><td>取到最近（F1）、次近（F2）特征点的距离，数值分布偏斜，不呈钟形</td></tr>
+<tr class="even"><td>Langmuir 环流 / 条带</td><td>顺风涡卷环流 / 顺风涡卷条带</td><td>风驱动的顺风向成对涡卷，在辐合线上把表面漂浮物聚成条带</td></tr>
+<tr class="odd"><td>Boussinesq 近似</td><td>温差浮力线性近似</td><td>只在重力项中保留密度差，浮力与温差成线性</td></tr>
+<tr class="even"><td>Biot–Savart 定律</td><td>涡度反演速度积分公式</td><td>由涡度场积分反求速度，与电流产生磁场同形</td></tr>
+<tr class="odd"><td>ARAP（As-Rigid-As-Possible）</td><td>尽量刚性</td><td>能量只惩罚偏离最近刚体变换的那部分形变；Vellum 的 triarap / tetarap 即三角形 / 四面体的尽量刚性拉伸约束</td></tr>
+<tr class="even"><td>Featherstone 算法</td><td>多关节体（递推动力学）</td><td>沿关节树递推求多刚体链的动力学，Bullet 中对应 btMultiBody 一支</td></tr>
+<tr class="odd"><td>Barill 等的快速环绕数</td><td>广义环绕数及其快速近似算法</td><td>带符号立体角求和判内外，层级近似加速，开口 mesh 也稳定</td></tr>
 </tbody>
 </table></div>
 </article>

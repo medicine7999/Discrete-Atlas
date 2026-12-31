@@ -892,7 +892,7 @@ GasLab.pipeStrip = function (box, hl) {
 </figure>
 <h2 id="浮力gas-buoyancy">浮力：Gas Buoyancy</h2>
 <p>浮力赋予烟以质量，使其能够上浮或沉落。浮力是加速度而不是力：由与环境的温度差计算一个向上的加速度。</p>
-<p>Gas Buoyancy 是变密度流体动量方程在“只在重力项中保留密度差”的近似下残留的浮力项。Houdini 把它简化为直接在 vel 场上沿 up 方向加一个加速度，在压力投影之前施加。它是“密度差 → 重力 → 加速度”这条链的输入。其参数与经典烟雾模拟浮力模型的符号一一对应：</p>
+<p>Gas Buoyancy 是变密度流体动量方程在温差浮力线性近似（只在重力项中保留密度差）下残留的浮力项。Houdini 把它简化为直接在 vel 场上沿 up 方向加一个加速度，在压力投影之前施加。它是“密度差 → 重力 → 加速度”这条链的输入。其参数与经典烟雾模拟浮力模型的符号一一对应：</p>
 <div class="tw"><table>
 <thead>
 <tr class="header">
@@ -922,6 +922,45 @@ GasLab.pipeStrip = function (box, hl) {
 <p>模型的式子是 f = −α·ρ·up + β·(T − T_amb)·up：密度越大越向下坠，比环境热多少就向上推多少。</p>
 <p>环境温度和参考温度由参数栏的 Python 表达式对 lift 生成一组系数；重力 gravity 实际绑定了 Gas Buoyancy 的 lift 参数和 DIR 方向。Ambient Temperature 参与浮力计算，决定流体上升还是下降。</p>
 <p>Houdini 22 中的耦合链：source 的 flame 经 Gas Burn（Flame Lifespan）逐步递减，分出三个子组，Temperature 子组写 temperature（再经 Cooling Rate、Temperature Diffusion），Smoke 子组写 density（经 Density Influences Gravity），Expansion 子组写 divergence（膨胀，不属于浮力）；temperature 和 density 汇入 Gas Buoyancy（Ambient / Reference 温度、Gravity、Buoyancy Scale）去改变 vel。早期版本的浮力是线性的 F = Buoyancy Lift · (T − T_ambient) · 方向，source 温度翻倍与 Lift 翻倍在首帧几乎等价，区别是前者会影响点火阈值。</p>
+<p>Houdini 22 的 Gas Buoyancy 面板位于 Pyro Solver (Sparse) Simulation 页签的 Temperature 区域，温度有了物理单位：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ambient Temp (K)</td>
+<td>temperature 场值 0 对应的热力学温度，即环境温度</td>
+</tr>
+<tr class="even">
+<td>Reference Temp (K)</td>
+<td>temperature 场值 1 对应的热力学温度</td>
+</tr>
+<tr class="odd">
+<td>Buoyancy Scale</td>
+<td>浮力加速度由环境温度、参考温度和重力设置算出，此参数只是最后乘上的系数</td>
+</tr>
+<tr class="even">
+<td>Gravity Acceleration</td>
+<td>重力越强，浮力越强</td>
+</tr>
+<tr class="odd">
+<td>Gravity Direction</td>
+<td>热气体沿重力反方向上升；取代旧版的 Buoyancy Direction</td>
+</tr>
+<tr class="even">
+<td>Density Influences Gravity</td>
+<td>可选；按 density（或指定场）缩放重力，越浓处下落越快，相当于在热浮力之外再加一项烟尘自重；带 Gravity Scale、Density Field / Range / Ramp 和 Terminal Velocity</td>
+</tr>
+</tbody>
+</table></div>
+<p>场值 T 对应的实际温度为 Ambient + T × (Reference − Ambient)，这一温差区间用来计算浮力强度。官方流程：先设好 Ambient Temp 与 Reference Temp，确定温度场数值的物理含义，然后只用 Buoyancy Scale 微调浮力，不改温度的数值范围。</p>
+<p>文档没有给出浮力公式。引入热力学温度与重力之后，推断其为温差浮力线性近似的形式 a ∝ |g| × (T_K − T_amb) / T_amb（未核实；进入求解器内部查看 Gas Buoyancy 节点的参数与引用关系即可确认）。</p>
+<p>同一区域中决定浮力持续时间的是 Cooling Rate（温度冷却到 0 的速度）与 Temperature Diffusion（热量从高温区向低温区扩散）。Time Scale 对燃烧与冷却同时生效，见 <a href="burn.html#火焰有多高">燃烧链</a>。</p>
+<p>确认“面板参数 → 微解算器参数”映射的方法：右键 Pyro Solver 选 Allow Editing of Contents 进入内部，按名字搜 burn、combust、buoyancy 找到微解算器；凡被引用到顶层的参数，表达式写作 <code>ch("../xxx")</code>，括号里就是顶层面板上的参数名。</p>
 <h2 id="密度重力density_gravity">密度重力：density_gravity</h2>
 <p>density_gravity 是 Pyro Solver (Sparse) 的 Forces 合并中位于 Turbulence 之后的一个 Gas Field Wrangle，与 Gas Buoyancy 相关联：按流体的空间密度（density）计算局部重力加速度，积分到速度场（vel）中，并带一个终端速度（Terminal Velocity）上限。它有三个要点。</p>
 <p>第一，按密度计算局部重力，给流体以体积重量感，使高密度处向下沉，适用于火山碎屑流、雪崩、沙尘、建筑倒塌后的粉尘沉降。第二，它在空间上有差异：浮力主要靠温度向上推，给浮力负值也能模拟重力，但那是全局的；density_gravity 只让高密度的物质下落，低密度的轻烟继续悬浮。第三，终端速度限速：持续施加重力而不加限制，速度会无限叠加；限速保证无论下落多高、解算多少帧都保持稳定。</p>

@@ -113,6 +113,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>模拟场（Simulation Fields），用于流体和速度场：VDB Advect、VDB Advect Points、VDB Potential Flow、VDB Project Non-Divergent、VDB Occlusion Mask。</p>
 <p>激活、裁剪、分割（Clip / Activate / Segment），管理哪些体素有效：VDB Activate、VDB Activate SDF、VDB Clip、VDB Convex Clip SDF、VDB Segment by Connectivity、VDB Collider。</p>
 <p>分析与调试（Analysis / Debugging）：VDB Analysis、VDB Diagnostics、VDB Visualize Tree。VDB Analysis 在格子上用差分计算 Gradient、Divergence、Curl、Laplacian、Mean Curvature 等，SDF 的梯度就是法线，见 <a href="gradient-normal.html">梯度与法线</a>。</p>
+<p>Convert VDB 与 Pyro 输出上的 Prune、Tolerance 就是树的 prune 容差：一个 leaf 的 512 个值在容差内视为相同、且激活状态一致时，回收这个 leaf，换成一个 tile（见 <a href="vdb-tree.html">VDB 树结构</a>）。实际的 leaf 与 tile 分布用 VDB Visualize Tree 查看，分别打开 Internal Nodes、Leaf Nodes、Active Tiles。</p>
 <p>向量处理（Vector Handling）：VDB Vector from Scalar、VDB Vector Split。</p>
 <p>VDB 点（VDB Points），操作 VDB Points 数据结构：VDB Points Group、VDB Points Delete。</p>
 <h2 id="合并四节点">VDB Combine、VDB Merge、Volume Mix、Volume Merge 有什么区别</h2>
@@ -132,6 +133,60 @@ VDB           VDB Combine      VDB Merge</code></pre>
 <p>VDB Merge 自带多输入，先分组再合并：Collation 按同名、按序号或全部，只合并 class 和值类型相同的 grid，density 和 temperature 各自合并；fog 只有 None / Add，SDF 只有 None / Union / Intersection；只合并 float / double 的 SDF 和 fog，vector 类型的 velocity 原样保留为多个图元，并没有合并；transform 不同时自动重采样到每组第一个，所以输入顺序决定输出分辨率。VDB Combine 只有 A、B 两个输入，有方向性，操作齐全，Resample 可以显式控制。大量 fog 相加、大量 SDF 求并或交用 VDB Merge，其余用 VDB Combine。</p>
 <p>Volume Mix 是把 B 写进 A 的格子：B 按 A 的方向和分辨率采样，输出范围由 A 决定；处理 VDB 时只改目标已激活的区域，超出部分默认不写，可以开 Expand VDB Active Region；有 Blend、Clamp、User 表达式和 Pre / Post 系数，只处理标量。Volume Merge 把大量普通 Volume 压到一个底板上（例如相机视锥），不支持 VDB。</p>
 <p>同名不同义：Volume Mix 的 Copy 是 result = B，Invert 是 −A；VDB Combine 的 Invert A 是 1 − A。用 Volume Mix 反转一个 0..1 的 mask 会得到负值。Volume Wrangle 也只处理 active 区域，需要时先扩展激活区。</p>
+<h2 id="volume-combine-的多层流程与同族节点的选法">Volume Combine 的多层流程与同族节点的选法</h2>
+<p>Volume Combine 是 SOP 中可以叠多层的线性组合节点：一个节点里设多组 Combine，按顺序逐层叠到 Destination 上。每一层执行：</p>
+<pre class="txt"><code>s = Source × Scale + Add
+s = process(s)        # 可选：取倒数 / clamp 到 0–1 / 取补后 clamp / 阈值 0.5
+d = op(D, s)          # Copy、Add、Subtract、Multiply、Divide、Max、Min
+D = lerp(D, d, b)     # b 为常数 Blend 或 Blend Volume</code></pre>
+<p>全部层完成后再做一道 Post：总体缩放，然后阈值或 clamp。它是多个对角映射的串联复合：每层只用 Add 且不开 Process 时整体仍是线性的（带 Add 偏移即为仿射），Process 与 Max / Min 引入分段非线性。它同时处理标量与向量的转换：目标是标量时取源的长度，目标是向量时把标量复制到每个分量。它不跳过体素，范围只由 Blend Volume 这类值掩码限定（见 <a href="../gas/field-ops.html#三个逐体素节点的矩阵读法作用范围与叠加原理">逐体素运算的作用范围</a>）。</p>
+<p>VDB Combine 的执行分两步。第一步合并拓扑：两棵树对齐，缺失的节点补上；到 leaf 一级，激活的并、交、差就是 512 位掩码的按位或、与、与非，速度极快，定义域作为下标集合，集合运算在这里就是位运算。第二步逐 leaf 计算值，这一步才是对角矩阵。两个网格的变换不一致时，第一步之前还要先重采样。</p>
+<p>同族节点：同一件事被不同上下文、不同数据结构、不同年代各实现了一遍。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>节点</th>
+<th>运算形式</th>
+<th>限定方式</th>
+<th>数据结构</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Volume Mix</td>
+<td>二元 A op B</td>
+<td>目标激活区</td>
+<td>稠密 / VDB</td>
+</tr>
+<tr class="even">
+<td>VDB Combine</td>
+<td>二元，加 fog 混合、SDF 布尔、激活运算</td>
+<td>A 或 B 任一激活</td>
+<td>只有 VDB</td>
+</tr>
+<tr class="odd">
+<td>Volume Combine</td>
+<td>多层叠加，每层带 blend</td>
+<td>整个网格加 Blend Volume</td>
+<td>稠密 / VDB</td>
+</tr>
+<tr class="even">
+<td>Gas Calculate</td>
+<td>二元原地，带混合场</td>
+<td>混合场 Wa、Wb</td>
+<td>DOP 稠密场</td>
+</tr>
+<tr class="odd">
+<td>Gas Linear Combination</td>
+<td>三项加权和 + 常数，系数可乘 dt 或 dx</td>
+<td>Stencil Field</td>
+<td>DOP 场 / 点属性</td>
+</tr>
+</tbody>
+</table></div>
+<p>其他同类：Volume Merge、VDB Merge 把许多 Volume 压到一个目标网格，本质是 N 个源重采样后逐点 Add 或 Max；SOP Merge Field 在 DOP 场与 SOP Volume 之间做通用计算，是 Gas Calculate 的另一个变种；Volume Source 是 Pyro 与 FLIP 的 sourcing（Add、Max、Copy 等，速度场另有按比例向目标靠拢的 Pull，本质是 lerp）；FLIP Volume Combine 专门合并不同分辨率的 FLIP 场；Attribute Combine 把同一套公式作用于点属性；Copernicus 的 Blend 类节点在二维图层上做同一件事。单输入的逐点运算 diag(c)·x + b 也属于这一族：Gas Damp、Gas Dissipate（逐体素乘衰减系数）；Gas Remap、Gas Volume Ramp、Volume Ramp（逐点重映射）；Gas Limit（clamp）。通用版是 Volume Wrangle、Gas Field Wrangle、Volume VOP。</p>
+<p>节点之多由三个原因叠加：SOP 与 DOP 各一套，DOP 版多了 dt 缩放和 stencil；稠密 Volume 与 VDB 各一套，VDB 版多了激活拓扑；年代叠加，Gas Calculate 最早，Gas Linear Combination 出现于 H12，VDB Combine 出现于 H12.5，Volume Combine 到 20.5 才出现，新节点不断收编旧节点的功能，旧节点为兼容旧工程而保留。</p>
+<p>选法：算值用 wrangle（SOP 中 Volume Wrangle，DOP 中 Gas Field Wrangle）；改激活拓扑用 VDB 节点，因为 Volume Wrangle 在 VDB 上只遍历目标已激活的体素，与 Volume Mix 是同一限制，两个 VDB 求并、SDF 布尔、扩大激活区要用 VDB Combine 或 VDB Activate；仿真中的 sourcing 用 Volume Source，因为它与求解器的子步和场命名配套。</p>
 <h2 id="两套算子">VDB 和 Volume 是各写一套算子还是共用</h2>
 <p>分三层。专用算子（滤波、重采样、合并、输运、转换）是两套平行实现，因为「遍历所有体素」和「只遍历活跃体素加 tile」的写法完全不同；通用访问层共用（VEX 的 volumesample、volumeindex、volumegradient，Volume Wrangle / VOP，显示节点）；还有些原生 Volume SOP 收到 VDB 时直接忽略。</p>
 <p>共用层在 HDK 里可以看到：GEO_VolumeSampler 的构造接受任意 GEO_Primitive，内部同时持有 GEO_PrimVolume* 和 GEO_PrimVDB* 两个指针，有 createVolumeCache / createVDBCache，对外统一提供 getValueF、isActive、posToIndex。这不是虚函数继承，而是一个类里按类型分派。VDB 系列 SOP 的源码在 OpenVDB 仓库的 openvdb_houdini 目录里。</p>

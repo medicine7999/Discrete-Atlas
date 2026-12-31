@@ -129,6 +129,8 @@ vector idx = volumepostoindex(0, &quot;density&quot;, @P);
 vector res = volumeres(0, &quot;density&quot;);</code></pre>
 <p>VEX 没有专门的 SDF 采样函数，SDF 就是一个普通标量 Volume，用 volumesample 采样（Houdini 的 SDF Volume 常名为 surface）。volumeindex 是「给索引、读值」，第三个参数是索引向量，不插值；volumepostoindex 和 volumeres 返回的都是 vector。</p>
 <p>原生 Volume 能在 Volume Wrangle 里使用 xyzdist、primuv、length(@P) 等函数，原理分三层。Wrangle 决定对什么元素循环：VEX 本身不区分点和体素，Volume Wrangle 按 tile 切分、多线程对每个体素运行一遍。绑定决定 @ 变量对应什么：@P 不是存储的属性，而是用变换矩阵把 (i, j, k) 现算成体素中心坐标，所以改写 @P 没有效果；@ix、@iy、@iz、@resolution、@center、@orig 同理；@density 按 name 属性绑定到同名的 Volume 图元，读写当前体素。函数库与执行上下文无关：xyzdist 只需要一个查询坐标和一个几何句柄，输入 1 的 BVH 在第一次调用时建好，本次 cook 的所有体素共用。VEX 的几何函数只要坐标和几何句柄就能工作，而 Volume Wrangle 恰好为每个体素提供了坐标。原生 Volume 图元只挂一个点（Volume 的中心）加变换和分辨率；VDB 是整数坐标的稀疏树加变换。</p>
+<p>由此有几条使用上的约束。用 xyzdist 在 Volume Wrangle 中逐体素生成 SDF 可行但慢，每个体素都做一次 BVH 查询；VDB from Polygons 只在窄带内精确计算距离，再用快速扫描法向外传播，快得多。对 VDB 运行 Volume Wrangle 只遍历激活体素，未激活区域不执行代码，写入也不会扩展激活区，需要先用 VDB Activate 一类节点扩好拓扑。读取分辨率或变换与当前 Volume 不一致的另一个 Volume 时，用 <code>volumesample(1, "density", @P)</code> 按世界坐标采样，而不依赖按索引对齐。</p>
+<p>写入一个不存在的 <code>@foo</code> 不会自动创建 Volume，需要先用 Volume 节点建立名为 foo 的图元。写矢量场时，原生 Volume 下 <code>v@vel</code> 绑定到名为 vel.x、vel.y、vel.z 的三个标量图元，VDB 下绑定到一个名为 vel 的 vec3 VDB，两种都不会自动创建。minpos 与 xyzdist 共用同一棵图元 BVH，在 Volume Wrangle 中几何放在输入 1（输入 0 是 Volume 本身）；两者的取舍见 <a href="accel-ray.html#xyzdist">xyzdist 与 minpos</a>。</p>
 <h2 id="邻居就是索引加减一">邻居就是索引加减一</h2>
 <p>Volume Wrangle 里当前体素的索引绑定为 <code>@ix</code>、<code>@iy</code>、<code>@iz</code>，分辨率为 <code>@resx</code>、<code>@resy</code>、<code>@resz</code>。取邻居就是把索引加减一，再用 volumeindex 读回。下面用 6 个面邻居计算离散邻域不平衡算子，即 Lap(f) = Σ wᵢ (fᵢ − f) 在规则格子上的形式，每个邻居的权重都是 1 / dx²：</p>
 <pre class="c"><code>// Volume Wrangle，跑在 density 上

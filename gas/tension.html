@@ -1218,16 +1218,193 @@ vel = project(vel, surface, surfaceweights, surfacepressure) # projectnondiverge
 </tr>
 </tbody>
 </table></div>
-<p>SDF 满足 |∇φ| = 1，于是 H n = 0，切平面投影这一步自动消失：</p>
+<p>SDF 处处满足 |∇φ| = 1，对 |∇φ|² 求梯度得 ∇|∇φ|² = 2H∇φ = 0，即 H n = 0，切平面投影这一步自动消失：</p>
 <pre class="txt"><code>κ = trace(H) = ∇²φ</code></pre>
 <p>球形水滴 κ = 2/R，所以内部压力高于外部。表面张力、曲率、局部曲率矩阵和邻域不平衡算子 ∇² 由此连成一条线：它们是同一族二阶微分算子。</p>
 <p>从 HDK 头文件 <code>SIM_RawField.h</code> 确认的是：曲率用中心差分，基于 3³ 体素探针，并按场的分辨率钳制，防止噪声数据出现异常大的值。内部是否显式构造局部曲率矩阵再做投影，无法确认。</p>
+<h2 id="sdf-曲率的完整展开与离散">SDF 曲率的完整展开与离散</h2>
+<p>对任意隐式场成立的通用形式，与上文切平面投影后取迹的写法等价：</p>
+<pre class="txt"><code>κ = ∇·(∇φ/|∇φ|) = ( |∇φ|²·tr H − ∇φᵀ H ∇φ ) / |∇φ|³
+
+分子展开：
+φxx(φy² + φz²) + φyy(φx² + φz²) + φzz(φx² + φy²) − 2(φx·φy·φxy + φx·φz·φxz + φy·φz·φyz)</code></pre>
+<p>SDF 上 ∇φᵀH∇φ = 0、分母为 1，只剩 tr H = ∇²φ，即上文的退化。其他曲率：主曲率是 P·H·P / |∇φ| 的两个非零特征值，P = I − n nᵀ 为切平面投影；两主曲率之积 K = ∇φᵀ·adj(H)·∇φ / |∇φ|⁴，adj(H) 为 H 的伴随矩阵（余子式矩阵的转置）。符号约定：Houdini 的 SDF 内部为负，半径 R 的球 φ = r − R，κ = 2/R &gt; 0，凸处为正；这里的 κ 是两个主曲率之和，不是平均值。</p>
+<p>体素上的中心差分：一阶 φx ≈ (φᵢ₊₁ − φᵢ₋₁)/(2Δx)；二阶 φxx ≈ (φᵢ₊₁ − 2φᵢ + φᵢ₋₁)/Δx²；混合 φxy ≈ (φ₊₊ − φ₊₋ − φ₋₊ + φ₋₋)/(4ΔxΔy)。只用 ∇²φ 时七点模板足够；通用公式含混合导数，需要 19 点模板（中心、6 个面邻居、12 个棱邻居）。现成节点是 VDB Analysis 的 Mean Curvature。</p>
+<figure class="f-add-stencil19 box"><span class="tag">图 · 19 点模板</span>
+<style>
+.f-add-stencil19{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-stencil19 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-add-stencil19 .lat{stroke:var(--line);stroke-width:1}
+.f-add-stencil19 .pt{stroke-width:1.4;transition:opacity .15s}
+.f-add-stencil19 .c0{fill:var(--acc);stroke:var(--acc)}
+.f-add-stencil19 .c1{fill:var(--hin);stroke:var(--hin)}
+.f-add-stencil19 .c2{fill:var(--hbd);stroke:var(--hbd)}
+.f-add-stencil19 .c3{fill:var(--paper);stroke:var(--faint);stroke-dasharray:2 2}
+.f-add-stencil19.sel .pt{opacity:.18}
+.f-add-stencil19.sel .pt.use{opacity:1;filter:drop-shadow(0 0 4px var(--glow))}
+.f-add-stencil19 .axl{stroke:var(--mute);stroke-width:1.2}
+.f-add-stencil19 .axt{font:italic 12px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-add-stencil19 .lg{font:12px sans-serif;fill:var(--ink)}
+.f-add-stencil19 .lgm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-add-stencil19 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-add-stencil19 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-add-stencil19 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-add-stencil19 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-add-stencil19 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+</style>
+<svg viewBox="0 0 540 380" role="img" aria-label="3×3×3 体素块：中心体素、6 个面邻居、12 个棱邻居构成 19 点模板，8 个角体素留空；按钮切换每个导数实际读取的体素">
+<path class="lat" d="M180.7 340.6 L336.8 301.0"/>
+<path class="lat" d="M180.7 340.6 L180.7 172.5"/>
+<path class="lat" d="M180.7 340.6 L83.2 277.1"/>
+<path class="lat" d="M132.0 308.9 L288.0 269.2"/>
+<path class="lat" d="M132.0 308.9 L132.0 140.8"/>
+<path class="lat" d="M180.7 256.6 L83.2 193.1"/>
+<path class="lat" d="M83.2 277.1 L239.3 237.5"/>
+<path class="lat" d="M83.2 277.1 L83.2 109.0"/>
+<path class="lat" d="M180.7 172.5 L83.2 109.0"/>
+<path class="lat" d="M180.7 256.6 L336.8 216.9"/>
+<path class="lat" d="M258.8 320.8 L258.8 152.7"/>
+<path class="lat" d="M258.8 320.8 L161.2 257.3"/>
+<path class="lat" d="M132.0 224.8 L288.0 185.2"/>
+<path class="lat" d="M210.0 289.0 L210.0 121.0"/>
+<path class="lat" d="M258.8 236.7 L161.2 173.3"/>
+<path class="lat" d="M83.2 193.1 L239.3 153.4"/>
+<path class="lat" d="M161.2 257.3 L161.2 89.2"/>
+<path class="lat" d="M258.8 152.7 L161.2 89.2"/>
+<path class="lat" d="M180.7 172.5 L336.8 132.9"/>
+<path class="lat" d="M336.8 301.0 L336.8 132.9"/>
+<path class="lat" d="M336.8 301.0 L239.3 237.5"/>
+<path class="lat" d="M132.0 140.8 L288.0 101.1"/>
+<path class="lat" d="M288.0 269.2 L288.0 101.1"/>
+<path class="lat" d="M336.8 216.9 L239.3 153.4"/>
+<path class="lat" d="M83.2 109.0 L239.3 69.4"/>
+<path class="lat" d="M239.3 237.5 L239.3 69.4"/>
+<path class="lat" d="M336.8 132.9 L239.3 69.4"/>
+<circle class="pt c3" data-p="1,-1,1" cx="239.3" cy="237.5" r="4.6"/>
+<circle class="pt c2" data-p="1,0,1" cx="239.3" cy="153.4" r="5.2"/>
+<circle class="pt c3" data-p="1,1,1" cx="239.3" cy="69.4" r="4.6"/>
+<circle class="pt c2" data-p="0,-1,1" cx="161.2" cy="257.3" r="5.2"/>
+<circle class="pt c1" data-p="0,0,1" cx="161.2" cy="173.3" r="6"/>
+<circle class="pt c2" data-p="0,1,1" cx="161.2" cy="89.2" r="5.2"/>
+<circle class="pt c2" data-p="1,-1,0" cx="288.0" cy="269.2" r="5.2"/>
+<circle class="pt c1" data-p="1,0,0" cx="288.0" cy="185.2" r="6"/>
+<circle class="pt c2" data-p="1,1,0" cx="288.0" cy="101.1" r="5.2"/>
+<circle class="pt c3" data-p="-1,-1,1" cx="83.2" cy="277.1" r="4.6"/>
+<circle class="pt c2" data-p="-1,0,1" cx="83.2" cy="193.1" r="5.2"/>
+<circle class="pt c3" data-p="-1,1,1" cx="83.2" cy="109.0" r="4.6"/>
+<circle class="pt c1" data-p="0,-1,0" cx="210.0" cy="289.0" r="6"/>
+<circle class="pt c0" data-p="0,0,0" cx="210.0" cy="205.0" r="7"/>
+<circle class="pt c1" data-p="0,1,0" cx="210.0" cy="121.0" r="6"/>
+<circle class="pt c3" data-p="1,-1,-1" cx="336.8" cy="301.0" r="4.6"/>
+<circle class="pt c2" data-p="1,0,-1" cx="336.8" cy="216.9" r="5.2"/>
+<circle class="pt c3" data-p="1,1,-1" cx="336.8" cy="132.9" r="4.6"/>
+<circle class="pt c2" data-p="-1,-1,0" cx="132.0" cy="308.9" r="5.2"/>
+<circle class="pt c1" data-p="-1,0,0" cx="132.0" cy="224.8" r="6"/>
+<circle class="pt c2" data-p="-1,1,0" cx="132.0" cy="140.8" r="5.2"/>
+<circle class="pt c2" data-p="0,-1,-1" cx="258.8" cy="320.8" r="5.2"/>
+<circle class="pt c1" data-p="0,0,-1" cx="258.8" cy="236.7" r="6"/>
+<circle class="pt c2" data-p="0,1,-1" cx="258.8" cy="152.7" r="5.2"/>
+<circle class="pt c3" data-p="-1,-1,-1" cx="180.7" cy="340.6" r="4.6"/>
+<circle class="pt c2" data-p="-1,0,-1" cx="180.7" cy="256.6" r="5.2"/>
+<circle class="pt c3" data-p="-1,1,-1" cx="180.7" cy="172.5" r="4.6"/>
+<path class="axl" d="M430.0 330.0 L465.1 321.1"/>
+<text class="axt" x="475.6" y="318.4" text-anchor="middle" dominant-baseline="middle">x</text>
+<path class="axl" d="M430.0 330.0 L430.0 292.2"/>
+<text class="axt" x="430.0" y="280.8" text-anchor="middle" dominant-baseline="middle">y</text>
+<path class="axl" d="M430.0 330.0 L408.1 315.7"/>
+<text class="axt" x="401.5" y="311.4" text-anchor="middle" dominant-baseline="middle">z</text>
+<circle class="pt c0" cx="392" cy="96" r="7"/><text class="lg" x="408" y="100">中心体素</text>
+<circle class="pt c1" cx="392" cy="124" r="6"/><text class="lg" x="408" y="128">6 个面邻居</text>
+<circle class="pt c2" cx="392" cy="152" r="5.2"/><text class="lg" x="408" y="156">12 个棱邻居</text>
+<circle class="pt c3" cx="392" cy="180" r="4.6"/><text class="lg" x="408" y="184">8 个角体素（不用）</text>
+<text class="lgm" x="384" y="222">1 + 6 + 12 = 19</text>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-k="all">全部 19 点</button>
+<button type="button" data-k="lap">七点 ∇²φ</button>
+<button type="button" data-k="x">φx、φxx</button>
+<button type="button" data-k="y">φy、φyy</button>
+<button type="button" data-k="z">φz、φzz</button>
+<button type="button" data-k="xy">φxy</button>
+<button type="button" data-k="xz">φxz</button>
+<button type="button" data-k="yz">φyz</button>
+</div>
+<p class="ro"></p>
+<script>
+(function(){
+var fig=document.querySelector('.f-add-stencil19');
+var pts=fig.querySelectorAll('.pt[data-p]');
+var ro=fig.querySelector('.ro');
+var info={
+all:['19 点：中心 + 面邻居 + 棱邻居。通用曲率公式含三个混合导数，需要全部 19 点；8 个角体素任何一项都用不到。',function(a){var n=Math.abs(a[0])+Math.abs(a[1])+Math.abs(a[2]);return n<3;}],
+lap:['∇²φ = (6 个面邻居之和 − 6·φ中心)/Δx²：三个方向的二阶差分相加，不含混合导数。SDF 上 κ = ∇²φ，只需这 7 点。',function(a){return Math.abs(a[0])+Math.abs(a[1])+Math.abs(a[2])<2;}],
+x:['φx ≈ (φ₊ − φ₋)/(2Δx) 只读 ±x 两个面邻居；φxx ≈ (φ₊ − 2φ₀ + φ₋)/Δx² 再加中心。',function(a){return a[1]==0&&a[2]==0;}],
+y:['φy、φyy：沿 y 轴的两个面邻居与中心。',function(a){return a[0]==0&&a[2]==0;}],
+z:['φz、φzz：沿 z 轴的两个面邻居与中心。',function(a){return a[0]==0&&a[1]==0;}],
+xy:['φxy ≈ (φ₊₊ − φ₊₋ − φ₋₊ + φ₋₋)/(4ΔxΔy)：xy 平面内的 4 个棱邻居，中心不参与。',function(a){return a[2]==0&&a[0]!=0&&a[1]!=0;}],
+xz:['φxz：xz 平面内的 4 个棱邻居。',function(a){return a[1]==0&&a[0]!=0&&a[2]!=0;}],
+yz:['φyz：yz 平面内的 4 个棱邻居。',function(a){return a[0]==0&&a[1]!=0&&a[2]!=0;}]
+};
+function show(k){
+  var t=info[k];
+  fig.classList.toggle('sel',k!=='all');
+  pts.forEach(function(p){var a=p.getAttribute('data-p').split(',').map(Number);p.classList.toggle('use',t[1](a));});
+  fig.querySelectorAll('button[data-k]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-k')===k);});
+  ro.textContent=t[0];
+}
+fig.querySelectorAll('button[data-k]').forEach(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-k'));});});
+show('all');
+})();
+</script>
+<figcaption>以一个体素为中心的 3×3×3 邻域，y 轴朝上。面邻居与中心沿坐标轴给出一阶、二阶导数；混合导数 φxy、φxz、φyz 各读一个坐标平面内的 4 个棱邻居；8 个角体素在中心差分格式中不出现。按钮切换每一项实际读取的体素。</figcaption>
+</figure>
+<pre class="c"><code>// Volume Wrangle：输入 surface（SDF），输出 curvature
+// 先复制一份 surface 体积并改名为 curvature，保证分辨率一致
+vector h = volumeindextopos(0, &quot;surface&quot;, {1,1,1})
+         - volumeindextopos(0, &quot;surface&quot;, {0,0,0});
+int x = i@ix, y = i@iy, z = i@iz;
+#define S(a,b,c) volumeindex(0, &quot;surface&quot;, set(x+(a), y+(b), z+(c)))
+
+float c0  = S(0,0,0);
+float fx  = (S(1,0,0) - S(-1,0,0)) / (2*h.x);
+float fy  = (S(0,1,0) - S(0,-1,0)) / (2*h.y);
+float fz  = (S(0,0,1) - S(0,0,-1)) / (2*h.z);
+float fxx = (S(1,0,0) - 2*c0 + S(-1,0,0)) / (h.x*h.x);
+float fyy = (S(0,1,0) - 2*c0 + S(0,-1,0)) / (h.y*h.y);
+float fzz = (S(0,0,1) - 2*c0 + S(0,0,-1)) / (h.z*h.z);
+float fxy = (S(1,1,0) - S(1,-1,0) - S(-1,1,0) + S(-1,-1,0)) / (4*h.x*h.y);
+float fxz = (S(1,0,1) - S(1,0,-1) - S(-1,0,1) + S(-1,0,-1)) / (4*h.x*h.z);
+float fyz = (S(0,1,1) - S(0,1,-1) - S(0,-1,1) + S(0,-1,-1)) / (4*h.y*h.z);
+
+float g2  = fx*fx + fy*fy + fz*fz;
+float num = fxx*(fy*fy+fz*fz) + fyy*(fx*fx+fz*fz) + fzz*(fx*fx+fy*fy)
+          - 2*(fx*fy*fxy + fx*fz*fxz + fy*fz*fyz);
+f@curvature = num / pow(max(g2, 1e-12), 1.5);</code></pre>
+<p>使用时有三条限制。曲率只在窄带内有意义，远离表面的 SDF 往往不精确，乘一个 |φ| &lt; kΔx 的 mask。一个体素分辨率能表达的曲率约在 1/Δx 量级，把结果 clamp 到这个范围以压住噪声，FLIP Solver 内部的曲率计算同样按场的分辨率钳制。SDF 来自粒子时，先重新初始化或平滑一次再求曲率。</p>
 <h2 id="另一条路线力项flip-solver-没用">另一条路线：力项（FLIP Solver 没用）</h2>
 <p>在流体运动方程里也可以把表面张力写成界面上的体积力（CSF，连续表面力，把界面上的张力抹成一薄层体积力）：</p>
 <pre class="txt"><code>ρ · Du/Dt = −∇p + μ ∇²u + f_ext + f_st
 f_st = −σ κ n δ_s = σ κ ∇C</code></pre>
 <p>σ 是表面张力系数，κ 是曲率，n 是界面外法向，δ_s 是界面 δ 函数（只在液体表面起作用），C 是液体体积分数（0 到 1），它的梯度在界面处指向液体内部。对球形水滴，n 朝外、κ &gt; 0，力朝内，所以前面是负号。</p>
 <p>Houdini 里对应独立节点 Gas Surface Tension：由 <code>surface</code> SDF 算出与曲率成正比的力，加到速度场上，带 Mask Field。它推平凸起、填平凹陷。这是手动搭 microsolver 时的选项，FLIP Solver 没有用它。两条路线的差别对应两种做法：加力只做 u ← u + Δt·f、由投影清理散度，或直接把条件写进投影。</p>
+<h2 id="两种施加方式的对比与步长限制">两种施加方式的对比与步长限制</h2>
+<p>压力跳变 Δp = σκ 有两种进入求解器的方式。作为压力边界条件：自由液面的定值边界由 p = 0 改为 p = σκ，求解有源平衡方程时这个边界值传播到整个液体内部，再经 −∇p 修正速度；曲率大的凸起处压力高，流体被推回，表面趋于平滑。跳变精确地落在界面上，只写进跨液面的那些单元，界面锐利，对应虚拟延拓值压力边界。作为体积力：即上文的 f_st = −σκnδ_s，在 SDF 上 n = ∇φ、δ_s 取 δ(φ)，把跳变抹成界面附近一薄层体积力，再照常投影，易于实现但界面发糊。两种方式用同一个曲率：在 Volume 上由 SDF 计算 κ = ∇·(∇φ/|∇φ|)，只在界面处取用。FLIP 借 surface SDF 在体积格点上计算表面曲率，不必维护一张表面 mesh。</p>
+<p>显式表面张力受毛细波步长限制：Δt ≲ √(ρ·Δx³/(2πσ))。分辨率提高（Δx 变小）时，允许的步长按 Δx^(3/2) 下降，比按 Δx 线性缩小的单步跨格数限制收紧得更快，这是张力调大后容易发散的原因；张力取负值时凸起被放大，很快失稳。FLIP 的 surface 场由粒子转换而来，带颗粒噪声，而曲率是二阶导，会放大这种噪声，液面出现沸腾状的高频抖动，所以求曲率前要先重新初始化或平滑；FLIP Solver 链路中可选的 surfacetension_blur 对算出的压力场做平滑，属于同一类处理。</p>
+<h2 id="黏性表面张力平均曲率流同一类算子的三种角色">黏性、表面张力、平均曲率流：同一类算子的三种角色</h2>
+<p>黏性与表面张力共用邻域不平衡算子：黏性 μ∇²u 是体积中对速度的邻域不平衡算子；表面张力 −σκn = σΔ_Γx 是表面上对位置的曲面不平衡算子（κ 为两主曲率之和，n 为外法线）。数值上两者都落到类似的稀疏线性系统（隐式黏性求解见 <a href="diffuse.html">扩散：Diffuse、Viscosity、Blur</a>，压力求解见 <a href="project.html">压力投影</a>）。物理角色却相反：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header"><th>项</th><th>作用的量</th><th>所在区域</th><th>能量角色</th></tr>
+</thead>
+<tbody>
+<tr class="odd"><td>黏性 μ∇²u</td><td>速度</td><td>体积（所有流体格参与）</td><td>耗散：动能转为热，总能量单调减少</td></tr>
+<tr class="even"><td>表面张力 σΔ_Γx</td><td>位置</td><td>表面（数学上是集中于界面的 δ 函数力，流体内部没有）</td><td>保守：面积势能与动能来回转换，激起毛细波振荡</td></tr>
+<tr class="odd"><td>平均曲率流 ∂x/∂t = Δ_Γx</td><td>位置</td><td>表面</td><td>耗散：面积的梯度流，面积单调下降</td></tr>
+</tbody>
+</table></div>
+<p>扩散这一标签属于过阻尼的流：热方程使变化量能量单调下降，平均曲率流使面积单调下降；它不属于表面张力这个力。表面张力的能量就是面积，面积的梯度流就是平均曲率流，所以平均曲率流是去掉惯性的过阻尼版表面张力（见 <a href="../geo/diffusion.html#平均曲率流的理论与数值背景">扩散与邻域不平衡算子</a>）。只有张力、没有黏性时液面持续振荡；两者叠加才出现振荡逐渐衰减、表面最终变圆。黏性流体动量方程中对速度起扩散作用的就是黏性项本身；表面张力与扩散的联系是数学上的（曲面不平衡算子），方程中并没有另一个扩散项。</p>
+<p>即使黏性大到惯性可以忽略（过阻尼极限），表面张力驱动的演化也不是平均曲率流：流体不可压，压力全局耦合，表面上某一点如何运动取决于整个形状，是非局部的；平均曲率流是纯局部的，每一点只看自身曲率。平均曲率流只是这类问题的简化模型。两者的根本区别在于是否有惯性、是否由力驱动、是否为时间二阶：表面张力属于动力学；平均曲率流只描述几何体如何运动，属于运动学。</p>
+<p>两个算子通常不在同一个离散结构上。黏性在 MAC 网格上，速度存在面心，体积邻域不平衡算子是标准有限差分（MAC 的主要优势在压力投影：散度与梯度互为伴随，不出现棋盘格噪声）。表面的曲面不平衡算子需要一个表面表示：三角 mesh 用余切权重；格点上的 SDF 用 κ = ∇·(∇φ/|∇φ|) 借同一套体积格点做有限差分，这是 Houdini FLIP 的做法，相当于用体积算子间接得到表面曲率；粒子用 SPH 式近邻估计，噪声较大。体积与表面各需要一个能定义邻域不平衡算子的结构。</p>
 </article>
 <nav class="pn"><a href="weights.html"><span>←</span>权重进投影矩阵：surfaceweights 与 collisionweights</a><a class="n" href="../geo/energy.html"><span>→</span>几何节点背后的能量最小化</a></nav>
 </main>

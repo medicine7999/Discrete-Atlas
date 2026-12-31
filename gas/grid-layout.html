@@ -860,6 +860,7 @@ GasLab.pipeStrip = function (box, hl) {
 <li>COP Pyro 和 Houdini 的 MLS-MPM 都是 GPU 上的 NanoVDB 稀疏同位格子（cell-based），COP 额外把散度放到角点，借用一部分交错的思路，按 8³ leaf 计算。</li>
 <li>MPM 用同位：主要开销在 P2G / G2P，不做压力投影，力来自应力乘以核函数梯度，没有棋盘问题；三个分量共用一套 B 样条权重，C、F 的更新也不分分量。液体的压力来自状态方程。</li>
 </ul>
+<p>SOP 层 Pyro Solver 内部的 dopnet1/pyro（Smoke Object (Sparse)）把 voxelsample 定死为 Center，外层只暴露 Filter Hourglass Modes（hfilt_dofilter，默认关）；所以 SOP Pyro 的速度一定是同位存储，要用 MAC 只能在 DOP 中自搭 Smoke Object (Sparse) + Pyro Solver (Sparse)，并把 Velocity Sampling 切到 Faces。稀疏 Pyro 默认走 Center 采样，渊源可能是同位自适应烟雾的路线（SideFX 2020 年 SIGGRAPH 报告引用过 Bifrost 的同位自适应烟雾），未核实。COP 中旧的二维 flow_projectnondivergentmultigrid 同样是同位网格加中心差分、多重网格求解，不是交错网格。</p>
 <p>MPM 不需要求解压力，所以不需要交错网格，用体素中心的同位格子（cell-based）。MPM 理论上这些点称为节点（有限元的顶点）：参考实现（Taichi 的 mls-mpm88，base = int(x·inv_dx − 0.5)）把节点放在整数格点 i·dx，Houdini 放在 (i + 0.5)·dx，与 NanoVDB 的体素中心对齐。MPM 只有一套点阵，放角点还是中心只是整体平移半格，B 样条权重只看粒子到节点的相对距离，结果完全相同。真正影响 MPM 结果的是插值核（线性、二次、三次，越宽越平滑越稳，也越黏越慢，Houdini 用二次）和传输方式（PIC、APIC、MLS，Houdini 用 MLS）。节点放中心的工程好处是能用同一个下标直接查碰撞 VDB 的 SDF；墙落在节点上还是节点之间，会影响边界条件的写法。</p>
 <p>交错和同位并不是全部的离散格子类型，分类需要三个独立的问题。第一，有没有格子：纯格子、定点视角的 Pyro；粒子加格子的 FLIP、APIC、MPM；纯粒子的 Vellum Fluids 是 PBF，靠粒子约束保持密度，旧的 Particle Fluid Solver 是 SPH 核函数加权；频域谱方法的 Ocean。第二，格子是什么结构：均匀稠密；稀疏（Sparse Pyro、VDB）；窄带（FLIP Narrow Band）；自适应八叉树（FLIP 的 Solve Pressure with Adaptivity，内部粗、液面细）；带分数权重的 cut-cell（Variational 每个面带流体和固体的占比，边界不再是阶梯）；多重网格是求解手段，不是存储结构。第三，样本放在哪里。交错还是同位只回答第三个问题。三角形、四面体上的离散外微分流体，Houdini 没有。</p>
 <h2 id="容器与算子">容器一样，算子跟着摆法走</h2>

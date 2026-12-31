@@ -331,6 +331,10 @@ reset();
 <p>Vellum 的 Smoothing Iterations 使用冻结旧态式，目的不是加速，而是把残留误差摊匀。</p>
 <p>FLIP 与 Pyro 的压力投影一步要把压力传遍全局，所以使用 PCG 和多重网格，而不是纯松弛（见<a href="../gas/project.html">压力投影</a>）。</p>
 <p>迭代方法总表见<a href="solve.html">线性求解</a>，冻结旧态式与即时回写式何时保证收敛见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<h2 id="在-wrangle-中写两种迭代">在 wrangle 中写两种迭代</h2>
+<p>两种迭代的区别在于读哪一轮的值：冻结旧态、归并修正式迭代中，本轮所有点只读上一轮的旧值，算完统一替换，点之间没有依赖，天然并行；即时回写式迭代中，刚算出的新值立即被后面的点使用，天然顺序执行，信息传播更快，收敛所需轮数约为前者的一半。“并行与顺序”是执行上的表现，根源是“读旧值还是读新值”的数据依赖。</p>
+<p>Houdini 的执行模型与此一一对应。Point Wrangle 多线程并行，每个点读取的是输入几何（旧值），写出的新值在本次 cook 中对其他点不可见，所以在 Point Wrangle 中写迭代天然是冻结旧态式；即时回写式要在 Detail Wrangle 中用 for 循环逐点原地修改，单线程执行，慢但收敛快。两者的折中是图着色：把点分组，同组内的点互不相邻（棋盘格的红黑分组是特例），同组并行更新，组间按顺序执行，后一组能用到前一组的新值。在 Houdini 中先给点着色（贪心着色可以在 wrangle 中实现），再用 feedback 循环在每一轮内按颜色依次运行 Point Wrangle，就得到并行版的即时回写式迭代。约束图上着色的一般讨论见 <a href="../con/iterate.html#两种写回时机">即时回写与冻结旧态</a>。VBD 正是这种结构：按图着色把顶点分组，同色顶点不共享单元，可以在 GPU 上并行做局部切线迭代，颜色之间顺序执行，本质是“块坐标下降 + 着色并行”的即时回写式方法（见 <a href="../con/vbd.html">VBD 与 XPBD</a>）。</p>
+<p>最直接的对比实验：用 Attribute Wrangle 分别写“读旧值、写新数组”与“原地读写”两个版本，放进 feedback 循环，比较达到同一误差所需的轮数。</p>
 </article>
 <nav class="pn"><a href="solve.html"><span>←</span>线性求解：为什么一切都化成 Ax = b</a><a class="n" href="diag-dominant.html"><span>→</span>对角占优与迭代收敛</a></nav>
 </main>

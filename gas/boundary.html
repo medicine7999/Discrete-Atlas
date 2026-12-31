@@ -1093,9 +1093,165 @@ vector stickvel = scale * w * (normalscale * dN + tangentscale * dT);
 
 v += stickvel;</code></pre>
 <p>这段 VEX 是示意，变量未声明。节点参数为 Scale、Max Distance、Max Cells、Bias、Normal Scale、Tangent Scale 和 Control Field（按空间缩放效果，分辨率应与碰撞场一致），黏附速度存于临时场 Stick Velocity；作用深度典型取 2–4 体素（未核实）。Normal Scale 高、Tangent Scale 低得到黏滞效果：流体绕碰撞体快速流过，却贴着表面不分离。穿透或爆跳多半是 <code>collisionvel</code> 不连续或 <code>collisiongrad</code> 过于粗糙；要做“黏一段时间再滑走”，先把 Tangent Scale 设为 1，再随时间插值到 0。</p>
+<h2 id="sop-flip-solver-的碰撞参数">SOP FLIP Solver 的碰撞参数</h2>
+<p>Houdini 22 的 SOP FLIP Solver 仍保留 Collisions 页签：</p>
+<ul>
+<li>Particle Collisions 三种模式：None 关闭粒子与物体的碰撞；Particle 用于含二维或开放三维几何的情形；Move Outside Collision 用于封闭三维物体与体积。</li>
+<li>Surface Extrapolation：液面与碰撞体的距离在该体素数以内时视为碰撞体的一部分，含义与 DOP 版相同。</li>
+<li>Stick on Collision 整组：Stick Scale、Max Distance、Max Cells、Stick Bias、Normal Scale、Tangent Scale、Control Field。</li>
+<li>Transparency，以及新增的 Ground（地平面或高度场）。</li>
+</ul>
+<p>SOP 流程中碰撞体统一由 FLIP Collide 生成：求解器的 Collisions 输入接收所有 FLIP Collide 输出的 surface 与 velocity 场。碰撞体如何构造（形状、碰撞速度）在 SOP 层的 FLIP Collide 上决定，DOP 版碰撞页上 Velocity Scale、Velocity Type 这类计算碰撞速度的参数不再出现在 SOP 求解器上（它们与 FLIP Collide 哪些参数对应，未核实）；碰撞时流体的表现（是否穿透、是否黏附）仍在 SOP FLIP Solver 上设置。上文各机制在 SOP FLIP 中的去向：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>机制</th>
+<th>在 SOP FLIP 中</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>压力投影 + collision weights</td>
+<td>内部自动完成，Volume Fraction Method 不再暴露（见 <a href="weights.html">权重进投影矩阵</a>）</td>
+</tr>
+<tr class="even">
+<td>Enforce Boundary（含 Velocity Enforcement）</td>
+<td>内部微解算器；DOP 版 FLIP Solver 上本来也没有对应参数</td>
+</tr>
+<tr class="odd">
+<td>Stick on Collision</td>
+<td>参数完整保留</td>
+</tr>
+<tr class="even">
+<td>Surface Weights</td>
+<td>内部自动生成，DOP 与 SOP 两边都没有直接参数</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="边界与外力">边界条件和外力不是一回事</h2>
-<p>同一个 velocity 场，放进力项是“沿这个方向加速”的持续软推动，与重力同类；放进边界条件是“边界上的速度就等于这个值”的强制设定，在那片区域内力项会被覆盖。SOP FLIP 控制流体有两类手段：边界条件类（source、sink、第 4 输入的海面、碰撞体、封闭墙），都是在某个 SDF 区域内规定有没有水、速度多少、压力多少，只是区域不同；外力类（重力、POP Drag、wave force）。第 4 输入被强制的区域是“在水中”且“在域边界向内 velocity_band 个体素以内或在域外”。</p>
+<p>同一个 velocity 场，放进力项是“沿这个方向加速”的持续软推动，与重力同类；放进边界条件是“边界上的速度就等于这个值”的强制设定，在那片区域内力项会被覆盖。SOP FLIP 控制流体有两类手段：边界条件类（source、sink、第 4 输入的海面、碰撞体、封闭墙），都是在某个 SDF 区域内规定有没有水、速度多少、压力多少，只是区域不同；外力类（重力、POP Drag、wave force）。</p>
+<p>边界不是数据的属性，而是求解器对这份数据的用法。第 4 输入接收的就是 surface 加 vel（海洋工具架另加 pressure）；同一个 VDB，进第 4 输入就被裁成边界薄带去强制，进 FORCES 里的 POP Advect by Volumes 就在整个场的范围内作为力使用。</p>
+<p>每个子步的顺序决定了外力与边界条件为何能共存：</p>
+<ol type="1">
+<li>所有外力（重力、wave force、阻力）先作用到粒子与网格速度上，内部的水被加速。</li>
+<li>边界单元上把速度设为规定值：封闭墙是法向速度为 0，第 4 输入是域外海体的速度；只有这一圈被强制。</li>
+<li>压力投影使整个速度场无散并满足边界值，内部被推出的运动在这一步被调和成连续的流动，并不被清零。</li>
+</ol>
+<p>外力决定内部往哪里推，边界条件决定边界上必须是什么。只有外力区伸进被强制的那一圈时，那里的力才在每个子步被边界值覆盖而失去作用；封闭墙就是一例：墙是边界条件，箱内的 wave force 照样把浪推起来。</p>
 <p>两类造浪方式各有用途：第 4 输入是边界注入，浪从域外流入，物理自洽，适合大片涌浪，但需要开口边界，侧边也会进浪，难以指定主体浪；wave force 相当于造浪水槽的推板，在封闭水箱中局部持续推动，可控、廉价，但能量是局部注入的，需要靠阻力约束。两者可以叠加：边界给出背景涌浪，推力塑造主体浪。</p>
+<h2 id="第-4-输入的强制区域求解器内部与对照实验">第 4 输入的强制区域：求解器内部与对照实验</h2>
+<p>SOP FLIP 求解器内部，第 4 输入进入 <code>set_boundary</code> 子网（<code>set_boundary_velocity</code>、<code>set_boudary_pressure</code>、<code>clip_out_of_domain</code>），强制区域在 <code>set_boundary/boundary_surfaces/adjust_surfaces</code> 中生成：</p>
+<pre class="c"><code>float domain = volumeindex(1, "surface", index);          // 计算域 SDF：域内为负，域外为正
+float boundary_sdf = volumesample(3, boundary_surface, v@P); // 第 4 输入的 surface
+water_sdf = min(water_sdf, boundary_sdf);                 // water_sdf 默认 4*dx（正值 = 无水）
+// 补粒子 / 删粒子区域
+float net_domain = max(domain + dx*source_band, prev_domain);
+f@source = max(water_sdf, -net_domain);
+// 固定速度区域
+float net_domain = max(domain + dx*velocity_band, prev_domain);
+f@velsurface = max(water_sdf, -net_domain);</code></pre>
+<p><code>domain + dx·velocity_band</code> 把域边界向内推 velocity_band 个体素（默认 2），取负后与水体求交，得到的区域是：在水中，且在域边界向内 2 个体素以内或在域外。随后 <code>copy_over_boundary_vel</code> 用 <code>volumesamplev(1, "vel", v@P)</code> 采样输入的 vel，<code>copy_over_active</code> 只替换该区域的速度；<code>source</code> 同理只作用于 source_band 那一圈。按粒子间距 0.025、gridscale 1.25，这一薄层约 6 cm。</p>
+<figure class="f-add-bdband box"><span class="tag">图 · 第 4 输入的强制区</span><style>
+.f-add-bdband{margin:2.2em 0;padding:34px 16px 14px}
+.f-add-bdband svg{width:100%;height:auto;display:block}
+.f-add-bdband .wat{fill:var(--hin);fill-opacity:.12}
+.f-add-bdband .frc{fill:var(--acc);fill-opacity:.55}
+.f-add-bdband .bnd{fill:none;stroke:var(--acc);stroke-width:.8;stroke-opacity:.75}
+.f-add-bdband .oc{fill:none;stroke:var(--rule);stroke-width:.6}
+.f-add-bdband .dom{fill:none;stroke:var(--ink);stroke-width:1.4}
+.f-add-bdband .sbl{fill:none;stroke:var(--mute);stroke-width:.8;stroke-dasharray:2 3}
+.f-add-bdband .isf{stroke:var(--hin);stroke-width:1.2;stroke-dasharray:6 4}
+.f-add-bdband .wsf{fill:none;stroke:var(--hin);stroke-width:1.4}
+.f-add-bdband .plt{fill:var(--plane);stroke:var(--mute);stroke-width:.8}
+.f-add-bdband .arw{stroke:var(--hbd);stroke-width:1.6}
+.f-add-bdband .cut{fill:none;stroke:var(--hbd);stroke-width:1.6}
+.f-add-bdband .ahd{fill:var(--hbd)}
+.f-add-bdband .hd{font:13px sans-serif;fill:var(--ink)}
+.f-add-bdband .sm{font:10.5px sans-serif;fill:var(--mute)}
+.f-add-bdband .nt{font:11px sans-serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 660 276" role="img" aria-label="水箱 x–y 剖面。左：第 4 输入带 surface 与 vel，域边界内 2 体素薄带与域外格子在输入水面以下涂实，为强制区；推力区的力箭头到薄带被截断。右：只给 vel，薄带全部留空，强制区为空">
+<defs><marker id="f-add-bdband-ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="ahd"/></marker></defs>
+<g transform="translate(10,42)">
+<rect class="wat" x="20" y="60" width="260" height="100"/>
+<path class="frc" d="M0.5 60.5h9v9h-9zM10.5 60.5h9v9h-9zM20.5 60.5h9v9h-9zM30.5 60.5h9v9h-9zM260.5 60.5h9v9h-9zM270.5 60.5h9v9h-9zM280.5 60.5h9v9h-9zM290.5 60.5h9v9h-9zM0.5 70.5h9v9h-9zM10.5 70.5h9v9h-9zM20.5 70.5h9v9h-9zM30.5 70.5h9v9h-9zM260.5 70.5h9v9h-9zM270.5 70.5h9v9h-9zM280.5 70.5h9v9h-9zM290.5 70.5h9v9h-9zM0.5 80.5h9v9h-9zM10.5 80.5h9v9h-9zM20.5 80.5h9v9h-9zM30.5 80.5h9v9h-9zM260.5 80.5h9v9h-9zM270.5 80.5h9v9h-9zM280.5 80.5h9v9h-9zM290.5 80.5h9v9h-9zM0.5 90.5h9v9h-9zM10.5 90.5h9v9h-9zM20.5 90.5h9v9h-9zM30.5 90.5h9v9h-9zM260.5 90.5h9v9h-9zM270.5 90.5h9v9h-9zM280.5 90.5h9v9h-9zM290.5 90.5h9v9h-9zM0.5 100.5h9v9h-9zM10.5 100.5h9v9h-9zM20.5 100.5h9v9h-9zM30.5 100.5h9v9h-9zM260.5 100.5h9v9h-9zM270.5 100.5h9v9h-9zM280.5 100.5h9v9h-9zM290.5 100.5h9v9h-9zM0.5 110.5h9v9h-9zM10.5 110.5h9v9h-9zM20.5 110.5h9v9h-9zM30.5 110.5h9v9h-9zM260.5 110.5h9v9h-9zM270.5 110.5h9v9h-9zM280.5 110.5h9v9h-9zM290.5 110.5h9v9h-9zM0.5 120.5h9v9h-9zM10.5 120.5h9v9h-9zM20.5 120.5h9v9h-9zM30.5 120.5h9v9h-9zM260.5 120.5h9v9h-9zM270.5 120.5h9v9h-9zM280.5 120.5h9v9h-9zM290.5 120.5h9v9h-9zM0.5 130.5h9v9h-9zM10.5 130.5h9v9h-9zM20.5 130.5h9v9h-9zM30.5 130.5h9v9h-9zM260.5 130.5h9v9h-9zM270.5 130.5h9v9h-9zM280.5 130.5h9v9h-9zM290.5 130.5h9v9h-9zM0.5 140.5h9v9h-9zM10.5 140.5h9v9h-9zM20.5 140.5h9v9h-9zM30.5 140.5h9v9h-9zM40.5 140.5h9v9h-9zM50.5 140.5h9v9h-9zM60.5 140.5h9v9h-9zM70.5 140.5h9v9h-9zM80.5 140.5h9v9h-9zM90.5 140.5h9v9h-9zM100.5 140.5h9v9h-9zM110.5 140.5h9v9h-9zM120.5 140.5h9v9h-9zM130.5 140.5h9v9h-9zM140.5 140.5h9v9h-9zM150.5 140.5h9v9h-9zM160.5 140.5h9v9h-9zM170.5 140.5h9v9h-9zM180.5 140.5h9v9h-9zM190.5 140.5h9v9h-9zM200.5 140.5h9v9h-9zM210.5 140.5h9v9h-9zM220.5 140.5h9v9h-9zM230.5 140.5h9v9h-9zM240.5 140.5h9v9h-9zM250.5 140.5h9v9h-9zM260.5 140.5h9v9h-9zM270.5 140.5h9v9h-9zM280.5 140.5h9v9h-9zM290.5 140.5h9v9h-9zM0.5 150.5h9v9h-9zM10.5 150.5h9v9h-9zM20.5 150.5h9v9h-9zM30.5 150.5h9v9h-9zM40.5 150.5h9v9h-9zM50.5 150.5h9v9h-9zM60.5 150.5h9v9h-9zM70.5 150.5h9v9h-9zM80.5 150.5h9v9h-9zM90.5 150.5h9v9h-9zM100.5 150.5h9v9h-9zM110.5 150.5h9v9h-9zM120.5 150.5h9v9h-9zM130.5 150.5h9v9h-9zM140.5 150.5h9v9h-9zM150.5 150.5h9v9h-9zM160.5 150.5h9v9h-9zM170.5 150.5h9v9h-9zM180.5 150.5h9v9h-9zM190.5 150.5h9v9h-9zM200.5 150.5h9v9h-9zM210.5 150.5h9v9h-9zM220.5 150.5h9v9h-9zM230.5 150.5h9v9h-9zM240.5 150.5h9v9h-9zM250.5 150.5h9v9h-9zM260.5 150.5h9v9h-9zM270.5 150.5h9v9h-9zM280.5 150.5h9v9h-9zM290.5 150.5h9v9h-9zM0.5 160.5h9v9h-9zM10.5 160.5h9v9h-9zM20.5 160.5h9v9h-9zM30.5 160.5h9v9h-9zM40.5 160.5h9v9h-9zM50.5 160.5h9v9h-9zM60.5 160.5h9v9h-9zM70.5 160.5h9v9h-9zM80.5 160.5h9v9h-9zM90.5 160.5h9v9h-9zM100.5 160.5h9v9h-9zM110.5 160.5h9v9h-9zM120.5 160.5h9v9h-9zM130.5 160.5h9v9h-9zM140.5 160.5h9v9h-9zM150.5 160.5h9v9h-9zM160.5 160.5h9v9h-9zM170.5 160.5h9v9h-9zM180.5 160.5h9v9h-9zM190.5 160.5h9v9h-9zM200.5 160.5h9v9h-9zM210.5 160.5h9v9h-9zM220.5 160.5h9v9h-9zM230.5 160.5h9v9h-9zM240.5 160.5h9v9h-9zM250.5 160.5h9v9h-9zM260.5 160.5h9v9h-9zM270.5 160.5h9v9h-9zM280.5 160.5h9v9h-9zM290.5 160.5h9v9h-9zM0.5 170.5h9v9h-9zM10.5 170.5h9v9h-9zM20.5 170.5h9v9h-9zM30.5 170.5h9v9h-9zM40.5 170.5h9v9h-9zM50.5 170.5h9v9h-9zM60.5 170.5h9v9h-9zM70.5 170.5h9v9h-9zM80.5 170.5h9v9h-9zM90.5 170.5h9v9h-9zM100.5 170.5h9v9h-9zM110.5 170.5h9v9h-9zM120.5 170.5h9v9h-9zM130.5 170.5h9v9h-9zM140.5 170.5h9v9h-9zM150.5 170.5h9v9h-9zM160.5 170.5h9v9h-9zM170.5 170.5h9v9h-9zM180.5 170.5h9v9h-9zM190.5 170.5h9v9h-9zM200.5 170.5h9v9h-9zM210.5 170.5h9v9h-9zM220.5 170.5h9v9h-9zM230.5 170.5h9v9h-9zM240.5 170.5h9v9h-9zM250.5 170.5h9v9h-9zM260.5 170.5h9v9h-9zM270.5 170.5h9v9h-9zM280.5 170.5h9v9h-9zM290.5 170.5h9v9h-9z"/>
+<path class="bnd" d="M20.5 10.5h9v9h-9zM30.5 10.5h9v9h-9zM40.5 10.5h9v9h-9zM50.5 10.5h9v9h-9zM60.5 10.5h9v9h-9zM70.5 10.5h9v9h-9zM80.5 10.5h9v9h-9zM90.5 10.5h9v9h-9zM100.5 10.5h9v9h-9zM110.5 10.5h9v9h-9zM120.5 10.5h9v9h-9zM130.5 10.5h9v9h-9zM140.5 10.5h9v9h-9zM150.5 10.5h9v9h-9zM160.5 10.5h9v9h-9zM170.5 10.5h9v9h-9zM180.5 10.5h9v9h-9zM190.5 10.5h9v9h-9zM200.5 10.5h9v9h-9zM210.5 10.5h9v9h-9zM220.5 10.5h9v9h-9zM230.5 10.5h9v9h-9zM240.5 10.5h9v9h-9zM250.5 10.5h9v9h-9zM260.5 10.5h9v9h-9zM270.5 10.5h9v9h-9zM20.5 20.5h9v9h-9zM30.5 20.5h9v9h-9zM40.5 20.5h9v9h-9zM50.5 20.5h9v9h-9zM60.5 20.5h9v9h-9zM70.5 20.5h9v9h-9zM80.5 20.5h9v9h-9zM90.5 20.5h9v9h-9zM100.5 20.5h9v9h-9zM110.5 20.5h9v9h-9zM120.5 20.5h9v9h-9zM130.5 20.5h9v9h-9zM140.5 20.5h9v9h-9zM150.5 20.5h9v9h-9zM160.5 20.5h9v9h-9zM170.5 20.5h9v9h-9zM180.5 20.5h9v9h-9zM190.5 20.5h9v9h-9zM200.5 20.5h9v9h-9zM210.5 20.5h9v9h-9zM220.5 20.5h9v9h-9zM230.5 20.5h9v9h-9zM240.5 20.5h9v9h-9zM250.5 20.5h9v9h-9zM260.5 20.5h9v9h-9zM270.5 20.5h9v9h-9zM20.5 30.5h9v9h-9zM30.5 30.5h9v9h-9zM260.5 30.5h9v9h-9zM270.5 30.5h9v9h-9zM20.5 40.5h9v9h-9zM30.5 40.5h9v9h-9zM260.5 40.5h9v9h-9zM270.5 40.5h9v9h-9zM20.5 50.5h9v9h-9zM30.5 50.5h9v9h-9zM260.5 50.5h9v9h-9zM270.5 50.5h9v9h-9z"/>
+<path class="oc" d="M0.5 0.5h9v9h-9zM10.5 0.5h9v9h-9zM20.5 0.5h9v9h-9zM30.5 0.5h9v9h-9zM40.5 0.5h9v9h-9zM50.5 0.5h9v9h-9zM60.5 0.5h9v9h-9zM70.5 0.5h9v9h-9zM80.5 0.5h9v9h-9zM90.5 0.5h9v9h-9zM100.5 0.5h9v9h-9zM110.5 0.5h9v9h-9zM120.5 0.5h9v9h-9zM130.5 0.5h9v9h-9zM140.5 0.5h9v9h-9zM150.5 0.5h9v9h-9zM160.5 0.5h9v9h-9zM170.5 0.5h9v9h-9zM180.5 0.5h9v9h-9zM190.5 0.5h9v9h-9zM200.5 0.5h9v9h-9zM210.5 0.5h9v9h-9zM220.5 0.5h9v9h-9zM230.5 0.5h9v9h-9zM240.5 0.5h9v9h-9zM250.5 0.5h9v9h-9zM260.5 0.5h9v9h-9zM270.5 0.5h9v9h-9zM280.5 0.5h9v9h-9zM290.5 0.5h9v9h-9zM0.5 10.5h9v9h-9zM10.5 10.5h9v9h-9zM280.5 10.5h9v9h-9zM290.5 10.5h9v9h-9zM0.5 20.5h9v9h-9zM10.5 20.5h9v9h-9zM280.5 20.5h9v9h-9zM290.5 20.5h9v9h-9zM0.5 30.5h9v9h-9zM10.5 30.5h9v9h-9zM280.5 30.5h9v9h-9zM290.5 30.5h9v9h-9zM0.5 40.5h9v9h-9zM10.5 40.5h9v9h-9zM280.5 40.5h9v9h-9zM290.5 40.5h9v9h-9zM0.5 50.5h9v9h-9zM10.5 50.5h9v9h-9zM280.5 50.5h9v9h-9zM290.5 50.5h9v9h-9z"/>
+<rect class="dom" x="20" y="10" width="260" height="150"/>
+<rect class="sbl" x="50" y="40" width="200" height="90"/>
+<line class="isf" x1="0" y1="60" x2="300" y2="60"/>
+<polyline class="wsf" points="40,61.5 44,62.2 48,62.8 52,63.4 56,63.8 60,64.2 64,64.4 68,64.5 72,64.4 76,64.2 80,63.9 84,63.4 88,62.9 92,62.3 96,61.6 100,60.9 104,60.3 108,59.7 112,59.2 116,58.9 120,58.6 124,58.5 128,58.5 132,58.7 136,59.1 140,59.5 144,60.0 148,60.7 152,61.3 156,62.0 160,62.6 164,63.2 168,63.7 172,64.1 176,64.4 180,64.5 184,64.5 188,64.3 192,64.0 196,63.6 200,63.0 204,62.4 208,61.8 212,61.1 216,60.5 220,59.9 224,59.4 228,58.9 232,58.7 236,58.5 240,58.5 244,58.7 248,59.0 252,59.4 256,59.9 260,60.5"/>
+<rect class="plt" x="60" y="90" width="200" height="20"/>
+<line class="arw" x1="68" y1="100" x2="112" y2="100" marker-end="url(#f-add-bdband-ah)"/>
+<line class="arw" x1="126" y1="100" x2="170" y2="100" marker-end="url(#f-add-bdband-ah)"/>
+<line class="arw" x1="184" y1="100" x2="228" y2="100" marker-end="url(#f-add-bdband-ah)"/>
+<line class="arw" x1="242" y1="100" x2="260" y2="100"/>
+<path class="cut" d="M260 93v14M256 93l8 14"/>
+</g>
+<g transform="translate(350,42)">
+<rect class="wat" x="20" y="60" width="260" height="100"/>
+<path class="bnd" d="M20.5 10.5h9v9h-9zM30.5 10.5h9v9h-9zM40.5 10.5h9v9h-9zM50.5 10.5h9v9h-9zM60.5 10.5h9v9h-9zM70.5 10.5h9v9h-9zM80.5 10.5h9v9h-9zM90.5 10.5h9v9h-9zM100.5 10.5h9v9h-9zM110.5 10.5h9v9h-9zM120.5 10.5h9v9h-9zM130.5 10.5h9v9h-9zM140.5 10.5h9v9h-9zM150.5 10.5h9v9h-9zM160.5 10.5h9v9h-9zM170.5 10.5h9v9h-9zM180.5 10.5h9v9h-9zM190.5 10.5h9v9h-9zM200.5 10.5h9v9h-9zM210.5 10.5h9v9h-9zM220.5 10.5h9v9h-9zM230.5 10.5h9v9h-9zM240.5 10.5h9v9h-9zM250.5 10.5h9v9h-9zM260.5 10.5h9v9h-9zM270.5 10.5h9v9h-9zM20.5 20.5h9v9h-9zM30.5 20.5h9v9h-9zM40.5 20.5h9v9h-9zM50.5 20.5h9v9h-9zM60.5 20.5h9v9h-9zM70.5 20.5h9v9h-9zM80.5 20.5h9v9h-9zM90.5 20.5h9v9h-9zM100.5 20.5h9v9h-9zM110.5 20.5h9v9h-9zM120.5 20.5h9v9h-9zM130.5 20.5h9v9h-9zM140.5 20.5h9v9h-9zM150.5 20.5h9v9h-9zM160.5 20.5h9v9h-9zM170.5 20.5h9v9h-9zM180.5 20.5h9v9h-9zM190.5 20.5h9v9h-9zM200.5 20.5h9v9h-9zM210.5 20.5h9v9h-9zM220.5 20.5h9v9h-9zM230.5 20.5h9v9h-9zM240.5 20.5h9v9h-9zM250.5 20.5h9v9h-9zM260.5 20.5h9v9h-9zM270.5 20.5h9v9h-9zM20.5 30.5h9v9h-9zM30.5 30.5h9v9h-9zM260.5 30.5h9v9h-9zM270.5 30.5h9v9h-9zM20.5 40.5h9v9h-9zM30.5 40.5h9v9h-9zM260.5 40.5h9v9h-9zM270.5 40.5h9v9h-9zM20.5 50.5h9v9h-9zM30.5 50.5h9v9h-9zM260.5 50.5h9v9h-9zM270.5 50.5h9v9h-9zM20.5 60.5h9v9h-9zM30.5 60.5h9v9h-9zM260.5 60.5h9v9h-9zM270.5 60.5h9v9h-9zM20.5 70.5h9v9h-9zM30.5 70.5h9v9h-9zM260.5 70.5h9v9h-9zM270.5 70.5h9v9h-9zM20.5 80.5h9v9h-9zM30.5 80.5h9v9h-9zM260.5 80.5h9v9h-9zM270.5 80.5h9v9h-9zM20.5 90.5h9v9h-9zM30.5 90.5h9v9h-9zM260.5 90.5h9v9h-9zM270.5 90.5h9v9h-9zM20.5 100.5h9v9h-9zM30.5 100.5h9v9h-9zM260.5 100.5h9v9h-9zM270.5 100.5h9v9h-9zM20.5 110.5h9v9h-9zM30.5 110.5h9v9h-9zM260.5 110.5h9v9h-9zM270.5 110.5h9v9h-9zM20.5 120.5h9v9h-9zM30.5 120.5h9v9h-9zM260.5 120.5h9v9h-9zM270.5 120.5h9v9h-9zM20.5 130.5h9v9h-9zM30.5 130.5h9v9h-9zM260.5 130.5h9v9h-9zM270.5 130.5h9v9h-9zM20.5 140.5h9v9h-9zM30.5 140.5h9v9h-9zM40.5 140.5h9v9h-9zM50.5 140.5h9v9h-9zM60.5 140.5h9v9h-9zM70.5 140.5h9v9h-9zM80.5 140.5h9v9h-9zM90.5 140.5h9v9h-9zM100.5 140.5h9v9h-9zM110.5 140.5h9v9h-9zM120.5 140.5h9v9h-9zM130.5 140.5h9v9h-9zM140.5 140.5h9v9h-9zM150.5 140.5h9v9h-9zM160.5 140.5h9v9h-9zM170.5 140.5h9v9h-9zM180.5 140.5h9v9h-9zM190.5 140.5h9v9h-9zM200.5 140.5h9v9h-9zM210.5 140.5h9v9h-9zM220.5 140.5h9v9h-9zM230.5 140.5h9v9h-9zM240.5 140.5h9v9h-9zM250.5 140.5h9v9h-9zM260.5 140.5h9v9h-9zM270.5 140.5h9v9h-9zM20.5 150.5h9v9h-9zM30.5 150.5h9v9h-9zM40.5 150.5h9v9h-9zM50.5 150.5h9v9h-9zM60.5 150.5h9v9h-9zM70.5 150.5h9v9h-9zM80.5 150.5h9v9h-9zM90.5 150.5h9v9h-9zM100.5 150.5h9v9h-9zM110.5 150.5h9v9h-9zM120.5 150.5h9v9h-9zM130.5 150.5h9v9h-9zM140.5 150.5h9v9h-9zM150.5 150.5h9v9h-9zM160.5 150.5h9v9h-9zM170.5 150.5h9v9h-9zM180.5 150.5h9v9h-9zM190.5 150.5h9v9h-9zM200.5 150.5h9v9h-9zM210.5 150.5h9v9h-9zM220.5 150.5h9v9h-9zM230.5 150.5h9v9h-9zM240.5 150.5h9v9h-9zM250.5 150.5h9v9h-9zM260.5 150.5h9v9h-9zM270.5 150.5h9v9h-9z"/>
+<path class="oc" d="M0.5 0.5h9v9h-9zM10.5 0.5h9v9h-9zM20.5 0.5h9v9h-9zM30.5 0.5h9v9h-9zM40.5 0.5h9v9h-9zM50.5 0.5h9v9h-9zM60.5 0.5h9v9h-9zM70.5 0.5h9v9h-9zM80.5 0.5h9v9h-9zM90.5 0.5h9v9h-9zM100.5 0.5h9v9h-9zM110.5 0.5h9v9h-9zM120.5 0.5h9v9h-9zM130.5 0.5h9v9h-9zM140.5 0.5h9v9h-9zM150.5 0.5h9v9h-9zM160.5 0.5h9v9h-9zM170.5 0.5h9v9h-9zM180.5 0.5h9v9h-9zM190.5 0.5h9v9h-9zM200.5 0.5h9v9h-9zM210.5 0.5h9v9h-9zM220.5 0.5h9v9h-9zM230.5 0.5h9v9h-9zM240.5 0.5h9v9h-9zM250.5 0.5h9v9h-9zM260.5 0.5h9v9h-9zM270.5 0.5h9v9h-9zM280.5 0.5h9v9h-9zM290.5 0.5h9v9h-9zM0.5 10.5h9v9h-9zM10.5 10.5h9v9h-9zM280.5 10.5h9v9h-9zM290.5 10.5h9v9h-9zM0.5 20.5h9v9h-9zM10.5 20.5h9v9h-9zM280.5 20.5h9v9h-9zM290.5 20.5h9v9h-9zM0.5 30.5h9v9h-9zM10.5 30.5h9v9h-9zM280.5 30.5h9v9h-9zM290.5 30.5h9v9h-9zM0.5 40.5h9v9h-9zM10.5 40.5h9v9h-9zM280.5 40.5h9v9h-9zM290.5 40.5h9v9h-9zM0.5 50.5h9v9h-9zM10.5 50.5h9v9h-9zM280.5 50.5h9v9h-9zM290.5 50.5h9v9h-9zM0.5 60.5h9v9h-9zM10.5 60.5h9v9h-9zM280.5 60.5h9v9h-9zM290.5 60.5h9v9h-9zM0.5 70.5h9v9h-9zM10.5 70.5h9v9h-9zM280.5 70.5h9v9h-9zM290.5 70.5h9v9h-9zM0.5 80.5h9v9h-9zM10.5 80.5h9v9h-9zM280.5 80.5h9v9h-9zM290.5 80.5h9v9h-9zM0.5 90.5h9v9h-9zM10.5 90.5h9v9h-9zM280.5 90.5h9v9h-9zM290.5 90.5h9v9h-9zM0.5 100.5h9v9h-9zM10.5 100.5h9v9h-9zM280.5 100.5h9v9h-9zM290.5 100.5h9v9h-9zM0.5 110.5h9v9h-9zM10.5 110.5h9v9h-9zM280.5 110.5h9v9h-9zM290.5 110.5h9v9h-9zM0.5 120.5h9v9h-9zM10.5 120.5h9v9h-9zM280.5 120.5h9v9h-9zM290.5 120.5h9v9h-9zM0.5 130.5h9v9h-9zM10.5 130.5h9v9h-9zM280.5 130.5h9v9h-9zM290.5 130.5h9v9h-9zM0.5 140.5h9v9h-9zM10.5 140.5h9v9h-9zM280.5 140.5h9v9h-9zM290.5 140.5h9v9h-9zM0.5 150.5h9v9h-9zM10.5 150.5h9v9h-9zM280.5 150.5h9v9h-9zM290.5 150.5h9v9h-9zM0.5 160.5h9v9h-9zM10.5 160.5h9v9h-9zM20.5 160.5h9v9h-9zM30.5 160.5h9v9h-9zM40.5 160.5h9v9h-9zM50.5 160.5h9v9h-9zM60.5 160.5h9v9h-9zM70.5 160.5h9v9h-9zM80.5 160.5h9v9h-9zM90.5 160.5h9v9h-9zM100.5 160.5h9v9h-9zM110.5 160.5h9v9h-9zM120.5 160.5h9v9h-9zM130.5 160.5h9v9h-9zM140.5 160.5h9v9h-9zM150.5 160.5h9v9h-9zM160.5 160.5h9v9h-9zM170.5 160.5h9v9h-9zM180.5 160.5h9v9h-9zM190.5 160.5h9v9h-9zM200.5 160.5h9v9h-9zM210.5 160.5h9v9h-9zM220.5 160.5h9v9h-9zM230.5 160.5h9v9h-9zM240.5 160.5h9v9h-9zM250.5 160.5h9v9h-9zM260.5 160.5h9v9h-9zM270.5 160.5h9v9h-9zM280.5 160.5h9v9h-9zM290.5 160.5h9v9h-9zM0.5 170.5h9v9h-9zM10.5 170.5h9v9h-9zM20.5 170.5h9v9h-9zM30.5 170.5h9v9h-9zM40.5 170.5h9v9h-9zM50.5 170.5h9v9h-9zM60.5 170.5h9v9h-9zM70.5 170.5h9v9h-9zM80.5 170.5h9v9h-9zM90.5 170.5h9v9h-9zM100.5 170.5h9v9h-9zM110.5 170.5h9v9h-9zM120.5 170.5h9v9h-9zM130.5 170.5h9v9h-9zM140.5 170.5h9v9h-9zM150.5 170.5h9v9h-9zM160.5 170.5h9v9h-9zM170.5 170.5h9v9h-9zM180.5 170.5h9v9h-9zM190.5 170.5h9v9h-9zM200.5 170.5h9v9h-9zM210.5 170.5h9v9h-9zM220.5 170.5h9v9h-9zM230.5 170.5h9v9h-9zM240.5 170.5h9v9h-9zM250.5 170.5h9v9h-9zM260.5 170.5h9v9h-9zM270.5 170.5h9v9h-9zM280.5 170.5h9v9h-9zM290.5 170.5h9v9h-9z"/>
+<rect class="dom" x="20" y="10" width="260" height="150"/>
+<rect class="sbl" x="50" y="40" width="200" height="90"/>
+<polyline class="wsf" points="40,61.5 44,62.2 48,62.8 52,63.4 56,63.8 60,64.2 64,64.4 68,64.5 72,64.4 76,64.2 80,63.9 84,63.4 88,62.9 92,62.3 96,61.6 100,60.9 104,60.3 108,59.7 112,59.2 116,58.9 120,58.6 124,58.5 128,58.5 132,58.7 136,59.1 140,59.5 144,60.0 148,60.7 152,61.3 156,62.0 160,62.6 164,63.2 168,63.7 172,64.1 176,64.4 180,64.5 184,64.5 188,64.3 192,64.0 196,63.6 200,63.0 204,62.4 208,61.8 212,61.1 216,60.5 220,59.9 224,59.4 228,58.9 232,58.7 236,58.5 240,58.5 244,58.7 248,59.0 252,59.4 256,59.9 260,60.5"/>
+<rect class="plt" x="60" y="90" width="200" height="20"/>
+<line class="arw" x1="68" y1="100" x2="112" y2="100" marker-end="url(#f-add-bdband-ah)"/>
+<line class="arw" x1="126" y1="100" x2="170" y2="100" marker-end="url(#f-add-bdband-ah)"/>
+<line class="arw" x1="184" y1="100" x2="228" y2="100" marker-end="url(#f-add-bdband-ah)"/>
+<line class="arw" x1="242" y1="100" x2="256" y2="100" marker-end="url(#f-add-bdband-ah)"/>
+</g>
+<text class="hd" x="10" y="16">surface + vel</text>
+<text class="hd" x="350" y="16">只给 vel</text>
+<text class="sm" x="290" y="36" text-anchor="end">计算域边界（粗框）</text>
+<text class="sm" x="70" y="128">推力区</text>
+<text class="sm" x="268" y="174" text-anchor="end">力在强制区被重设</text>
+<text class="sm" x="630" y="36" text-anchor="end">薄带宽 velocity_band = 2 体素</text>
+<text class="nt" x="10" y="240">实色格：velsurface &lt; 0（在水中，且在薄带内或域外）</text>
+<text class="nt" x="10" y="256">长虚线：输入 surface 的 0 等值面　细虚框：source_band 内缘</text>
+<text class="nt" x="350" y="240">water_sdf 保持默认值 4·dx &gt; 0</text>
+<text class="nt" x="350" y="256">velsurface 处处为正，强制区为空</text>
+</svg>
+<figcaption>水箱的 x–y 剖面，一格一个体素。左：第 4 输入带 surface 与 vel，域边界向内 velocity_band = 2 个体素的薄带与域外格子中，位于输入水面以下的部分是强制区（velsurface &lt; 0），速度在这里被替换为输入的 vel；推力区的力伸进强制区后每个子步都被重设。右：只给 vel 时 water_sdf 保持默认正值，强制区为空，vel 不进入计算。</figcaption></figure>
+<p>由此得到两条推论：</p>
+<ul>
+<li>surface 是 vel 生效的前提，不是附带数据。没有 surface 时 water_sdf 保持默认正值，velsurface 处处为正，固定速度区域为空，vel 完全不进入计算。</li>
+<li>输入的 surface 被当作域外海体的形状：它的 0 等值面就是边界上维持的水面高度，求解器在 source_band 内持续补粒子或删粒子，使域内水面向它对齐。</li>
+</ul>
+<p>对照实验（封闭水箱沙滩场景，粒子间距 0.1，48 帧；推力场 <code>WAVE_VEL</code> 是推力区一块 y 约 −0.3 到 0.3、z 覆盖 ±10 m 的板，带 surface 与 vel）：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>组</th>
+<th>设置</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A</td>
+<td>WAVE_VEL 作为内部推力（POP Advect by Volumes），第 4 输入空</td>
+<td>x −10 到 0 出现一串 ±0.1–0.2 m 的波峰波谷并向岸推进，第 48 帧在 x ≈ −5 有约 +0.1 m 的峰</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>WAVE_VEL（surface + vel）接第 4 输入，关内部推力</td>
+<td>推力板顶面 y ≈ 0.3 被当作域外海平面，边界带持续补水，整箱水面抬高到 +0.1 到 +0.3 m，粒子 31.9 万（A 为 18.4 万）；最左一格固定在 0.18，即被强制的边界薄带；推力区在 z 上覆盖 ±10 m，两侧墙边的边界带同样被抬高；只有整体晃动，没有浪列</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td>只接 vel，不接 surface，关内部推力</td>
+<td>与 D 逐位相同</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>什么都不接</td>
+<td>粒子数 12 / 24 / 48 帧为 179192 / 163486 / 138189，最高水面 0.049 / 0.065 / 0.083，与 C 完全一致</td>
+</tr>
+</tbody>
+</table></div>
+<p>左墙 x ≈ −17 处约 −0.7 m 的深槽在 D 组同样存在（−0.76），由初始水体与沙滩底部在墙边的形状造成，与推力无关；推力造成的只有 A 组 x −10 到 0 那段波列，该段在 D 组是平的（约 −0.11）。结论：同一个 VDB，进 FORCES 在内部推水；进第 4 输入且带 surface，则改写水位、推不出浪；只带 vel 则毫无作用。要让第 4 输入正确工作，surface 必须是真正的水体（水面在 0、覆盖域外一圈；海洋工具架的 Ocean Evaluate 输出范围是计算域再向外约 15 个体素），且求解器为开口边界。</p>
+<p>用稀疏 VDB 表示推力场并不减少解算量：POP Advect by Volumes 是每个粒子采样一次速度场，开销与粒子数成正比，与场的大小关系不大；压力投影也不使用这个场。稀疏只节省内存以及场本身的生成与传递；而推力板开了 fill interior，22×20×0.6 m 的板内约 200 万体素全部有效，稀疏的优势体现不出来。真正的开销在每帧现做这个 VDB（mesh 形变 → 差分求速度 → mesh 转 VDB），实测约 0.16 s/帧，不到模拟的 10%。</p>
 <h2 id="碰撞体从哪来反作用力往哪去">碰撞体从哪来，反作用力往哪去</h2>
 <p>Static Object 把一段 SOP 几何加变换、碰撞与物理参数打包为 DOP 对象。它可以输出 Volume SDF（开启 Use Volume Based Collision Detection，先栅格化为 SDF，快而稳，FLIP / Pyro 使用这一方式），也可以直接用多边形表面做碰撞（关闭时，适合薄片、开孔复杂的 mesh）。在 FLIP / Pyro 中，Static Object 是 Gas Build Collision Mask 的输入源；在 Bullet / Cloth / POP 中则直接参与各自的碰撞解算。它附带的子数据有 Geometry、Position / Velocity（由变换或 SOP 形变推出）、Collision（在 FLIP / Pyro 中被采样为 <code>collision</code> SDF 与 <code>collisionvel</code>）、Physical（Bounce、Friction 等）。在 FLIP / Pyro 中的数据流：</p>
 <pre class="txt"><code>Static Object (SOP 几何)

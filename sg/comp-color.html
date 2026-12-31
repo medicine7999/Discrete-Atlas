@@ -84,9 +84,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <main class="col">
 <div class="top"><div class="lbl"><a href="../index.html#scene" style="color:inherit;text-decoration:none">场景与管线</a></div><h1>合成与色彩：Nuke 的原子操作与 ACES</h1></div>
 <article>
-<p>Nuke 的节点数量很多，但大多数是少数基础节点的变体或组合，例如 Keylight 是抠像用的组合封装。合成这一步做的是像素代数（混合、遮罩、通道搬运），色彩管理是把场景线性数值映射到显示设备的规则，两者都发生在渲染计算之后。</p>
+<p>Nuke 的节点数量很多，但处理类 2D 节点大多是少数基础节点的变体或组合；Keylight 这类复杂节点是编译好的独立插件（具体算法未公开），原理上可由基础节点组合实现，预先编译是为了执行效率，也有保护算法的考虑；真正“由基础节点组合封装”的是 Gizmo 与 Group。合成这一步做的是像素代数（混合、遮罩、通道搬运），色彩管理是把场景线性数值映射到显示设备的规则，两者都发生在渲染计算之后。</p>
 <h2 id="七类基础节点">七类基础节点</h2>
-<p>Merge、Grade、Transform、Roto、Blur、Copy、Write 七个基础节点覆盖了合成中的全部 2D 处理，其余节点都由它们延伸而来。下表按“基础节点 + 变体”归类。Merge 一类中的 Plus、Minus、Multiply、Screen、Over、Under、Mask 大多是 Merge 节点的 operation 选项，菜单中提供了快捷入口，本身就是同一基础节点的变体；视频输出是 Write 节点选择 mov 等文件类型，渲染 3D 场景的 ScanlineRender 不属于输出类。</p>
+<p>Merge、Grade、Transform、Roto、Blur、Copy、Write 七个基础节点覆盖了合成中的 2D 处理类节点，其余 2D 处理节点都由它们延伸而来。下表按“基础节点 + 变体”归类。Merge 一类中的 Plus、Minus、Multiply、Screen、Over、Under、Mask 大多是 Merge 节点的 operation 选项，菜单中提供了快捷入口，本身就是同一基础节点的变体；视频输出是 Write 节点选择 mov 等文件类型，渲染 3D 场景的 ScanlineRender 不属于输出类。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -108,8 +108,8 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 <tr class="even">
 <td>Grade（调色 / 对比度类）</td>
-<td>Grade、ColorCorrect、HueCorrect、Exposure、Gamma、Log2Lin、Saturation</td>
-<td>调整色彩、亮度、对比度、饱和度、色温、色域转换</td>
+<td>Grade、ColorCorrect、HueCorrect、EXPTool、Gamma、Log2Lin、Saturation</td>
+<td>调整色彩、亮度、对比度、饱和度、色温；Log2Lin 只做转换曲线（Lin2Log 是它 operation 中的一个选项，不是单独节点），色域转换靠 Colorspace 或 OCIOColorSpace</td>
 </tr>
 <tr class="odd">
 <td>Transform（变换类）</td>
@@ -118,12 +118,12 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 <tr class="even">
 <td>Roto（遮罩绘制）</td>
-<td>Roto、RotoPaint、SplineWarp、EdgeBlur</td>
-<td>绘制遮罩、Alpha 区域、形状动画、手绘修饰</td>
+<td>Roto、RotoPaint</td>
+<td>绘制遮罩、Alpha 区域、形状动画、手绘修饰（SplineWarp 属 Transform 菜单，做的是变形；EdgeBlur、Erode 属 Filter 类，归 Blur 一行；Bezier 是被 Roto 取代的旧节点）</td>
 </tr>
 <tr class="odd">
 <td>Blur（卷积 / 滤波类）</td>
-<td>Blur、Defocus、MotionBlur、VectorBlur、Sharpen、Soften、Median、Dilate/Erode</td>
+<td>Blur、Defocus、MotionBlur、VectorBlur、Sharpen、Soften、Median、Dilate/Erode、EdgeBlur</td>
 <td>模糊、锐化、景深、运动模糊、去噪等卷积滤波处理</td>
 </tr>
 <tr class="even">
@@ -134,12 +134,15 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <tr class="odd">
 <td>Write（输出类）</td>
 <td>Write、WriteGeo</td>
-<td>输出图像序列、视频、几何数据，渲染到硬盘或网络位置</td>
+<td>输出图像序列、视频、几何数据，渲染到硬盘或网络位置（FFmpeg 只是 Write 的一种 file type）</td>
 </tr>
 </tbody>
 </table></div>
+<p>与 Write 对称的输入节点 Read 不是从这七类延伸出来的；Viewer、3D、Deep、粒子与机器学习节点也不在这个体系内。七类是 2D 处理类节点的心智模型，而非 Nuke 全部节点的严格分类。</p>
 <figure class="ixg box"><span class="tag">图 · Nuke 节点截图</span><div class="ims"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/2-2-image.png" alt="配图 1" loading="lazy"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/2-image.png" alt="配图 2" loading="lazy"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/2-2-2-image.png" alt="配图 3" loading="lazy"><img src="../notion-raw/scene-graph/assets/2673d28547268061a4e0f95b941e6b7b/image.png" alt="配图 4" loading="lazy"></div></figure>
-<p>Keylight 虽然不是由基础节点拼成，但从原理上可以由基础节点组合得到，预编译只是为了执行效率。色差抠像约等于 G − max(R, B) 再裁定黑白点，去溢色是 G = min(G, (R + B)/2)，全部是逐像素运算，可以手工搭建，只是不保证与 Keylight 逐像素一致。七类节点在 Copernicus 中的对应：Merge → Blend，Grade → Color Correct / Remap，Transform → Transform 2D，Roto → Rasterize Curves / SDF Shape，Blur → Blur / Dilate Erode，Copy → Channel Split / Join，Write → ROP Image Output，另加 Read → File。</p>
+<p>按基础节点重搭 Keylight 时，色差抠像约等于 G − max(R, B) 再裁定黑白点，去溢色是 G = min(G, (R + B)/2)，全部是逐像素运算，可以手工搭建，只是不保证与 Keylight 逐像素一致。七类节点在 Copernicus 中的对应：Merge → Blend，Grade → Color Correct / Remap，Transform → Transform 2D，Roto → Rasterize Curves / SDF Shape，Blur → Blur / Dilate Erode，Copy → Channel Split / Join，Write → ROP Image Output，另加 Read → File。</p>
+<p>Nuke 迁到 Copernicus 时有四处思路差异。第一，Roto 在 Houdini 中不是手绘，而是几何光栅化：遮罩形状在 SOP 中用曲线或几何体制作，再用 Rasterize Curves 或 Rasterize Geometry 转成图层，形状可以程序化生成、用 SOP 工具做动画，代价是没有逐帧手绘修形的便利；SDF Shape 用距离场描述形状，边缘软硬只由一个阈值控制。第二，COP 图层有类型（Mono、UV、RGB、RGBA、ID），而 Nuke 是一条流中携带一组通道，所以 Nuke 中「用 Copy 把 alpha 塞进去」在 COP 中是 Channel Join 把 Mono 层并进 RGBA，或用 Mono to RGBA；Nuke Viewer 的 R / G / B / A 切换是显示设置而非节点，要把某个通道当作图像使用时才对应 Channel Split。第三，Transform 2D 默认重新光栅化像素，但也可以只移动图层、不动数据，连续几次变换无损、最后统一光栅化，与 Nuke 中多个 Transform 串联时自动合并（concatenate）、只滤波一次的目的相同。第四，OpenCL COP 是对应 Nuke Expression / MergeExpression / BlinkScript 的通用节点，逐像素数学直接写成 GPU kernel。</p>
+<p>Keylight 式色差抠像在 COP 中有两种搭法：节点式为 Channel Split 拆出 R、G、B → Blend 取 max(R, B) → 用 G 减去它 → Remap 裁定黑白点 → Channel Join 合回；或在一个 OpenCL kernel 中写成几行。</p>
 <p>上表是按 Nuke 菜单分的，不是按原子运算分的：STMap、CornerPin、SplineWarp 应归入重采样；Crop、Reformat、Tile 改变的是定义域；Mask、ContactSheet 不是混合；表中还缺 Keyer、ColorMatrix、Expression / BlinkScript、IDistort。按运算重排为五类：逐分量映射（对 R、G、B 各施加同一个标量函数，相当于 SIMD 式的广播）、跨通道小矩阵（luminance 点积、ColorMatrix 即 M·rgb、HSL、normal 操作）、邻域卷积（与 Volume 上的有限差分相同）、重采样（gather，与 volumesample 相同）、非运算（生成器、定义域、读写）。判断一个操作是否为逐分量的标准是：输出的 R 是否只依赖输入的 R；只依赖则为逐分量，用到 G、B 则为跨通道。</p>
 <figure class="f-sg-comp-color box"><span class="tag">图 · 预乘边缘上的 Grade 与 Over</span>
 <style>
@@ -284,10 +287,12 @@ draw();
 </figure>
 <h2 id="cop">COP、Nuke、Substance、MaterialX 的分工</h2>
 <p>Houdini 的 COP 看似把 Substance Painter 与 Nuke 合在一起，两者都对图层操作，但心智模型不同。Nuke 的核心对象是随时间变化的图像流：层是通道集合，基本语法是预乘下的 over，A + B·(1 − αA)，工作在屏幕空间，属于加工工序。Painter 的核心对象是贴在 mesh 表面的材质：层是一整份材质贡献加遮罩，遮罩来自烘焙的曲率、AO、厚度，工作在 UV 与 texel 空间，属于堆积。Nuke 的遮罩决定操作作用于哪里，Painter 的遮罩决定材质存在于哪里。COP 把两者都降为“二维格点上的场 + 逐像素纯函数”，按 VDB 与 Volume Wrangle 的方式理解最直接。</p>
-<p>COP 的图层按分量数划分：Mono 1、UV 2、RGB 3、RGBA 4，另有整数 ID 层。Mono 约等于二维的标量 Volume（density），RGB 约等于二维的向量 Volume（velocity），heightfield 的 height 与 mask 就是 Mono 层。Mono 是按通道数命名（类似单声道），与 UV、RGB、RGBA 并列；Substance 称 grayscale，Nuke、达芬奇直接称 channel（Nuke 的 mono 指单视角，达芬奇的 mono 指单声道），通用说法是 single-channel。grayscale 暗示“图片”，不适合承载深度、距离这类数据。每个格点 1 到 4 个分量，是否为“向量”由类型与使用它的节点决定，与 Volume 中 velocity 和 color diffuse 同为三个 float 是一回事；图层还带空间变换（位置、尺寸、像素大小），更接近放在空间中的一片二维 Volume。</p>
+<p>COP 的图层按分量数划分：Mono 1、UV 2、RGB 3、RGBA 4，另有整数 ID 层。Mono 约等于二维的标量 Volume（density），RGB 约等于二维的向量 Volume（velocity），heightfield 的 height 与 mask 就是 Mono 层。Mono 是按通道数命名（类似单声道），与 UV、RGB、RGBA 并列；Substance 称 grayscale，Nuke、达芬奇直接称 channel（Nuke 的 mono 指单视角，达芬奇的 mono 指单声道），通用说法是 single-channel。grayscale 暗示“图片”，不适合承载深度、距离这类数据。每个格点 1 到 4 个分量，是否为“向量”由类型与使用它的节点决定，与 Volume 中 velocity 和 color diffuse 同为三个 float 是一回事；图层还带空间变换（位置、尺寸、像素大小），更接近放在空间中的一片二维 Volume。COP 也直接处理三维 VDB，二维图层只是其主要数据形态。</p>
 <p>颜色虽然以三个通道存储，但没有几何空间的方向性。更准确地说，颜色有线性结构（线性光下可以叠加，换色彩空间就是乘一个 3×3 矩阵，即换基底），没有几何结构；sRGB 编码之后连加法都不成立。判据是图像做空间变换时像素值是否随之变化：颜色不变，normal、motion vector、flow map 必须随之旋转（在 Nuke 中直接 Transform motion vector 通道是典型错误）。这正对应 SOP 的 type info：point 全变换，vector 不受平移影响，normal 用逆转置，color 不变换；合成软件没有这层类型标签。</p>
-<p>Nuke 能迁入 COP 的是上述几类原子运算；迁不动的是时间维度（TimeOffset、FrameHold、Retime、跨帧运动模糊）与手工维度（roto、paint，Houdini 21 文档列为 Copernicus 的限制），以及跟踪、镜头畸变解算、Deep、成熟的抠像链、proxy / ROI / scanline 的按需计算。Nuke 的核心对象是带时间轴的镜头素材，COP 的是当前帧的场；七类基础节点中 COP 具备六类，缺 Roto，而 Nuke 真正的壁垒是 Time、Tracker、Keyer、Deep 与 3D 投影。Substance Designer 约八成功能能被 COP 替代（同为节点图，缺 .sbsar 的跨引擎生态、默认无缝平铺的约定与 PBR 材质捆绑）；Painter 只能被替代程序化遮罩那一半，手绘是它的壁垒，如同 roto 之于 Nuke。COP 的优势是能用几何属性与模拟结果（碎片 id、湿润区域）直接驱动遮罩，在 SOP 中散布点再光栅化也比 Tile Sampler 的控制力强。Nuke 与 Substance 共用的算子有混合模式、调色（levels、curves、gamma、gradient map）、通道操作、空间滤波、变换与扭曲（IDistort / STMap 对应 Warp / Pixel Processor）、生成器、自定义逐像素函数（Expression / BlinkScript 对应 Pixel Processor / FX-Map）；共用格式有 EXR（最佳桥梁）、TIFF / PNG、PSD、OCIO 配置与 .cube LUT、UDIM。</p>
+<p>Nuke 能迁入 COP 的是上述几类原子运算；迁不动的是时间维度（TimeOffset、FrameHold、Retime、跨帧运动模糊）与手工维度（roto、paint，Houdini 21 文档列为 Copernicus 的限制），以及跟踪、镜头畸变解算、Deep、成熟的抠像链、proxy / ROI / scanline 的按需计算。Nuke 的核心对象是带时间轴的镜头素材，COP 的是当前帧的场；七类基础节点中 COP 直接具备六类，Roto 只有几何光栅化的形式、没有逐帧手绘，而 Nuke 真正的壁垒是 Time、Tracker、Keyer、Deep 与 3D 投影。Substance Designer 约八成功能能被 COP 替代（同为节点图，缺 .sbsar 的跨引擎生态、默认无缝平铺的约定与 PBR 材质捆绑）；Painter 只能被替代程序化遮罩那一半，手绘是它的壁垒，如同 roto 之于 Nuke。COP 的优势是能用几何属性与模拟结果（碎片 id、湿润区域）直接驱动遮罩，在 SOP 中散布点再光栅化也比 Tile Sampler 的控制力强。Nuke 与 Substance 共用的算子有混合模式、调色（levels、curves、gamma、gradient map）、通道操作、空间滤波、变换与扭曲（IDistort / STMap 对应 Warp / Pixel Processor）、生成器、自定义逐像素函数（Expression / BlinkScript 对应 Pixel Processor / FX-Map）；共用格式有 EXR（最佳桥梁）、TIFF / PNG、PSD、OCIO 配置与 .cube LUT、UDIM。</p>
+<p>Copernicus 能做的任务，按官方节点与定位可归纳为八类：程序化纹理（噪波、ramp、SDF 形状、Stamp Points 叠出贴图与法线图，保证无缝平铺，Texture Mask Paint 在几何上画遮罩）；地形（Heightfield 的 height 与 mask 即 Mono 层）；slap comp 与后期（在 Solaris 渲染阶段直接叠 AOV、调色、辉光、景深，H21 起标注可用于生产，Render Gallery 与 Vulkan 视口可直接查看）；NPR 与卡通风格化（边缘检测、分区最小方差平滑滤镜）；几何与图像互转（Rasterize Geometry 按相机或 UV 空间把模型渲成图层，Layer to Geometry 转回几何；与 SOP 打通是 COP 区别于 Nuke 与 Substance 的关键）；模拟（求解器块做反应扩散类图案生长，Pyro Advect、Pyro Turbulence 等节点直接处理 VDB）；机器学习（ONNX 推理与图像分割作为滤镜节点）；烘焙与自定义计算（H22 的 Bake Pre-Process，OpenCL 节点自写 kernel）。另有实时视频输入等实验功能。八类中成熟且大量使用的是纹理、地形与 slap comp，模拟与机器学习仍偏探索。</p>
 <p>LOP 中的 MaterialX 也能对图层做 clamp、normal map、displacement 等运算，与 COP 重合的只是算子名与数学，求值时机不同：MaterialX 是 f(uv, position, normal…) 编译成 shader，在着色点临时求值，没有存储、没有分辨率；COP 是预先在格点上采样并存储。分界在邻域：shader 看不到相邻点，只能做逐点运算加贴图查询；blur、erode、距离、曲率、二维模拟必须在 COP 中烘焙。MaterialX 在类型上区分 color3 与 vector3，有 transformnormal，normalmap 节点知道切线空间，方向语义由系统保证。选择规则：依赖渲染时信息、或需要无限分辨率且计算便宜的，用 MaterialX；需要邻域、迭代、重计算或由模拟驱动的，用 COP 烘图，再由 image 节点读取。COP 负责生产贴图，MaterialX 负责在表面上使用贴图。</p>
+<p>同名算子在 Nuke 与 Substance 中结果不同，来自三条数据约定。值域：Nuke 是线性、场景参照的浮点，可远大于 1；Substance 多为 sRGB 编码、0–1 的 8 / 16 位，overlay 这类依赖 0.5 分界的混合模式差别最大。alpha：Nuke 默认预乘，Substance 为直通，来回传递要显式 Premult / Unpremult，否则出现黑边或白边。数据贴图语义：法线有 OpenGL / DirectX 的 Y 轴翻转之别，height、roughness 要标为 raw，不让 OCIO 做色彩转换。表达式节点的类型也不同：Nuke Expression 逐通道写标量表达式，需要 float4 运算时得用 BlinkScript；Substance Designer 的 Pixel Processor / 函数图有 float2 / 3 / 4 与 dot、normalize，更接近 VEX。COP 做平铺贴图要自行处理边界环绕；Houdini 能烘焙 mesh map，但 cage 调整与预览不如 Substance Painter。</p>
 <h2 id="相同的像素代数不同的数据">相同的像素代数，不同的数据</h2>
 <p>贴图绘制（Texture Painting）与后期合成（Compositing）在二维栅格上的图层运算可以共享同一套像素代数；但它们处理的数据所在空间、物理含义、边界条件与最终目标不同，不能用同一种心智模型理解。贴图绘制为三维表面构造材质参数，是光照计算的输入；后期合成在相机成像后的二维画面中拆解、调整并重组渲染结果，是对光学信号的处理。</p>
 <p>共同的二维运算有三种。混合模式（Multiply、Add、Over 等）按像素与通道做分量运算，以前景 A 覆盖背景 B 为例，预乘 Alpha 下 C = A + B × (1 − α_A)；Over 本身可以拆成两个更基础的 Merge 运算：先 Multiply 把背景乘以 (1 − α_A)，再 Plus 把前景加上。遮罩是单通道标量场，控制作用范围或插值权重，例如 lerp(A, B, mask)。模糊、色阶 / 曲线重映射、噪声这类图像算子，作为二维运算时计算形式也相同。相同的算术形式不代表相同的数据语义，必须同时考虑通道含义、颜色空间与数据表示。</p>

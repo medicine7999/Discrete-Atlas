@@ -127,6 +127,19 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tbody>
 </table></div>
 <p>按「图元这一层存什么」，Houdini 的几何类型可以再细分：显式表面（多边形、Mesh、Polygon soup）；参数曲线和曲面（NURBS、Bezier，存控制点加公式）；解析形状（图元球、圆、管，一个点加参数）；体单元（四面体，用于有限元）；体素场（Volume 分块稠密、VDB 稀疏，高度场是二维 Volume）；引用（Packed、Packed Disk、Packed USD、Alembic，只存「去哪里取」加变换）；隐式（Metaball、Houdini 22 的隐式曲面）。它们落回三类：前四种属于 mesh 一族，体素场是 Volume，引用是变换单元，隐式表示见 <a href="sdf-boolean.html">SDF 与布尔</a>。</p>
+<p>图元也可以按两个维度定位：图元本身的维数（0D 点、1D 线、2D 面、3D 体），以及形状的表示方式。表示方式有四种：离散显式，直接存顶点，分段线性；参数化，存控制点，位置是 (u, v) 的基函数加权；隐式，存空间函数、取等值面，可以是解析式或网格采样；引用，只存变换矩阵与指向别处几何的句柄。表示方式直接决定 VEX 的寻址方式：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header"><th>表示方式</th><th>寻址方式</th><th>典型 VEX 函数</th></tr>
+</thead>
+<tbody>
+<tr class="odd"><td>离散显式</td><td>按索引：第几个点、第几个图元、谁与谁相连</td><td><code>point</code>、<code>primpoints</code>、<code>neighbours</code>、<code>hedge_*</code></td></tr>
+<tr class="even"><td>参数化</td><td>按参数：曲线或曲面上 (u, v) 处的值</td><td><code>primuv</code>、<code>primuvconvert</code>、<code>vertexcurveparam</code></td></tr>
+<tr class="odd"><td>隐式采样</td><td>按空间坐标：位置 (x, y, z) 处的场值</td><td><code>volumesample</code>、<code>volumegradient</code>、<code>volumeindex</code></td></tr>
+<tr class="even"><td>引用</td><td>间接寻址：先取变换矩阵，再到引用的几何里查</td><td><code>primintrinsic</code>、<code>getpackedtransform</code>、<code>setprimintrinsic</code></td></tr>
+</tbody>
+</table></div>
+<p>空间查询函数在寻址方式之间换算：<code>xyzdist</code> 由空间坐标得到最近图元编号与该点的 (u, v)，即坐标 → 索引与参数；<code>nearpoints</code>、<code>pcfind</code> 由空间坐标得到点编号，背后是 KD-Tree 或 BVH。Houdini 22 的 hou.primType 列出 30 种图元类型，去掉 Unknown 与 Custom 两个占位项后为 28 种；Point Cloud 不是一种图元（只有点、没有图元，钟形核泼溅点集同此）；ChannelPrim（动画通道）、CameraPrim、ParticleSystem（旧 POP 分组容器）只是借用几何容器存数据，不描述形状。</p>
 <p>表面 mesh 是一张弯折在三维空间里的二维曲面，内部是空的；体 mesh 的内部由四面体或六面体实心填满（Vellum、有限元的四面体）。所以 mesh 与规则格子的对应要按维度：表面 mesh 对应二维规则格子（高度场、Copernicus 图像），体 mesh 对应三维体素 Volume。</p>
 <h2 id="邻居从哪里来">邻居从哪里来</h2>
 <p>mesh 的边是显式存储的，<code>neighbours()</code> 直接读出；Volume 的邻居由索引规则算出，体素 (i, j, k) 的邻居就是 i±1、j±1、k±1，无需存储；Point Cloud 的邻居要临时查询，每次按半径或最近 k 个询问加速结构，见 <a href="pc-query.html">Point Cloud 半径查询</a>。</p>
@@ -145,6 +158,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>核心对象是顶点、边、连通性、路径与邻接关系。典型节点有 <code>Connectivity SOP</code>、<code>Group by Range</code>、<code>Find Shortest Path</code> 以及 <code>Graph SOP</code> 系列。这一语境只关心点与点、面与面之间的关系结构，不关心属性数值本身，属于离散结构分析，主要用于拓扑判定、分组和连通分量处理，见 <a href="graph.html">图与数组</a>、<a href="connectivity.html">连通分量与分岛</a>。</p>
 <h3>离散微分几何语境：曲率、细分与测量</h3>
 <p>核心对象是曲率、法线、面积、体积、离散邻域不平衡算子与细分曲面。典型节点有 <code>Measure SOP</code>、<code>PolyFrame SOP</code>、<code>Subdivision SOP</code>、<code>PolyReduce</code>。这一语境在离散 mesh 上近似连续曲面的几何性质，依赖微分几何量的离散化。此类节点的内部计算大多是曲面上的积分或某个能量的最小化，见 <a href="energy.html">几何节点背后的能量最小化</a>。</p>
+<p>几何即矩阵：一个 mesh 就是顶点矩阵 V（n×3 的位置）加面索引矩阵 F（每行一个面的顶点编号），平滑、变形、求解偏微分方程都落成以 V、F 组装的稀疏矩阵上的线性代数。Smooth、Relax、Laplacian SOP、Vellum 的 bend 约束、Winding Number 乃至 Pyro 的压力投影，拆开后是同一套离散算子换了作用对象。拆节点能看到它如何计算，离散微分几何回答的是为什么这样计算、换一个 mesh 是否仍然成立：均匀平均为何使 mesh 向密处滑移而余切权重不会，钝角为何使余切权重变负，平滑后体积为何收缩（见 <a href="diffusion.html">扩散与邻域不平衡算子</a>）。</p>
 <p>三种语境与数据结构分类正交：同一个 mesh，计算属性时处于线性代数语境，处理边与连通时处于图论语境，计算曲率时处于离散微分几何语境。</p>
 <h2 id="属性层attribute-promote">属性层：按元素排开的列</h2>
 <p>从底层看，属性是按元素排开的键值对：属性名是键，值按元素序号排成一列。detail 属性挂在整个几何体上，是这份几何体的元数据。</p>

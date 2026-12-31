@@ -767,6 +767,298 @@ if (has_collided()) i@collided_id = @id;</code></pre>
 </tbody>
 </table></div>
 <p>这就是内核与调度分离：容器与运算原语共用，调度外壳（SOP 计算一次，DOP 放进子步循环）各不相同。逐体素运算在子步中的组织见 <a href="../gas/field-ops.html">逐体素运算、归约与衰减</a>。</p>
+<h3 id="逐体素运算的执行粒度">逐体素运算的执行粒度</h3>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>数据结构</th>
+<th>存储</th>
+<th>并行任务单位</th>
+<th>最小计算单位</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>稠密 Volume（Volume Mix、Volume Combine 作用于原生 Volume，以及 Gas 节点）</td>
+<td><code>UT_VoxelArray</code> 按 16³ tile 分块，每个 tile 可压缩成一个常数</td>
+<td>16³ tile：用 TBB 把 tile 分给各线程，线程内串行循环 4096 个体素</td>
+<td>体素；Volume Wrangle 在线程内把一批体素打包成向量执行，这一层才接近 SPMD</td>
+</tr>
+<tr class="even">
+<td>VDB（VDB Combine）</td>
+<td>Root → 32³ Internal → 16³ Internal → 8³ Leaf；leaf 为 512 个体素的稠密小块加 512 位激活掩码</td>
+<td>8³ leaf：用 <code>LeafManager</code> 对所有 leaf 做 <code>parallel_for</code>，一个任务处理一个 leaf</td>
+<td>体素（遍历全部 512 个，或只遍历激活的）</td>
+</tr>
+<tr class="odd">
+<td>OpenCL（Gas OpenCL 一类）</td>
+<td>—</td>
+<td>work-group</td>
+<td>一个 work-item 对应一个体素</td>
+</tr>
+</tbody>
+</table></div>
+<p>稠密 Volume 有常数 tile 快路径：参与运算的 tile 都是常数时，整块只算一个值，不展开，所以大片空白的稠密 Volume 并不慢。VDB 上层 Internal 节点中的常数 tile 代表一整块区域，与 leaf 合并时要么整块按常数计算，要么先展开成 leaf 再算。CPU 上这些节点都是粗粒度任务（tile 或 leaf）加线程内串行循环，最多在内层做 SIMD；真正“一个体素一个执行单元”的 SPMD 是 OpenCL 节点。</p>
+<figure class="f-add-voxgrain box"><span class="tag">图 · 三种执行粒度</span>
+<style>
+.f-add-voxgrain{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-voxgrain svg{width:100%;height:auto;display:block}
+.f-add-voxgrain .hd{font:600 12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-add-voxgrain .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-add-voxgrain .cl{font:10px sans-serif;fill:var(--mute);text-anchor:middle}
+.f-add-voxgrain .tn{font:600 9px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);text-anchor:end}
+.f-add-voxgrain .ct{fill:var(--faint);fill-opacity:.35;stroke:var(--rule);stroke-width:1}
+.f-add-voxgrain .tl{stroke:var(--rule);stroke-width:1}
+.f-add-voxgrain .t0{fill:var(--hin);fill-opacity:.28}
+.f-add-voxgrain .t1{fill:var(--hfl);fill-opacity:.28}
+.f-add-voxgrain .t2{fill:var(--acc);fill-opacity:.30}
+.f-add-voxgrain .sub{stroke:var(--line);stroke-width:1;fill:none}
+.f-add-voxgrain .blob{fill:none;stroke:var(--ink);stroke-opacity:.5;stroke-width:1.2;stroke-dasharray:4 3}
+.f-add-voxgrain .fr{fill:none;stroke:var(--line);stroke-width:1}
+.f-add-voxgrain .lf{stroke:var(--rule);stroke-width:.8}
+.f-add-voxgrain .itile{fill:var(--faint);fill-opacity:.35;stroke:var(--rule);stroke-width:1}
+.f-add-voxgrain .band{fill:none;stroke:var(--ink);stroke-width:1.2}
+.f-add-voxgrain .zl{fill:none;stroke:var(--acc);stroke-width:2}
+.f-add-voxgrain .zm{fill:none;stroke:var(--acc);stroke-width:.8;stroke-dasharray:3 3}
+.f-add-voxgrain .bm1{fill:var(--acc);stroke:var(--rule);stroke-width:.6}
+.f-add-voxgrain .bm0{fill:none;stroke:var(--rule);stroke-width:.6}
+.f-add-voxgrain .wg{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:3 3}
+.f-add-voxgrain .wi{fill:var(--hin);fill-opacity:.35;stroke:var(--hin);stroke-width:.8}
+</style>
+<svg viewBox="0 0 640 400" role="img" aria-label="左：稠密 Volume 切成 16³ tile，空白 tile 存成常数，其余 tile 分给线程 T0、T1、T2；中：VDB 的 8³ leaf 只出现在窄带附近，一个 leaf 放大成 8×8 激活位图；右：OpenCL 中一个 work-item 对应一个体素。">
+<text class="hd" x="20" y="40">稠密 Volume：16³ tile</text>
+<text class="lt" x="20" y="56">TBB 按 tile 分给线程，线程内串行 4096 体素</text>
+<rect class="ct" x="20" y="70" width="42" height="42"/><text class="cl" x="41.0" y="95.0">常数</text>
+<rect class="ct" x="62" y="70" width="42" height="42"/><text class="cl" x="83.0" y="95.0">常数</text>
+<rect class="tl t0" x="104" y="70" width="42" height="42"/>
+<path class="sub" d="M114.5 70v42M104 80.5h42"/>
+<path class="sub" d="M125.0 70v42M104 91.0h42"/>
+<path class="sub" d="M135.5 70v42M104 101.5h42"/>
+<text class="tn" x="142" y="82">T0</text>
+<rect class="ct" x="146" y="70" width="42" height="42"/><text class="cl" x="167.0" y="95.0">常数</text>
+<rect class="ct" x="188" y="70" width="42" height="42"/><text class="cl" x="209.0" y="95.0">常数</text>
+<rect class="ct" x="20" y="112" width="42" height="42"/><text class="cl" x="41.0" y="137.0">常数</text>
+<rect class="tl t1" x="62" y="112" width="42" height="42"/>
+<path class="sub" d="M72.5 112v42M62 122.5h42"/>
+<path class="sub" d="M83.0 112v42M62 133.0h42"/>
+<path class="sub" d="M93.5 112v42M62 143.5h42"/>
+<text class="tn" x="100" y="124">T1</text>
+<rect class="tl t2" x="104" y="112" width="42" height="42"/>
+<path class="sub" d="M114.5 112v42M104 122.5h42"/>
+<path class="sub" d="M125.0 112v42M104 133.0h42"/>
+<path class="sub" d="M135.5 112v42M104 143.5h42"/>
+<text class="tn" x="142" y="124">T2</text>
+<rect class="tl t0" x="146" y="112" width="42" height="42"/>
+<path class="sub" d="M156.5 112v42M146 122.5h42"/>
+<path class="sub" d="M167.0 112v42M146 133.0h42"/>
+<path class="sub" d="M177.5 112v42M146 143.5h42"/>
+<text class="tn" x="184" y="124">T0</text>
+<rect class="ct" x="188" y="112" width="42" height="42"/><text class="cl" x="209.0" y="137.0">常数</text>
+<rect class="ct" x="20" y="154" width="42" height="42"/><text class="cl" x="41.0" y="179.0">常数</text>
+<rect class="tl t1" x="62" y="154" width="42" height="42"/>
+<path class="sub" d="M72.5 154v42M62 164.5h42"/>
+<path class="sub" d="M83.0 154v42M62 175.0h42"/>
+<path class="sub" d="M93.5 154v42M62 185.5h42"/>
+<text class="tn" x="100" y="166">T1</text>
+<rect class="tl t2" x="104" y="154" width="42" height="42"/>
+<path class="sub" d="M114.5 154v42M104 164.5h42"/>
+<path class="sub" d="M125.0 154v42M104 175.0h42"/>
+<path class="sub" d="M135.5 154v42M104 185.5h42"/>
+<text class="tn" x="142" y="166">T2</text>
+<rect class="tl t0" x="146" y="154" width="42" height="42"/>
+<path class="sub" d="M156.5 154v42M146 164.5h42"/>
+<path class="sub" d="M167.0 154v42M146 175.0h42"/>
+<path class="sub" d="M177.5 154v42M146 185.5h42"/>
+<text class="tn" x="184" y="166">T0</text>
+<rect class="ct" x="188" y="154" width="42" height="42"/><text class="cl" x="209.0" y="179.0">常数</text>
+<rect class="ct" x="20" y="196" width="42" height="42"/><text class="cl" x="41.0" y="221.0">常数</text>
+<rect class="tl t1" x="62" y="196" width="42" height="42"/>
+<path class="sub" d="M72.5 196v42M62 206.5h42"/>
+<path class="sub" d="M83.0 196v42M62 217.0h42"/>
+<path class="sub" d="M93.5 196v42M62 227.5h42"/>
+<text class="tn" x="100" y="208">T1</text>
+<rect class="tl t2" x="104" y="196" width="42" height="42"/>
+<path class="sub" d="M114.5 196v42M104 206.5h42"/>
+<path class="sub" d="M125.0 196v42M104 217.0h42"/>
+<path class="sub" d="M135.5 196v42M104 227.5h42"/>
+<text class="tn" x="142" y="208">T2</text>
+<rect class="tl t0" x="146" y="196" width="42" height="42"/>
+<path class="sub" d="M156.5 196v42M146 206.5h42"/>
+<path class="sub" d="M167.0 196v42M146 217.0h42"/>
+<path class="sub" d="M177.5 196v42M146 227.5h42"/>
+<text class="tn" x="184" y="208">T0</text>
+<rect class="ct" x="188" y="196" width="42" height="42"/><text class="cl" x="209.0" y="221.0">常数</text>
+<rect class="ct" x="20" y="238" width="42" height="42"/><text class="cl" x="41.0" y="263.0">常数</text>
+<rect class="ct" x="62" y="238" width="42" height="42"/><text class="cl" x="83.0" y="263.0">常数</text>
+<rect class="ct" x="104" y="238" width="42" height="42"/><text class="cl" x="125.0" y="263.0">常数</text>
+<rect class="ct" x="146" y="238" width="42" height="42"/><text class="cl" x="167.0" y="263.0">常数</text>
+<rect class="ct" x="188" y="238" width="42" height="42"/><text class="cl" x="209.0" y="263.0">常数</text>
+<circle class="blob" cx="125.0" cy="166.6" r="58"/>
+<text class="lt" x="20" y="298">虚线内有烟；整块无变化的 tile 存成一个常数</text>
+<text class="hd" x="262" y="40">VDB：8³ leaf + 512 位掩码</text>
+<text class="lt" x="262" y="56">LeafManager 对 leaf 做 parallel_for</text>
+<rect class="fr" x="262" y="70" width="192" height="192"/>
+<rect class="itile" x="326" y="134" width="64" height="64"/><text class="cl" x="358" y="164">上层</text><text class="cl" x="358" y="177">常数 tile</text>
+<rect class="lf t0" x="310" y="102" width="16" height="16"/>
+<rect class="lf t1" x="326" y="102" width="16" height="16"/>
+<rect class="lf t2" x="342" y="102" width="16" height="16"/>
+<rect class="lf t0" x="358" y="102" width="16" height="16"/>
+<rect class="lf t1" x="374" y="102" width="16" height="16"/>
+<rect class="lf t2" x="390" y="102" width="16" height="16"/>
+<rect class="lf t0" x="294" y="118" width="16" height="16"/>
+<rect class="lf t1" x="310" y="118" width="16" height="16"/>
+<rect class="lf t2" x="390" y="118" width="16" height="16"/>
+<rect class="lf t0" x="406" y="118" width="16" height="16"/>
+<rect class="lf t1" x="294" y="134" width="16" height="16"/>
+<rect class="lf t2" x="406" y="134" width="16" height="16"/>
+<rect class="lf t0" x="294" y="150" width="16" height="16"/>
+<rect class="lf t1" x="406" y="150" width="16" height="16"/>
+<rect class="lf t2" x="294" y="166" width="16" height="16"/>
+<rect class="lf t0" x="406" y="166" width="16" height="16"/>
+<rect class="lf t1" x="294" y="182" width="16" height="16"/>
+<rect class="lf t2" x="406" y="182" width="16" height="16"/>
+<rect class="lf t0" x="294" y="198" width="16" height="16"/>
+<rect class="lf t1" x="310" y="198" width="16" height="16"/>
+<rect class="lf t2" x="390" y="198" width="16" height="16"/>
+<rect class="lf t0" x="406" y="198" width="16" height="16"/>
+<rect class="lf t1" x="310" y="214" width="16" height="16"/>
+<rect class="lf t2" x="326" y="214" width="16" height="16"/>
+<rect class="lf t0" x="342" y="214" width="16" height="16"/>
+<rect class="lf t1" x="358" y="214" width="16" height="16"/>
+<rect class="lf t2" x="374" y="214" width="16" height="16"/>
+<rect class="lf t0" x="390" y="214" width="16" height="16"/>
+<circle class="band" cx="358.0" cy="166.0" r="62"/>
+<rect class="zl" x="406" y="182" width="16" height="16"/>
+<path class="zm" d="M406 198L282 302M422 198L354 302"/>
+<rect class="bm0" x="282" y="302" width="9" height="9"/>
+<rect class="bm0" x="291" y="302" width="9" height="9"/>
+<rect class="bm0" x="300" y="302" width="9" height="9"/>
+<rect class="bm0" x="309" y="302" width="9" height="9"/>
+<rect class="bm1" x="318" y="302" width="9" height="9"/>
+<rect class="bm1" x="327" y="302" width="9" height="9"/>
+<rect class="bm1" x="336" y="302" width="9" height="9"/>
+<rect class="bm0" x="345" y="302" width="9" height="9"/>
+<rect class="bm0" x="282" y="311" width="9" height="9"/>
+<rect class="bm0" x="291" y="311" width="9" height="9"/>
+<rect class="bm0" x="300" y="311" width="9" height="9"/>
+<rect class="bm0" x="309" y="311" width="9" height="9"/>
+<rect class="bm1" x="318" y="311" width="9" height="9"/>
+<rect class="bm1" x="327" y="311" width="9" height="9"/>
+<rect class="bm1" x="336" y="311" width="9" height="9"/>
+<rect class="bm0" x="345" y="311" width="9" height="9"/>
+<rect class="bm0" x="282" y="320" width="9" height="9"/>
+<rect class="bm0" x="291" y="320" width="9" height="9"/>
+<rect class="bm0" x="300" y="320" width="9" height="9"/>
+<rect class="bm1" x="309" y="320" width="9" height="9"/>
+<rect class="bm1" x="318" y="320" width="9" height="9"/>
+<rect class="bm1" x="327" y="320" width="9" height="9"/>
+<rect class="bm1" x="336" y="320" width="9" height="9"/>
+<rect class="bm0" x="345" y="320" width="9" height="9"/>
+<rect class="bm0" x="282" y="329" width="9" height="9"/>
+<rect class="bm0" x="291" y="329" width="9" height="9"/>
+<rect class="bm0" x="300" y="329" width="9" height="9"/>
+<rect class="bm1" x="309" y="329" width="9" height="9"/>
+<rect class="bm1" x="318" y="329" width="9" height="9"/>
+<rect class="bm1" x="327" y="329" width="9" height="9"/>
+<rect class="bm1" x="336" y="329" width="9" height="9"/>
+<rect class="bm0" x="345" y="329" width="9" height="9"/>
+<rect class="bm0" x="282" y="338" width="9" height="9"/>
+<rect class="bm0" x="291" y="338" width="9" height="9"/>
+<rect class="bm0" x="300" y="338" width="9" height="9"/>
+<rect class="bm1" x="309" y="338" width="9" height="9"/>
+<rect class="bm1" x="318" y="338" width="9" height="9"/>
+<rect class="bm1" x="327" y="338" width="9" height="9"/>
+<rect class="bm0" x="336" y="338" width="9" height="9"/>
+<rect class="bm0" x="345" y="338" width="9" height="9"/>
+<rect class="bm0" x="282" y="347" width="9" height="9"/>
+<rect class="bm0" x="291" y="347" width="9" height="9"/>
+<rect class="bm1" x="300" y="347" width="9" height="9"/>
+<rect class="bm1" x="309" y="347" width="9" height="9"/>
+<rect class="bm1" x="318" y="347" width="9" height="9"/>
+<rect class="bm1" x="327" y="347" width="9" height="9"/>
+<rect class="bm0" x="336" y="347" width="9" height="9"/>
+<rect class="bm0" x="345" y="347" width="9" height="9"/>
+<rect class="bm0" x="282" y="356" width="9" height="9"/>
+<rect class="bm0" x="291" y="356" width="9" height="9"/>
+<rect class="bm1" x="300" y="356" width="9" height="9"/>
+<rect class="bm1" x="309" y="356" width="9" height="9"/>
+<rect class="bm1" x="318" y="356" width="9" height="9"/>
+<rect class="bm0" x="327" y="356" width="9" height="9"/>
+<rect class="bm0" x="336" y="356" width="9" height="9"/>
+<rect class="bm0" x="345" y="356" width="9" height="9"/>
+<rect class="bm0" x="282" y="365" width="9" height="9"/>
+<rect class="bm1" x="291" y="365" width="9" height="9"/>
+<rect class="bm1" x="300" y="365" width="9" height="9"/>
+<rect class="bm1" x="309" y="365" width="9" height="9"/>
+<rect class="bm1" x="318" y="365" width="9" height="9"/>
+<rect class="bm0" x="327" y="365" width="9" height="9"/>
+<rect class="bm0" x="336" y="365" width="9" height="9"/>
+<rect class="bm0" x="345" y="365" width="9" height="9"/>
+<text class="lt" x="362" y="332">一个 leaf 的 8×8 切片：</text>
+<text class="lt" x="362" y="348">亮格 = 激活位</text>
+<text class="lt" x="362" y="364">leaf 只铺在界面经过处</text>
+<text class="hd" x="500" y="40">OpenCL</text>
+<text class="lt" x="500" y="56">一个 work-item 一个体素</text>
+<rect class="wg" x="496" y="66" width="120" height="50"/>
+<text class="lt" x="500" y="114">work-group 0</text>
+<rect class="wi" x="500" y="70" width="12" height="12"/>
+<rect class="wi" x="514" y="70" width="12" height="12"/>
+<rect class="wi" x="528" y="70" width="12" height="12"/>
+<rect class="wi" x="542" y="70" width="12" height="12"/>
+<rect class="wi" x="556" y="70" width="12" height="12"/>
+<rect class="wi" x="570" y="70" width="12" height="12"/>
+<rect class="wi" x="584" y="70" width="12" height="12"/>
+<rect class="wi" x="598" y="70" width="12" height="12"/>
+<rect class="wi" x="500" y="84" width="12" height="12"/>
+<rect class="wi" x="514" y="84" width="12" height="12"/>
+<rect class="wi" x="528" y="84" width="12" height="12"/>
+<rect class="wi" x="542" y="84" width="12" height="12"/>
+<rect class="wi" x="556" y="84" width="12" height="12"/>
+<rect class="wi" x="570" y="84" width="12" height="12"/>
+<rect class="wi" x="584" y="84" width="12" height="12"/>
+<rect class="wi" x="598" y="84" width="12" height="12"/>
+<rect class="wg" x="496" y="136" width="120" height="50"/>
+<text class="lt" x="500" y="184">work-group 1</text>
+<rect class="wi" x="500" y="140" width="12" height="12"/>
+<rect class="wi" x="514" y="140" width="12" height="12"/>
+<rect class="wi" x="528" y="140" width="12" height="12"/>
+<rect class="wi" x="542" y="140" width="12" height="12"/>
+<rect class="wi" x="556" y="140" width="12" height="12"/>
+<rect class="wi" x="570" y="140" width="12" height="12"/>
+<rect class="wi" x="584" y="140" width="12" height="12"/>
+<rect class="wi" x="598" y="140" width="12" height="12"/>
+<rect class="wi" x="500" y="154" width="12" height="12"/>
+<rect class="wi" x="514" y="154" width="12" height="12"/>
+<rect class="wi" x="528" y="154" width="12" height="12"/>
+<rect class="wi" x="542" y="154" width="12" height="12"/>
+<rect class="wi" x="556" y="154" width="12" height="12"/>
+<rect class="wi" x="570" y="154" width="12" height="12"/>
+<rect class="wi" x="584" y="154" width="12" height="12"/>
+<rect class="wi" x="598" y="154" width="12" height="12"/>
+<rect class="wg" x="496" y="206" width="120" height="50"/>
+<text class="lt" x="500" y="254">work-group 2</text>
+<rect class="wi" x="500" y="210" width="12" height="12"/>
+<rect class="wi" x="514" y="210" width="12" height="12"/>
+<rect class="wi" x="528" y="210" width="12" height="12"/>
+<rect class="wi" x="542" y="210" width="12" height="12"/>
+<rect class="wi" x="556" y="210" width="12" height="12"/>
+<rect class="wi" x="570" y="210" width="12" height="12"/>
+<rect class="wi" x="584" y="210" width="12" height="12"/>
+<rect class="wi" x="598" y="210" width="12" height="12"/>
+<rect class="wi" x="500" y="224" width="12" height="12"/>
+<rect class="wi" x="514" y="224" width="12" height="12"/>
+<rect class="wi" x="528" y="224" width="12" height="12"/>
+<rect class="wi" x="542" y="224" width="12" height="12"/>
+<rect class="wi" x="556" y="224" width="12" height="12"/>
+<rect class="wi" x="570" y="224" width="12" height="12"/>
+<rect class="wi" x="584" y="224" width="12" height="12"/>
+<rect class="wi" x="598" y="224" width="12" height="12"/>
+<text class="lt" x="500" y="300">16 个格 = 16 个体素</text>
+<text class="lt" x="500" y="316">各自执行同一内核</text>
+</svg>
+<figcaption>同一个逐体素运算在三种结构上的任务切分，颜色表示被哪个线程领走。稠密 Volume 以 16³ tile 为任务单位，常数 tile 整块只算一个值；VDB 以 8³ leaf 为任务单位，leaf 只铺在界面经过处，内部整块区域由上层的常数 tile 代表，其余区域不存储、取背景值；OpenCL 才是一个体素一个执行单元。图中为二维切面，tile 与 leaf 的边长按比例缩小。</figcaption>
+</figure>
+<p>16³ 与 8³ 的取舍：16³ 个 float 为 16 KB，适合放进缓存成块处理；8³ 个 float 只有 2 KB，粒度细，稀疏时浪费少。这是缓存效率与稀疏粒度之间的取舍。以上执行粒度按 HDK 与 OpenVDB 的公开结构推断，未逐个核对节点源码。</p>
 <h2 id="查询结构建在存储之上的索引">11. 查询结构：建在存储之上的索引</h2>
 <p>分类的依据不是「是不是树」，而是两件事：被划分的对象是什么，以及要服务的查询是什么。结构形状永远服务于查询形状。OpenVDB 的固定深度宽分支树是内存分布结构，KD-Tree / BVH 是空间查询结构，二者不是一回事，这正是容易分错类的地方。</p>
 <p>VEX 的几何查询都通过 <code>GVEX_GeoCache</code> 拿到加速结构（建好后缓存），所以看它的返回类型就知道用的是什么结构（GVEX/GVEX_GeoCache.h）：</p>
@@ -844,7 +1136,41 @@ if (has_collided()) i@collided_id = @id;</code></pre>
 </table></div>
 <p><code>GEO::PointBVH</code> 内部是 <code>UT_BVH&lt;BVH_N&gt;</code>：开启 <code>GEO_BVH_INTERLEAVED</code> 时 BVH_N = 4，即四叉；否则为 2（GEO/GEO_BVH.h）。多叉 BVH 一次可以测试多个子包围盒，这是它在现代 CPU 上比二叉 KD-Tree 更适合做点查询的原因之一。pcfind 的遍历（分支限界、最大堆、AABB 距离剪枝）见 <a href="../geo/pc-query.html">Point Cloud 半径查询</a>；按查询类型分派结构的总览见 <a href="../geo/accel-ray.html">加速结构与射线求交</a>。</p>
 
-<p>FLIP 微解算器与 HDK 数据结构的对应：ParticleToSDF、ParticleToField 同时保留 kd-tree（GEO_PointTreeGAOffset）与 PointIndexGrid 两套点查询，另用 SIM_RawIndexField 记录每个体素最近的粒子；ParticleSeparate 同时包含 UT_HashGrid 与 PointIndexGrid；ProjectNonDivergentMultigrid 在 UT_VoxelArrayF 中存储模板，按目标场切分多线程；Adaptive 版本用面分级八叉树（UT_FaceGradedOctreeLabels）加 UT_SparseMatrix，与 AdaptiveViscosity 共用；Variational 版本用 SIM_RawIndexField 给体素编号；Viscosity 用稀疏矩阵组装线性系统；Diffuse 是显式的 compute deltas / apply deltas；SurfaceTension 直接在 UT_VoxelArrayF 上计算；FieldToParticle 按粒子数切分（超过 5000 个才多线程）；Curve Force、Surface Pressure、Surface Weights、Volume Loss 在 HDK 中没有头文件。粒子计数本身不需要邻域查询（直接按体素下标累加），需要邻域加速的是带核函数的密度估计（半径 h 内按距离加权），所用结构是 openvdb::tools::PointIndexGrid；GAS_ParticleCount 按输出场的体素切分多线程，GAS_SeedFluidParticles 各线程先写分块缓冲、最后一次性提交，无锁。</p>
+<p>FLIP 微解算器与 HDK 数据结构的对应：ParticleToSDF、ParticleToField 同时保留 kd-tree（GEO_PointTreeGAOffset）与 PointIndexGrid 两套点查询，另用 SIM_RawIndexField 记录每个体素最近的粒子；ParticleSeparate 同时包含 UT_HashGrid 与 PointIndexGrid；ProjectNonDivergentMultigrid 在 UT_VoxelArrayF 中存储模板，按目标场切分多线程；Adaptive 版本用面分级八叉树（UT_FaceGradedOctreeLabels）加 UT_SparseMatrix，与 AdaptiveViscosity 共用；Variational 版本用 SIM_RawIndexField 给体素编号；Viscosity 用稀疏矩阵组装线性系统；Diffuse 是显式的 compute deltas / apply deltas；SurfaceTension 直接在 UT_VoxelArrayF 上计算；Curve Force、Surface Pressure、Surface Weights、Volume Loss 在 HDK 中没有头文件。粒子计数本身不需要邻域查询（直接按体素下标累加），需要邻域加速的是带核函数的密度估计（半径 h 内按距离加权），所用结构是 openvdb::tools::PointIndexGrid。</p>
+<p>OpenVDB 在 FLIP 中只占“粒子 ↔ 体素”交接这一小块。HDK 22.0.368 的 GAS 目录共 88 个头文件，include 了 OpenVDB 的只有 6 个，且都只 include <code>openvdb/tools/PointIndexGrid.h</code>：GAS_ParticleCount（统计每个体素的粒子数）、GAS_SeedFluidParticles（reseeding）、GAS_ParticleToSDF（由粒子重建液面 SDF）、GAS_ParticleToField（粒子属性转到场）、GAS_ParticleSeparate（粒子分离）、GAS_SeedMarkers（种子标记粒子）。它们回答的是同一个问题：这个体素附近有哪些粒子。场本身（vel、surface、pressure、collision）是 <code>SIM_RawField</code>，底层是 <code>UT_VoxelArray</code>（16³ 分块的稠密体素），SIM_RawField.h 中与 VDB 相关的只有 <code>buildFromVDBSampled</code> 和 <code>matchVDB</code> 两个导入接口；压力投影、平流、外推、黏性等微解算器的头文件没有 OpenVDB 依赖；SPH、ParticleForces、ParticleNeighbourUpdate 走另一套逐粒子邻域结构 <code>UT_PointGrid</code> / <code>GU_NeighbourList</code> / <code>UT_HashGrid</code>。头文件只暴露接口，.C 实现内部是否另调其他 VDB 工具，从头文件看不到。</p>
+<p>FLIP 微解算器的多线程有三种模式。输出是场时，按 <code>dst-&gt;shouldMultiThread()</code> 切分场的体素块，各线程向粒子收集数据（gather），不需要原子操作，GAS_ParticleCount 即按输出场的体素切分；输出是粒子时，按粒子数切分，超过 5000 或 2048 个粒子才开多线程，FieldToParticle 的门槛是 5000；要增删粒子时，各线程先写线程私有缓冲，最后统一提交，无锁，例如 GAS_SeedFluidParticles 的 reseeding（<code>ReseedingWrangler</code>）。</p>
+<p>SOP 侧同样复用这些底层结构（UT、GEO、GU 是 SOP、VEX、DOP 共用的组件）：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>结构</th>
+<th>头文件可见的使用方</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>openvdb::tools::PointIndexGrid</code></td>
+<td>GU_VDBPointTools.h；GVEX/GVEX_GeoCache.h 的 <code>getPointGrid(state, divsize, file, group)</code>，按输入、分组和体素尺寸建 PointIndexGrid 并缓存</td>
+</tr>
+<tr class="even">
+<td><code>GEO_PointTree</code>（kd-tree，继承 <code>UT_KDTree</code>）</td>
+<td>GU_NeighbourList、GU_Relax、GU_Brush、GU_GroomUtils、GU_VDBFromParticleFluid、SOP_BrushBase、SOP_Lattice（对应 Relax、各种 Brush 与 Groom 工具、Lattice、VDB from Particle Fluid）</td>
+</tr>
+<tr class="odd">
+<td><code>UT_KDTree</code> 直接使用</td>
+<td>GU_Relax、GU_Sort、GEO_AttribFind（GEO_2DTree / GEO_3DTree，用于按属性值查找匹配的图元与 uvw）</td>
+</tr>
+<tr class="even">
+<td><code>UT_HashGrid</code>（空间哈希）</td>
+<td>GU_NeighbourList，SPH 与粒子邻居列表背后的结构</td>
+</tr>
+<tr class="odd">
+<td><code>UT_PointGrid</code>（排序分桶的均匀网格）</td>
+<td>封装为 GEO_PointGrid / GEO_PointGrid32，按 GA_Offset 直接建网格</td>
+</tr>
+</tbody>
+</table></div>
+<p>分工可以归纳为：kd-tree 是 SOP 工具类节点的主力（Relax、Brush、Lattice、属性查找），BVH 是 VEX 点查询的主力（上表 <code>getPointTree</code> 与按半径属性建的 <code>getRadTree</code>），PointIndexGrid 用于粒子转场、VDB 相关运算与 VEX 缓存中的均匀网格查询，UT_HashGrid / UT_PointGrid 用于粒子邻居列表与 SPH。</p>
 
 <h2 id="末端内存墙">12. 末端：内存墙</h2>
 <p>所有性能设计都在对抗同一件事：瓶颈是数据搬运，不是算力。分页、不跨页切分、按页批读写、VDB 固定深度块、tuple 交错、常量页和写时复制，都是同一个约束下的不同解法。这一节是整条线的接缝，往下就是 CPU、内存、GPU 的层级。</p>

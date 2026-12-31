@@ -382,6 +382,61 @@ staticLayer(); draw();
 <p>Volume 格点、图、矩阵、公式是同一个离散算子的四种编码，每种编码都由数据和算子两部分构成：规则在矩阵层成为 L，数据被取出成为向量 x，数据在每一层换了容器。编码之间的转换有方向，向下转换会丢失信息：Volume 格点知道位置、方向和间距，图只保留谁与谁相连，矩阵只保留编号；只有“格点 + 模板”与“矩阵 + 编号规则”信息对等，这正是 matrix-free 成立的原因。公式分两层：连续公式是定义，离散模板是近似。图上的关联矩阵 B（每条边一行，两端分别为 −1、+1）就是梯度（点到边），−Bᵀ 是散度（边回到点），BᵀB 恰好等于 D − A。</p>
 <p>系数矩阵在 Houdini 界面上不可见。界面滑块是少量用户参数；矩阵是求解器每一步由滑块、当前几何或 Volume、时间步组装出的中间结构，一个刚度滑块可能影响成千上万个矩阵元素；论文借局部拉伸矩阵、局部曲率矩阵分析和推导它。压力求解的模板系数主要由 Volume 格点决定，tolerance 与迭代次数只决定解到多精确。</p>
 <p>第三，第三步选定的算子类型决定第五步的求解方式。双曲型有实特征线，平流可以逐点回溯取样；椭圆型没有实特征线，压力只能求解全局线性系统；特征线法与偏微分方程三分类是同一件事的两面，分类判据就是特征方程的判别式。全局系统用局部迭代求解时，一遍迭代信息只传播一格，迭代次数至少要达到区域宽度 n，真正压低低频误差约需 n² 遍，这正是 Vellum 的 Constraint Iterations 与 Gas Project 的 Iterations 本质相同的原因。这条推理从 <a href="pde.html">三类方程</a> 经 <a href="poisson.html">有源平衡方程</a> 到 <a href="local-iter.html">局部迭代</a> 与 <a href="diag-dominant.html">对角占优</a>。</p>
+<h2 id="加权和一条主线与它的边界">加权和：一条主线与它的边界</h2>
+<p>插值、差分、矩阵几页共用最底层的一个动作：加权和 Σⱼ wⱼ·uⱼ，即取周围几个已知值，各乘一个权重再相加。各页的区别只在权重如何确定、求出的结果是什么。主线分四层：</p>
+<pre class="txt"><code>加权和 → 求值（插值 / 逼近）→ 求导（差分 + 局部逐阶多项式逼近判精度）→ 所有点合起来是矩阵（逐点 / 邻域 / 求逆）</code></pre>
+<ul>
+<li>第一层，动作本身：加权平均是手段，插值与逼近是对结果的两种要求，插值必须经过已知点，逼近只要求靠近（见 <a href="interp.html">插值：嵌套 lerp</a>）。</li>
+<li>第二层，求中间的值：lerp 的权重是 (1 − t, t)；fit 先 invlerp 再 lerp；ramp 与 spline 先分段，再计算每段的多项式；Bézier 与 B 样条是嵌套 lerp；primuv 在三角形、四边形、体素上沿多个方向各做一次 lerp；USD 的 interpolation 讨论的也是这件事（值存在点、角还是面上，决定面内如何插值）。对应到 Houdini，锚点是 lerp 与 primuv。</li>
+<li>第三层，求导数：换一组权重，加权和求出的不再是值而是导数；差分系数就是插值多项式求导后的权重；用局部逐阶多项式逼近判断这组权重的精度，误差首项中 Δx 的幂次即精度阶。求值与求导的区别体现在权重之和：求值的权重之和为 1（1 − t 加 t），求导的权重之和为 0（中心差分 −½、0、+½，再除以 Δx）。锚点是 Gas 系列 microsolver 中的差分（见 <a href="finite-diff.html">差分模板</a>）。</li>
+<li>第四层，矩阵：每个点一个加权和，全部排在一起就是矩阵乘向量。对角矩阵只用到自身（Volume Mix）；带状稀疏矩阵用到邻居（差分模板）；求逆是由已知结果反求原值（压力投影）。uⁿ⁺¹ = A·uⁿ 以及 FLIP 的 P2G、G2P 也落在这一层，只是权重换成核函数，节点从固定格点换成移动的粒子。锚点是 Volume Mix 与压力投影。</li>
+</ul>
+<p>这条主线是否把问题还原得过于简单，要分两面看。“线性运算都是加权和”在数学上成立：线性的定义决定了每个输出只能是输入的加权和，写成矩阵即 Ax；lerp、差分、P2G、Volume Mix 都呈加权和形式，是因为它们都是线性运算，这几乎是同义反复；硬件也为此设计，一条 FMA 指令就是一次乘加。但停在这一句只会把难点挪走而不是解释掉。难点在四处：</p>
+<ol type="1">
+<li>只对值成立，不对权重成立。P2G 的结果对粒子值线性，但权重 W(xᵢ − x_p) 是位置的钟形函数，对位置非线性（见 <a href="../gas/p2g.html#p2g-对值线性对位置非线性">P2G 对值线性、对位置非线性</a>）；exp 在底层由多项式 Σ c_k·t^k 计算，但 t^k 对 t 不是线性的。准确的说法是：权重确定之后运算才是加权和，难点在权重从何而来。</li>
+<li>权重依赖数据本身时，系统是非线性的。平流的权重由速度决定，而速度正是被平流的量；高阶无振荡格式的权重取决于数据是否光滑；clamp、碰撞、不可压约束都属于这一类，流体求解的主要困难基本集中于此。</li>
+<li>形式相同，结果可以相反。中心差分与迎风差分都是三个邻居的加权和，写法几乎一样；在纯平流问题中，中心差分配合切线一步外推会发散，迎风差分稳定但会抹平细节。</li>
+<li>单步看不出、迭代后才出现的性质。同一个加权和执行一千次，结果是爆炸、衰减还是保持，由矩阵的特征值决定，在任何单个加权和上都看不出来。</li>
+</ol>
+<p>所以加权和是目录而不是结论。分析一种方法时追问其权重的性质，方法的行为几乎都写在这些性质里：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>权重性质</th>
+<th>后果</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>和为 1</td>
+<td>保持常数，属求值类运算</td>
+<td>lerp、插值、核平滑</td>
+</tr>
+<tr class="even">
+<td>和为 0</td>
+<td>消去常数，属求导类运算</td>
+<td>差分模板、邻域不平衡算子</td>
+</tr>
+<tr class="odd">
+<td>全部非负</td>
+<td>结果不超出邻居值的范围：凸包性、不过冲、不越界</td>
+<td>B 样条落在控制点凸包内；Catmull-Rom 有负权重会过冲，所以 ramp 另有 Monotone Cubic；回溯取样平流不越界</td>
+</tr>
+<tr class="even">
+<td>对称</td>
+<td>没有方向偏差</td>
+<td>中心差分；这也正是它用于平流时出问题的原因</td>
+</tr>
+<tr class="odd">
+<td>只在局部非零</td>
+<td>局部控制、稀疏矩阵</td>
+<td>B 样条、差分模板</td>
+</tr>
+</tbody>
+</table></div>
+<p>过冲、凸包、稳定性、局部控制这些零散现象由此统一为“权重的某个性质”。有效的还原既知道共用的骨架，也知道哪些差别要紧；无效的还原则因为形式相同而认为差别不重要。</p>
+<p>非线性运算不是加权和，常用的处理办法是在局部把它线性化，再迭代。以开方为例：√(9 + 16) = 5 而 √9 + √16 = 7，√(4x) = 2√x 而线性要求 4√x，所以开方是非线性的，length（√(x² + y² + z²)）与 normalize（除以 length）因此也是非线性的。计算 √x 常用切线迭代 y ← ½(y + x/y)：每一步在当前点用切线代替曲线，走到切线与目标值的交点，反复几次即收敛。隐式积分中的切线迭代、XPBD 的约束投影都是这一思路：每一步在当前状态线性化，解一个线性问题，再迭代。</p>
 <h2 id="线性与离散是两个独立维度">线性与离散是两个独立维度</h2>
 <p>线性还是非线性是方程的性质，连续还是离散是表示方式，四种组合都存在：连续线性如有源平衡方程、热传导方程；连续非线性如黏性流体动量方程；离散线性如 A·p = b；离散非线性如离散后的黏性流体动量方程，需要切线迭代，每一步再线性化。压力方程的离散不是线性化：有源平衡方程本身就是线性的（p 只以一次方出现），从连续到 A·p = b 那一步叫离散；线性化是把非线性方程（例如对流项 velocity·∇velocity）在某点附近近似为线性。FLIP 之所以能单独求解线性的压力方程，是因为算子分裂把非线性的对流交给了粒子。</p>
 <h2 id="数值分析管哪三件事">数值分析的三项任务</h2>
@@ -389,6 +444,149 @@ staticLayer(); draw();
 <p>当 Volume 分辨率受算力限制、FLIP 无法承载更细的细节时，改用程序化补偿生成白水、泡沫等次级细节。</p>
 <p>教科书意义上的数值分析还包括误差与稳定性、数值线性代数、非线性方程与优化、数值积分与数值微分、常微分 / 偏微分方程的数值解法、插值与拟合、随机数与随机抽样积分。这里只展开与模拟直接相关的分支；没有直接对应节点的数学（线性空间、仿射空间、矩阵表示与分解、局部拉伸 / 曲率矩阵、导数与微积分、插值与样条、偏微分方程分类、复杂度记号）是所有节点共同的底层。</p>
 <p>数值方法与 microsolver 的对应如下。特征线与回溯取样平流对应 Gas Advect Field（Volume）与 Gas Advect（粒子的常微分方程积分，阶数可选），理论基础是物质导数。有源平衡方程加线性方程组对应 Gas Project Non Divergent / Adaptive / Variational，包括 Volume Loss 向投影右端加入散度源项、Surface Pressure 在自由液面两侧用虚拟延拓值施加压力边界；多重网格 V-cycle、AMGPCG 与 PCG 并行在 Gas Project Non Divergent Multigrid 与 FLIP Solver 的 Use Multigrid Preconditioner 中，误差指示器与细化准则在 Gas Project Non Divergent Adaptive 中。粒子与 Volume 之间的插值和核函数对应 Gas Particle to Field、Gas Field to Particle、Gas Particle to SDF。扩散与隐式积分对应 Gas Viscosity、Gas Diffuse。有限差分微分算子对应 Gas Analysis（梯度、散度、旋度、邻域不平衡）、Gas Vortex Confinement、Gas Surface Tension；Stencil Field 参数是遮罩，与差分模板无关。逐体素线性组合对应 Volume Mix（SOP）与 Gas Calculate（DOP），见 <a href="../gas/field-ops.html">逐体素运算</a>。距离场与外推对应 Gas Extrapolate、Gas Reinitialize SDF、Gas SDF to Fog。定值、定斜率与混合边界对应 Gas Enforce Boundary。谱方法的快速频率分解没有 microsolver，由 SOP 层的 Ocean Spectrum 与 Volume FFT 实现。非线性弹性的切线迭代加线搜索对应 FEM Solver。时间积分的多点试探积分、自适应步长与时间截断误差对应 Gas Integrator（粒子）与 Gas Advect Field 的 Trace Method（Volume）。插值函数 fit、lerp、smooth 是 VEX 函数而非节点。约束敏感度矩阵、混合线性互补问题、偏差项与约束力度系数属于约束的矩阵形式，见 <a href="../con/matrix.html">约束的矩阵形式</a>。</p>
+<h2 id="各类模拟用到微积分的哪一块">各类模拟用到微积分的哪一块</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>数学内容</th>
+<th>在标准课程中的位置</th>
+<th>用在哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>梯度、散度、旋度、邻域不平衡算子</td>
+<td>向量微积分</td>
+<td>流体全部：梯度 ∇p 推动速度，散度 ∇·u = 0 是不可压条件，旋度 ∇×u 对应涡量与涡量增强，邻域不平衡算子出现在黏性与压力方程中</td>
+</tr>
+<tr class="even">
+<td>通量守恒定理、分部积分</td>
+<td>向量微积分</td>
+<td>有限体积离散，MAC 上的压力投影为何能保证无散；MPM 由动量方程推出弱形式，得到格点内力</td>
+</tr>
+<tr class="odd">
+<td>局部拉伸矩阵与其行列式</td>
+<td>多元微积分（重积分换元）</td>
+<td>MPM 的形变梯度 F = ∂x/∂X 与 J = det F（体积变化率，正是重积分换元中的那个行列式）</td>
+</tr>
+<tr class="even">
+<td>多元链式法则</td>
+<td>多元微积分</td>
+<td>物质导数 Du/Dt = ∂u/∂t + (u·∇)u（回溯取样平流的来源）；能量对位置求导</td>
+</tr>
+<tr class="odd">
+<td>梯度 + 局部曲率矩阵 + 局部逐阶多项式逼近</td>
+<td>多元微积分（极值）</td>
+<td>VBD 与隐式求解器</td>
+</tr>
+<tr class="even">
+<td>局部逐阶多项式逼近、常微分方程</td>
+<td>一元微积分 + 常微分方程</td>
+<td>时间积分、差分格式的精度判断</td>
+</tr>
+<tr class="odd">
+<td>矩阵微积分、张量</td>
+<td>课程外</td>
+<td>本构模型与应力，例如 P = ∂ψ/∂F；塑性中 SVD、极分解的导数</td>
+</tr>
+<tr class="even">
+<td>变分法</td>
+<td>课程外</td>
+<td>VBD、FEM、XPBD 背后的能量观点</td>
+</tr>
+<tr class="odd">
+<td>偏微分方程数值解</td>
+<td>课程外</td>
+<td>所有求解器的离散与稳定性</td>
+</tr>
+</tbody>
+</table></div>
+<p>三类模拟的侧重各不相同。流体以向量微积分为主体，另有无散 / 无旋拆分作为压力投影的理论依据。MPM 用到局部拉伸矩阵 F 与 J、由通量守恒定理推出的弱形式、核函数梯度 ∇w（P2G、G2P 与 APIC 的仿射矩阵）、随体积分的求导法则（质量与动量在运动体积上守恒）。VBD 把隐式时间积分（终点斜率一步法）写成最小化问题：每步求 x 使“惯性项 + 弹性势能”最小，逐顶点计算 3 维梯度和 3×3 局部曲率矩阵做局部切线迭代；能量对顶点位置的导数经过 ∂ψ/∂F·∂F/∂x，并需要局部曲率矩阵的正定修正（投影到对称正定）与线搜索（见 <a href="../con/vbd.html">VBD 与 XPBD</a>）。概括起来，VBD 主要用多元微分，流体主要用向量微积分，MPM 两者都用，再加上重积分换元的行列式。</p>
+<p>微分部分的统一模型是局部线性近似：导数是一维线性近似，梯度与局部拉伸矩阵是多维线性近似，局部曲率矩阵再进一步，是二次近似（见 <a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。积分部分在模拟中用得较少，主要是行列式代表体积缩放，以及“区域内散度总和 = 边界通量”；微积分基本定理及其高维形式表达的都是“内部导数的积分 = 边界上的值”。</p>
+<h2 id="houdini-中一个节点对应一个数值方法">Houdini 中一个节点对应一个数值方法</h2>
+<p>VDB 系列节点的对应最直接，因为 OpenVDB 本身是数值工具库；多边形 SOP 中也有一些，通常藏在参数菜单里。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>节点</th>
+<th>数值方法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>微分算子</td>
+<td>VDB Analysis</td>
+<td>有限差分：梯度、散度、旋度、邻域不平衡算子、曲率</td>
+</tr>
+<tr class="even">
+<td>微分算子</td>
+<td>Trail SOP（计算速度模式）</td>
+<td>后向差分 / 中心差分</td>
+</tr>
+<tr class="odd">
+<td>微分算子</td>
+<td>Measure SOP 的曲率</td>
+<td>离散微分几何</td>
+</tr>
+<tr class="even">
+<td>时间积分 / 平流</td>
+<td>VDB Advect Points</td>
+<td>常微分方程积分：切线一步外推、二点、三点、四点试探积分</td>
+</tr>
+<tr class="odd">
+<td>时间积分 / 平流</td>
+<td>VDB Advect（平流 SDF）</td>
+<td>回溯取样平流、MacCormack、BFECC 等格式</td>
+</tr>
+<tr class="even">
+<td>线性方程组 / 偏微分方程</td>
+<td>VDB Project Non-Divergent</td>
+<td>解有源平衡方程，把速度场投影为无散场；内部用预条件共轭梯度，可设迭代次数与容差</td>
+</tr>
+<tr class="odd">
+<td>线性方程组 / 偏微分方程</td>
+<td>VDB Renormalize SDF</td>
+<td>迭代求解梯度模长方程 |∇φ| = 1，一阶或高阶迎风格式</td>
+</tr>
+<tr class="even">
+<td>线性方程组 / 偏微分方程</td>
+<td>VDB Extrapolate</td>
+<td>快速扫描法外推（沿各轴交替方向扫描）</td>
+</tr>
+<tr class="odd">
+<td>迭代扩散 / 平滑</td>
+<td>Attribute Blur</td>
+<td>每次迭代每个点用邻居上一轮的值更新、所有点同时更新，即冻结旧态、归并修正式迭代，本质是显式热扩散；Volume Preserving 模式为体积保持的正负交替平滑，权重可选均匀或边长</td>
+</tr>
+<tr class="even">
+<td>迭代扩散 / 平滑</td>
+<td>VDB Smooth、Volume Blur</td>
+<td>均值、钟形核、中值滤波的迭代</td>
+</tr>
+<tr class="odd">
+<td>迭代扩散 / 平滑</td>
+<td>Relax SOP</td>
+<td>点排斥的迭代松弛</td>
+</tr>
+<tr class="even">
+<td>其他</td>
+<td>Laplacian SOP</td>
+<td>求 mesh 曲面不平衡算子的特征向量，属于谱方法</td>
+</tr>
+<tr class="odd">
+<td>其他</td>
+<td>Fit SOP</td>
+<td>样条插值 / 最小二乘拟合</td>
+</tr>
+<tr class="even">
+<td>其他</td>
+<td>Find Shortest Path</td>
+<td>按距离逐个确定的最短路径（图算法）</td>
+</tr>
+</tbody>
+</table></div>
+<p>Houdini 没有可以传入矩阵求解的通用冻结旧态式或即时回写式求解器 SOP。这类方法要么封装在 DOP 求解器内部（Vellum 约束迭代、MPM、Pyro 压力求解），要么用 Solver SOP 或 feedback 循环加 Attribute Wrangle / OpenCL 自行编写（见 <a href="local-iter.html#在-wrangle-中写两种迭代">在 wrangle 中写两种迭代</a>）。DOP 的 Gas 微解算器是另一个“一个节点即一个算法”的集合，比 SOP 层更完整，对应关系见上一节。各版本参数名可能变化，以所用版本的文档为准。</p>
 </article>
 <nav class="pn"><div></div><a class="n" href="solve.html"><span>→</span>线性求解：为什么一切都化成 Ax = b</a></nav>
 </main>

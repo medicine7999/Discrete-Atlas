@@ -127,8 +127,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tbody>
 </table></div>
 <p>两者都可以在 SOP Solver 中动态修改；<code>next_constraint_name</code> 用于在断开瞬间切换种类（如 glue 断开后变为 soft）。</p>
-<p>Jolt 的描述把位置、方向、坐标系三件事拆开：Body1 / Body2 + Point1 / Point2 + Space（WorldSpace 或 LocalToBodyCOM）+ 各种 Axis1 / Axis2。对应到 Houdini：Body 是端点的 name，Point 是端点的 position，Axis 是 orient；Houdini 中端点 position 用世界坐标，solver 初始化时自行换算为碎块的局部坐标。</p>
 <p>“锚点”（anchor）来自工程用语 anchor point，ODE 的 dJointSetBallAnchor、Box2D 的 localAnchor 都早于 Houdini 使用。各引擎的叫法：Bullet 原生叫 pivot 或 frameInA / frameInB，Box2D 叫 localAnchorA / B，Unity 叫 Anchor / Connected Anchor，PhysX 叫 joint local frame，Jolt 叫 Point1 / Point2，Unreal Chaos 叫 constraint frame。叫法分两派：anchor、pivot 只描述位置，frame 描述位置加朝向；Houdini 的锚点也可以带 orient，严格说更接近 constraint frame。</p>
+<p>术语的使用边界：查文档、写 VEX、对照节点参数时沿用「锚点」，与官方文档和参数名一致；需要表达得更精确时可说「约束端点」「附着点」，强调朝向时说「约束坐标系」（constraint frame），这些是同义补充而非替代。点属性名不随术语偏好更改，求解器只识别 <code>name</code>、<code>orient</code>、<code>constraint_name</code> 等固定属性名。</p>
+<p>Jolt 的命名把位置、方向、坐标系三件事拆开：一条约束连接 Body1 / Body2，附着位置是 Point1 / Point2，用一个 Space 参数（WorldSpace 或 LocalToBodyCOM）统一说明这些点所在的坐标系，需要方向的约束（Hinge、Cone、SwingTwist）另加 HingeAxis1/2、NormalAxis1/2、TwistAxis1/2 字段；Bullet 则把位置和朝向合在 frameInA / frameInB 这类复合量里。与 Houdini 的对应：Body1 / Body2 对应约束 prim 两端点上的 <code>name</code>，Point1 / Point2 对应两点的 position（世界坐标，求解器初始化时换算为相对碎块的局部位置），各 Axis 对应点上的 orient。</p>
 <h2 id="锚点的四种类型">锚点的四种类型</h2>
 <div class="tw"><table>
 <thead>
@@ -502,6 +503,7 @@ if (!reduce) { tDemo = 0.9; setDemo(true); }
 <h2 id="pinhinge-和-condof-condir">Pin、Hinge 和 condof / condir</h2>
 <p>Pin 和 Hinge 不是独立种类，而是旧式 RBD 高层节点的名称，在约束网络中都用 Hard 组合实现。Pin（球铰）是 Hard 加 <code>constraint_type = position</code>，位置锁死、旋转自由。Hinge（合页）是沿转轴放置两个 pin，或者用 rotation 类型约束配 <code>condof = 2</code>、<code>condir</code> = 转轴。</p>
 <p><code>condof</code> 是被约束的自由度个数（0 到 3），<code>condir</code> 给出方向。位置约束：1 = 在平面内自由移动（condir 为法线），2 = 沿直线移动（condir 为方向），3 = 不能平移。旋转约束：1 = 绕两个轴自由转动（condir 为被锁的轴），2 = 只能绕一个轴转动（condir 为转轴），3 = 不能转动。</p>
+<p>Slider 不是由 Hard 改出来的，而是单独的 Relationship 节点（Slider Constraint Relationship，自 Houdini 12.1 起存在，文档注明仅 Bullet 支持），<code>constraint_name</code> 须匹配它自己的 Data Name。它定义一根铰轴，物体可沿该轴平移、同时绕该轴旋转，范围由 Slide Range 与 Max Rotation 控制，相当于活塞与转轴的组合。参数分两组：Hinge 组控制沿铰轴方向超出范围时的处理（Position / Angle 的 Softness、Damping、CFM），Ortho 组控制其余方向上偏离的纠正。Hard 只有 rest length、CFM、ERP 和 Angular Motor，没有任何范围限制参数。用 Hard 配 <code>condof</code> = 2、<code>condir</code> 设为同一根轴（位置上只放开沿轴移动、旋转上只放开绕轴转动）可以近似出既能滑动又能转动的连接，但每个方向只有锁死与完全自由两种状态，既不能限制滑动距离或转角，到端点也没有回弹或阻尼；Slider 的意义正在于这些范围限制与端点行为。</p>
 <h2 id="motor-不是一种约束">Motor 不是一种约束</h2>
 <p>Motor 是 Hard 和 Cone Twist 上的一组参数，有两种驱动方式：</p>
 <div class="tw"><table>

@@ -82,6 +82,117 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>余切权重考虑真实形状：wᵢⱼ = (cot α + cot β)/2，α、β 是共享边 ij 的两个三角形中与该边相对的两个角，Lap(x)ᵢ = (1/Aᵢ) Σⱼ wᵢⱼ (xⱼ − xᵢ)，Aᵢ 是分配给该点的面积（常取一环三角形面积之和的 1/3）。它能在不规则三角 mesh 上逼近连续曲面上的扩散，高级平滑笔刷用它来减少畸变和收缩。</p>
 <p>坐标的曲面邻域不平衡算子有明确的几何意义：Lap(x) = −2H·n，H 是平均曲率，n 是单位外法线。对坐标做扩散时，点沿法线方向移动，位移正比于该处的平均曲率：曲率高的尖刺处点快速向内收缩，尖刺被抹平；平坦处曲率为零，点不动。因此一次平滑笔刷就是局部的平均曲率流，而平均曲率流是使表面积下降最快的流动，这与几何节点在最小化能量是同一个视角，见 <a href="energy.html">几何节点背后的能量最小化</a>。</p>
 <p>当 mesh 换成四面体 mesh，邻域不平衡算子成为真正的三维算子，作用于物体内部。自动蒙皮权重（Houdini 的 Bone Capture Biharmonic 一类）是一个例子：把角色转成四面体 mesh，解 Lap(w) = 0，当前骨骼上的点 w = 1，其他骨骼上的点 w = 0，求解器在整个体内扩散权重。骨骼上的权重作为定值边界条件，求解结果是权重在实体内部的稳态扩散分布，因而在体内平滑过渡，而不是只沿表面分布。FEM 或 Vellum 四面体软体是另一个例子：线性有限元可以看作带权的邻域不平衡算子系统，刚度矩阵按四面体的连接组装，描述的是一个内部点的位移如何牵动其内部邻居。</p>
+<h2 id="mesh-上计算曲率需要的数据">mesh 上计算曲率需要的数据</h2>
+<p>只有点–点连接（一张图）不足以计算曲率，至少还需要三样：拓扑（谁与谁相邻）；面的信息（每条边两侧是哪两个面，面内的角如何分布）；几何（点的位置，由它得到边长、角度、面积）。上文的伞形算子只依赖拓扑，mesh 疏密不均时结果被拉偏，加密后也不收敛到真实曲率；逼近曲率的离散算子都要用到面：</p>
+<ul>
+<li>平均曲率（余切权重不平衡算子）：Lap(x)ᵢ = (1/(2Aᵢ)) Σⱼ (cot αᵢⱼ + cot βᵢⱼ)(xⱼ − xᵢ) = −2Hᵢ·nᵢ，nᵢ 为单位外法线，与上文同一约定（法线取内向时写作 +2H·n）。αᵢⱼ、βᵢⱼ 是边 ij 两侧三角形中对着这条边的角，因此必须知道每条边两侧各是哪个面，即边–面关系。</li>
+<li>两主曲率之积（角亏）：Kᵢ = (2π − Σ_f θᵢ,f) / Aᵢ，需要点 i 在每个相邻面中的内角，即点–面角（corner）信息。</li>
+<li>面积 Aᵢ：取最近点分区面积或混合面积，同样按面累加。最近点分区面积由各三角形外心与边中点围成；钝角三角形的外心落在三角形外，混合面积在这类三角形内改取其面积的 1/2（钝角在点 i）或 1/4（钝角在另外两点），使各点面积之和仍等于总面积。上文按一环面积的 1/3 分配是最简单的取法。</li>
+</ul>
+<figure class="f-add-onering box"><span class="tag">图 · 一环上的角、对角与面积</span>
+<style>
+.f-add-onering{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-onering svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-add-onering .tr{fill:var(--plane);stroke:var(--rule);stroke-width:1.2}
+.f-add-onering .tr3{fill:var(--plane);stroke:var(--rule);stroke-width:1.1;stroke-linejoin:round}
+.f-add-onering .gapw{fill:var(--accfill);opacity:.28;stroke:var(--acc);stroke-width:1;stroke-dasharray:3 2}
+.f-add-onering .vor{fill:none;stroke:var(--hin);stroke-width:1.4;stroke-dasharray:5 3}
+.f-add-onering .cc{fill:var(--hin)}
+.f-add-onering .tha{fill:none;stroke:var(--mute);stroke-width:1.1}
+.f-add-onering .thl{font:italic 10.5px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-add-onering .eij{stroke:var(--acc);stroke-width:2.6;stroke-linecap:round}
+.f-add-onering .ab{fill:none;stroke:var(--hbd);stroke-width:1.6}
+.f-add-onering .abl{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--hbd)}
+.f-add-onering .abl .sub{font-size:9px}
+.f-add-onering .vx{fill:var(--ink)}
+.f-add-onering .vi{fill:var(--acc)}
+.f-add-onering .vl{font:italic 12px Georgia,"Times New Roman",serif;fill:var(--ink)}
+.f-add-onering .drop{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 3}
+.f-add-onering .zh{font:12px sans-serif;fill:var(--mute)}
+.f-add-onering .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-add-onering .gl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-add-onering .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 600 400" role="img" aria-label="左：一个顶点 i 与它的六个三角形（三维斜视，i 抬高），高亮边 ij；右：沿一条边剪开后把六个三角形按真实边长和角度展平，标出 i 处的六个内角 θ、边 ij 两侧的对角 α 与 β、各三角形外心与边中点连成的最近点分区面积边界，以及展平后剩下的缺口 2π − Σθ">
+<text class="zh" x="20" y="26">一环三角形扇（斜视，i 抬高）</text>
+<text class="zh" x="268" y="26">沿 i–k₀ 剪开后展平</text>
+<path class="sep" d="M250 40 L250 380"/>
+<path class="tr3" d="M129.1 177.5 L134.9 197.5 L47.9 205.1 Z"/>
+<circle class="vx" cx="134.9" cy="197.5" r="3"/>
+<circle class="vx" cx="47.9" cy="205.1" r="3"/>
+<path class="tr3" d="M129.1 177.5 L208.4 211.7 L134.9 197.5 Z"/>
+<circle class="vx" cx="208.4" cy="211.7" r="3"/>
+<path class="tr3" d="M129.1 177.5 L47.9 205.1 L47.1 236.3 Z"/>
+<circle class="vx" cx="47.1" cy="236.3" r="3"/>
+<path class="tr3" d="M129.1 177.5 L196.6 242.1 L208.4 211.7 Z"/>
+<circle class="vx" cx="196.6" cy="242.1" r="3"/>
+<path class="tr3" d="M129.1 177.5 L47.1 236.3 L112.9 258.7 Z"/>
+<circle class="vx" cx="112.9" cy="258.7" r="3"/>
+<path class="tr3" d="M129.1 177.5 L112.9 258.7 L196.6 242.1 Z"/>
+<path class="eij" d="M129.1 177.5 L47.9 205.1"/>
+<circle class="vi" cx="129.1" cy="177.5" r="4"/>
+<text class="vl" x="129.1" y="168.5" text-anchor="middle">i</text>
+<text class="vl" x="41.9" y="209.1" text-anchor="end">j</text>
+<path class="tr" d="M418.0 196.0 L393.4 335.5 L504.2 296.6 Z"/>
+<path class="tr" d="M418.0 196.0 L504.2 296.6 L573.9 192.9 Z"/>
+<path class="tr" d="M418.0 196.0 L573.9 192.9 L506.5 85.3 Z"/>
+<path class="tr" d="M418.0 196.0 L506.5 85.3 L384.1 44.0 Z"/>
+<path class="tr" d="M418.0 196.0 L384.1 44.0 L292.4 142.6 Z"/>
+<path class="tr" d="M418.0 196.0 L292.4 142.6 L295.7 267.5 Z"/>
+<path class="gapw" d="M418.0 196.0 L371.6 223.1 L373.9 226.7 L376.4 230.1 L379.2 233.3 L382.3 236.2 L385.6 238.9 L389.0 241.3 L392.7 243.4 L396.5 245.3 L400.5 246.8 L404.5 248.0 L408.7 248.9 Z"/>
+<path class="vor" d="M405.7 265.7 L432.8 270.5 L461.1 246.3 L496.4 216.1 L495.9 194.4 L495.4 167.2 L462.3 140.7 L428.7 113.8 L401.0 120.0 L373.6 126.1 L355.2 169.3 L340.5 203.8 L356.9 231.7"/>
+<path class="tha" d="M413.6 221.2 L416.0 221.5 L418.6 221.6 L421.1 221.4 L423.5 221.0 L426.0 220.3 L428.3 219.4 L430.5 218.3 L432.7 217.0 L434.7 215.4"/>
+<text class="thl" x="428.1" y="233.0" text-anchor="middle" dominant-baseline="middle">θ₁</text>
+<path class="tha" d="M438.8 220.3 L441.1 218.1 L443.2 215.8 L445.0 213.2 L446.5 210.5 L447.8 207.6 L448.8 204.7 L449.5 201.6 L449.9 198.5 L450.0 195.4"/>
+<text class="thl" x="458.9" y="214.3" text-anchor="middle" dominant-baseline="middle">θ₂</text>
+<path class="tha" d="M443.6 195.5 L443.4 193.0 L443.0 190.5 L442.4 188.1 L441.5 185.8 L440.4 183.6 L439.1 181.5 L437.6 179.5 L435.9 177.7 L434.0 176.0"/>
+<text class="thl" x="452.4" y="179.0" text-anchor="middle" dominant-baseline="middle">θ₃</text>
+<path class="tha" d="M438.0 171.0 L435.4 169.1 L432.7 167.6 L429.8 166.2 L426.8 165.2 L423.7 164.5 L420.5 164.1 L417.3 164.0 L414.2 164.2 L411.0 164.8"/>
+<text class="thl" x="428.1" y="152.4" text-anchor="middle" dominant-baseline="middle">θ₄</text>
+<path class="tha" d="M412.4 171.0 L409.8 171.7 L407.3 172.7 L404.9 174.0 L402.7 175.5 L400.6 177.2 L398.7 179.1 L397.1 181.3 L395.6 183.6 L394.4 186.0"/>
+<text class="thl" x="393.4" y="166.5" text-anchor="middle" dominant-baseline="middle">θ₅</text>
+<path class="tha" d="M388.6 183.5 L387.4 186.6 L386.6 189.8 L386.1 193.1 L386.0 196.4 L386.2 199.7 L386.8 202.9 L387.6 206.1 L388.9 209.2 L390.4 212.2"/>
+<text class="thl" x="373.3" y="198.8" text-anchor="middle" dominant-baseline="middle">θ₆</text>
+<path class="eij" d="M418.0 196.0 L573.9 192.9"/>
+<path class="ab" d="M490.1 280.1 L492.6 278.2 L495.3 276.7 L498.3 275.7 L501.4 275.0 L504.5 274.8 L507.6 275.1 L510.7 275.8 L513.6 277.0 L516.3 278.5"/>
+<text class="abl" x="502.1" y="260.8" text-anchor="middle" dominant-baseline="middle">α<tspan class="sub" dy="3">ij</tspan></text>
+<path class="ab" d="M492.9 102.3 L495.4 104.0 L498.0 105.4 L500.8 106.3 L503.8 106.9 L506.8 107.1 L509.7 106.8 L512.6 106.2 L515.4 105.2 L518.1 103.8"/>
+<text class="abl" x="504.5" y="121.1" text-anchor="middle" dominant-baseline="middle">β<tspan class="sub" dy="3">ij</tspan></text>
+<circle class="cc" cx="432.8" cy="270.5" r="2.2"/>
+<circle class="cc" cx="496.4" cy="216.1" r="2.2"/>
+<circle class="cc" cx="495.4" cy="167.2" r="2.2"/>
+<circle class="cc" cx="428.7" cy="113.8" r="2.2"/>
+<circle class="cc" cx="373.6" cy="126.1" r="2.2"/>
+<circle class="cc" cx="340.5" cy="203.8" r="2.2"/>
+<circle class="vx" cx="393.4" cy="335.5" r="3.4"/>
+<text class="vl" x="390.5" y="351.9" text-anchor="middle" dominant-baseline="middle">k₀</text>
+<circle class="vx" cx="504.2" cy="296.6" r="3.4"/>
+<text class="vl" x="515.0" y="309.2" text-anchor="middle" dominant-baseline="middle">k₁</text>
+<circle class="vx" cx="573.9" cy="192.9" r="3.4"/>
+<text class="vl" x="590.5" y="192.5" text-anchor="middle" dominant-baseline="middle">j</text>
+<circle class="vx" cx="506.5" cy="85.3" r="3.4"/>
+<text class="vl" x="516.9" y="72.3" text-anchor="middle" dominant-baseline="middle">k₃</text>
+<circle class="vx" cx="384.1" cy="44.0" r="3.4"/>
+<text class="vl" x="380.4" y="27.8" text-anchor="middle" dominant-baseline="middle">k₄</text>
+<circle class="vx" cx="292.4" cy="142.6" r="3.4"/>
+<text class="vl" x="277.1" y="136.1" text-anchor="middle" dominant-baseline="middle">k₅</text>
+<circle class="vx" cx="295.7" cy="267.5" r="3.4"/>
+<text class="vl" x="281.4" y="275.9" text-anchor="middle" dominant-baseline="middle">k₀′</text>
+<circle class="vi" cx="418.0" cy="196.0" r="4.2"/>
+<text class="vl" x="410.0" y="210.0" text-anchor="end">i</text>
+<text class="gl" x="352" y="284" text-anchor="middle">2π − Σθ</text>
+<text class="nm" x="20" y="300">Σθ = 310.3°</text>
+<text class="nm" x="20" y="318">2π − Σθ = 49.7°</text>
+<text class="nm" x="20" y="336">Aᵢ（最近点分区）= 0.91</text>
+<text class="nm" x="20" y="354">Kᵢ = (2π − Σθ)/Aᵢ ≈ 0.95</text>
+<text class="nm" x="20" y="372">αᵢⱼ = 74.5°  βᵢⱼ = 70.7°</text>
+</svg>
+<figcaption>左边是一个顶点 i 与六个相邻三角形，i 高出邻点所在平面，一环是一个锥。右边把六个三角形沿边 i–k₀ 剪开、按真实边长和角度依次铺平：每个三角形的形状不变，所以 i 处的内角 θ、边 ij（紫色）两侧的对角 αᵢⱼ、βᵢⱼ、外心（蓝点）都是三维中的真实值。六个 θ 之和不足 2π，剩下的缺口就是角亏；蓝色虚线由各三角形外心与边中点连成，围出点 i 分到的最近点分区面积 Aᵢ（六个三角形都是锐角，外心落在三角形内）。</figcaption>
+</figure>
+<p>数据结构上，半边结构的每条有向边记录起点、下一条半边与对边，可以在 O(1) 时间内遍历一个点周围的一环邻域，是计算离散曲率最自然的结构。Houdini 的三层结构与之对应：point 存位置；vertex 即「某个面里的某个角」（corner），内角挂在这一层；primitive 是面。VEX 的半边接口 pointhedge、hedge_next、hedge_dstpoint，以及取同一条边另一侧半边的 hedge_nextequiv，可以不额外建表就为每条边找到两侧的对角（半边本身见 <a href="mesh-halfedge.html">mesh 的半边与邻接</a>）。</p>
+<p>需要单独处理的情况：边界边只有一个相邻三角形，余切只有一项，角亏公式中的 2π 换成 π；非流形边被三个以上的面共享时，半边结构失效；四边形和一般多边形面先三角化，否则对角有歧义。</p>
+<p>Measure SOP 直接输出两主曲率之积、平均曲率与主曲率，其内部估算方式见 <a href="gradient-normal.html#measure-sop-的曲率与形状算子">梯度与法线</a>。手写时拆成三个 wrangle：第一个计算每个 corner 的内角；第二个按点累加角亏与混合面积；第三个按边累加余切权重。</p>
+<p>逐个拆节点看不到、需要离散微分几何回答的两个问题：钝角三角形使余切权重为负（四条性质不可兼得，见 <a href="exterior.html#三种结构上的四个算子">外微分与旋度</a>）；均匀平滑使体积收缩（见下文平均曲率流）。VEX 没有稀疏求解器，隐式平滑与有源平衡方程在 Houdini 中用 Solver SOP 套冻结旧态、归并修正式迭代或即时回写式迭代的 wrangle 实现。</p>
 <h2 id="volume">Volume</h2>
 <p>Volume 上的邻居是 6 个索引邻居（±x、±y、±z），权重均为 1/h²，h 为体素边长：Lap(f)[i,j,k] = (f[i+1,j,k] + f[i−1,j,k] + f[i,j+1,k] + f[i,j−1,k] + f[i,j,k+1] + f[i,j,k−1] − 6·f[i,j,k]) / h²，即三维七点模板（二维为五点）。在 Volume 上，邻居加权天然写成卷积：V_out(x,y,z) = Σᵢⱼₖ V_in(x+i, y+j, z+k)·K(i,j,k)。邻域不平衡算子就是一个 3×3×3 的核，中心为 −6/h²，六个面邻居为 1/h²，其余为 0；扩散一步 f + dt·Lap(f) 同样是一个核，中心为 1 − 6dt/h²，六个面邻居为 dt/h²，因此模糊就是扩散。显式扩散稳定的条件是 dt ≤ h²/6。</p>
 <p>Volume Blur 使用内置的钟形核，相当于一次完成多步扩散（热扩散方程在无界域上的解本身就是钟形核）。Volume Convolve 更通用，可以自定义核做模糊、锐化或边缘检测：Kernel Size 控制核的尺寸，Kernel Values 给出权重，Normalization 决定是否把权重归一化以防数值发散，也可以只对指定的 Volume（如 density）做卷积。各 VDB 节点背后对应哪种核函数与算子类型，见 <a href="vdb-nodes.html#各节点背后的核函数与算子">VDB 节点一览</a>。</p>
@@ -115,6 +226,14 @@ if (len(nb) == 2) {
 <h2 id="测地线与热方法">测地线与热方法</h2>
 <p>热传导 ∂u/∂t = k·Lap(u) 在不同结构上的传播路径不同。在表面 mesh 上，热量只沿表面传播（曲面上的邻域不平衡算子）；在 Volume 或四面体 mesh 上，热量穿过物体内部。例如对实心金属球的一侧加热，内部节点不仅受表面影响，也受更深处内部邻居的影响，此时 Lap 作用于体 mesh 的连接关系。</p>
 <p>用热扩散求曲面上的测地距离（热方法）分三步。第一步，在源点放置单位热量，只扩散很短的时间，通常用一步隐式求解 (I − t·Lap) u = δ。第二步，对 u 求梯度，取 X = −∇u/|∇u|：热量的数值本身不可靠，但热量减小的方向是可靠的，它就是背离源点的方向（梯度的离散写法见 <a href="gradient-normal.html">梯度与法线</a>）。第三步，求距离场 φ，使其梯度尽量等于 X，即解有源平衡方程 Lap(φ) = ∇·X，再整体平移使源点处 φ = 0。三步只用到同一个邻域不平衡算子以及梯度、散度，因此 mesh、Volume、Point Cloud 只要各自有离散的 Lap，就都能计算测地距离。</p>
+<h2 id="扩散与曲率过程与形状量">扩散与曲率：过程与形状量</h2>
+<p>扩散与曲率使用同一个算子，描述的却是不同的东西。扩散是过程，有时间演化 ∂u/∂t = D·∇²u，被扩散的 u 是定义在空间上的量（温度、浓度），形状本身不变；曲率是形状量，静态地描述形状如何弯曲。两者都用到邻域不平衡算子，因为它度量一点偏离邻域平均的程度：扩散消除这种偏离，曲率度量形状上的这种偏离。</p>
+<p>并非任意函数的邻域不平衡算子都是曲率。只有被作用的对象本身编码形状时两者才重合：SDF 上 ∇²φ = κ（κ 为两主曲率之和）；曲面上坐标函数 Δx = −2H·n。对一张温度图求邻域不平衡算子，得到的只是扩散速率，与曲率无关。</p>
+<p>两者之间的桥是平均曲率流：对形状本身做扩散，即沿曲率移动表面，∂x/∂t = Δx = −2H·n，凸起被压下，凹陷被填起。体积表示中对应 ∂φ/∂t = κ·|∇φ|，SDF 上近似为 ∇²φ：对 SDF 做模糊，零等值面大致按曲率移动；之所以只是大致，是因为扩散破坏 |∇φ| = 1，需要定期重新初始化。</p>
+<p>表面积对顶点位置的梯度（按单位面积）是 2H·n，平均曲率流沿它的反方向移动，是使面积下降最快的流。由此三件事在数学上是同一件事：物理上表面张力的压力跳变 σκ（见 <a href="../gas/tension.html">表面张力</a>）；几何上面积最小化的梯度流，即平均曲率流；数值上对形状本身做扩散。mesh 平滑、Attribute Blur 作用在 position 上、对 SDF 做模糊、表面张力，效果都是使形状趋于圆整。</p>
+<h2 id="平均曲率流的理论与数值背景">平均曲率流的理论与数值背景</h2>
+<p>定义：曲面上每点沿法向移动，法向速度与平均曲率成正比，按本页约定 ∂x/∂t = Δ_M x = −2H·n，Δ_M 为曲面不平衡算子。圆周与球面收缩成一点，平面凸曲线在收缩中趋于圆。离散版本是余切权重不平衡算子、隐式光顺（1999）与邻域不平衡平滑，Smooth SOP 本质上属于这一类。</p>
+<p>其理论远比定义深入。一般曲面在演化中会出现颈缩（neckpinch）一类奇点，需要分析奇点类型与放大（blow-up）行为，曲率流单调性公式与一般奇点的分类属于研究级问题；奇点之后如何继续演化需要弱解，即 level set 方法的粘性解，或几何测度论中测度意义下的弱曲率流；它与度规曲率流共享大量技巧，常被当作后者的简化模型。数值上要专门处理三件事：显式格式受单步跨格数限制，步长随网格尺度的平方缩小；mesh 退化；体积收缩，需要体积保持或 remesh。</p>
 </article>
 <nav class="pn"><a href="automaton.html"><span>←</span>局部规则到全局秩序</a><a class="n" href="gradient-normal.html"><span>→</span>梯度与法线</a></nav>
 </main>

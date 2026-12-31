@@ -376,6 +376,7 @@ integrate    用修正后的 v、w 更新 position 与 orient</code></pre>
   → Bullet Solver：建刚体 → 宽相 → 窄相 → 约束求解 → 积分
   → 输出更新后的 Packed Primitive（position、orient 等属性）</code></pre>
 <p>Bullet 的碰撞检测与 DOP 自带的那套完全不同：Bullet 用凸体分解、BVH 树、差集最近点迭代与多面体扩张法处理刚体间碰撞，完全基于几何体和凸体运算；Houdini 自带的旧 RBD Solver（Rigid Body Solver）基于 SDF（Volume）做碰撞。Houdini 中的 Bullet 运行在 CPU 上，不使用 Bullet 项目中另起的 Bullet3OpenCL；OpenCL 是 Vellum、Pyro、Copernicus 的路线，Houdini 的刚体求解在 GPU 上没有实现。</p>
+<p>Houdini 内部接近 GPU 刚体的路线是 Vellum Configure Grain 打开 Define Pieces：用颗粒填满碎块，按 piece 属性加 shape match 约束保持形状，碰撞统一为颗粒对颗粒，代价是边缘精度取决于颗粒大小。PhysX GPU、NVIDIA Warp 一类方案则把包括碰撞在内的整条管线搬上 GPU，并简化碰撞形状。</p>
 
 <h2 id="宽相只回答谁和谁可能撞">宽相：只回答“谁和谁可能撞”</h2>
 <p>默认实现是 <code>btDbvtBroadphase</code>，即动态 AABB 树。另有 <code>btAxisSweep3</code>（扫描剪枝：按 x/y/z 排序后扫描，只比较在轴上区间重叠的对）和 <code>btSimpleBroadphase</code>（全部两两比较）。</p>
@@ -391,12 +392,76 @@ integrate    用修正后的 v、w 更新 position 与 orient</code></pre>
 <p>生产中绝大多数是凸包对凸包加凸包对地面。凸包对凸包有四种情况（以二维截面说明）：分离（包围盒重叠但实际有间隙，最近点迭代结束后产出 0 个接触点）；顶点扎入面（1 个）；边平压在面上（2 个）；凸包顶点多时每步要在更多顶点中找最远点，迭代轮数增加。三维中面贴面时每对最多保留覆盖面积最大的 4 个接触点，棱交叉 1 个。真正的凹面很少使用：凹面要遍历三角形树，速度慢、易抖动、易穿透，通常先做凸分解得到复合形状。最近点分区得到的碎块天然是凸的：每个单元是多个半空间的交集，半空间之交必为凸；只有噪声切割或 boolean 得到的碎块才是凹的，默认仍用凸包近似（凹处被填平，碎块之间隔着一层空气碰撞）。即使统一为凸包对凸包，迭代次数仍随顶点数、朝向、距离变化，接触点 0 到 4 个不等，计算量依旧不规则。</p>
 <p>接触流形：每对物体最多保留 4 个接触点，跨帧复用，分离超过阈值（contact breaking threshold，默认约 0.02）才删除。</p>
 <p>一个刚体最终只输出一个点，并以该点的变换驱动对应碎块。刚体的身份由 name（一个 packed primitive）决定，碰撞形状只是挂在刚体上的数据，可以由多个凸块组成，输出仍是一个点。因此凸分解完全可以在 SOP 中完成，规则只有一条：一个刚体一个 name，碰撞形状的细分全部在该 name 内部；若每个凸块各给一个 name，它们就成为相互独立的刚体。</p>
+<h3 id="碰撞精度形状与硬限制">碰撞精度：形状与硬限制</h3>
+<p>提高 Bullet 碰撞精度有三条路。凸分解：Convex Decomposition SOP 把凹形物体拆成多个凸块，作为同一 name 下的复合体参与碰撞（齿轮可以每个齿一块），精度取决于拆分细度；Bullet 有按连通部分分别建凸包的选项（Create Convex Hull per Set of Connected Primitives 一类，位于 RBD Configure 或 Bullet 的 Collisions 页，确切参数名未核实），打开后一个 packed 内的每个凸块各自生成凸包、组成复合碰撞体。手做代理：RBD Bullet Solver SOP 有 proxy 输入，自建由少数凸块组成的简化碰撞体、渲染仍用原模型，通常比自动分解更干净、块数更少。Geometry Representation 设为 Concave：直接用三角 mesh 碰撞，最贴合但慢，接触不稳定，容易抖动和穿透，动态物体一般不用。在 SOP 中做代理比让 DOP 自动按碎块生成形状更可控，碰撞形状可以直接查看和修改。</p>
+<p>形状做准之后仍有三个硬限制。碰撞边距（collision padding）：Bullet 在形状外包一层薄壳，默认值会在两物体间留出可见缝隙；精密咬合要先把形状内缩或调小 padding，调得过小则穿透和抖动增多。接触的离散性：每个子步只采样少量接触点，薄齿、高转速时容易漏检或穿透，只能靠增加子步缓解。间隙配合：钥匙插锁这类小公差配合，求解器会在卡住与弹开两种状态之间反复切换，形状越准越容易卡滞。旧 RBD Solver 的 SDF 碰撞也不精确：用一个物体的点去查另一个物体的 SDF，精度受体素分辨率限制，且是单向检测，点稀处同样会穿透；它的优势只是原生处理凹形、无需拆分，并不更贴合。精度要求超出 Bullet 能力的部分，换求解器同样做不到：齿轮、钥匙、锁芯这类精确机械运动由动画或约束驱动（齿轮按齿数比给定转速），只把需要物理表现的部分（崩飞的齿、掉落的碎件）交给 Bullet。</p>
 
 <h2 id="求解把接触当成速度约束">求解：把接触当成速度约束</h2>
 <p>每个接触点生成一条法向约束（不允许相互靠近，冲量 ≥ 0）和两条切向摩擦约束（冲量受 μ·法向冲量限制，即摩擦锥）。顺序冲量逐条约束计算冲量并立即修改速度，迭代多轮（默认 10 次）逐步收敛，写回时机见 <a href="iterate.html">即时回写与冻结旧态</a>。Warm starting 以接触流形中缓存的上一帧冲量作初值，使堆叠更稳定。穿透修正由 ERP（默认 0.2）把位置误差按比例折回速度；开启 split impulse 时，穿透修正使用单独的位置冲量，不向速度注入额外能量，避免物体弹飞。弹性（restitution）加在法向约束的目标速度中。</p>
 <p>这些迭代求解的是冲量方程组 (J M⁻¹ Jᵀ) λ = −(J v + b_bias)：J 是约束敏感度矩阵，M 是质量矩阵，λ 是每条约束的冲量大小，b_bias 是把位置误差折回速度的偏置项。矩阵通常较大且稀疏，因此用即时回写式约束迭代加截断近似求解；它与 XPBD 位置层是同一个结构，推导见 <a href="matrix.html">约束的矩阵形式</a>。</p>
 <h2 id="sdk-整体嵌入的限制">SDK 整体嵌入的限制</h2>
 <p>Houdini 以 SDK 形式整体嵌入 Bullet，宽相、窄相、求解三个阶段耦合在一起，无法单独调用其窄相碰撞检测去处理集群碰撞，只能把物体作为 packed object 交给完整的 Bullet 求解；集群运动因此缺少细碎的抖动，动态显得僵硬。</p>
+<h2 id="刚体库规模语言风格与重写判据">刚体库：规模、语言风格与重写判据</h2>
+<p>刚体求解的主干算法是清楚的：BVH 粗筛可能相撞的物体对，差集最近点迭代 / 多面体扩张法求凸体间接触点，顺序冲量逐条迭代修正速度与约束，有经验的开发者数周即可写出可运行的版本。重写的难度在生产级稳定性：几千块碎片堆叠时不抖动、不穿透、不发散，接触点逐帧跳变、薄片、极端质量比、差集最近点迭代的数值退化都要逐个修补。Bullet 的价值是多年积累的这类修补，加上 zlib 许可（允许商用与修改）。SideFX 的投入在外层：Packed 物体、约束网络，Houdini 22 让 Bullet 做金属弯曲和撕裂（官方表述为扩展 Bullet，而非替换）；工作室同理，ILM 的 SimpleBullet 在 SideFX 的 Bullet DOP 上加工具，并直接修改开源 Bullet 源码、加入自定义 6 自由度约束。</p>
+<p>Bullet 代码规模（版本 3.27）：src 约 24 万行 C/C++（含注释和空行），整个仓库约 160 万行，多为示例和第三方代码。与刚体模拟对应的是 BulletCollision 约 5.8 万行、BulletDynamics 约 3.9 万行、LinearMath 约 2.3 万行，合计约 12 万行；再去掉 Gimpact、多关节体、MLCP、车辆与角色控制，约剩 9 万行。最核心的部分：窄相（含差集最近点迭代 / 多面体扩张法）约 9000 行，约束求解约 1.6 万行，粗筛约 9000 行。</p>
+<p>Bullet 的语言风格基本是 C++03：构建脚本只在开启多线程、非 MSVC 编译器时加 -std=c++11；碰撞、动力学、软体、数学四块核心代码中 nullptr、constexpr、unique_ptr、shared_ptr 均为 0 处，auto 仅 1 处（在注释掉的代码中），没有 concept、std::span、std::ranges、协程；std::vector 8 处，自家容器 btAlignedObjectArray 762 处。原因是早期要兼容旧编译器和游戏主机，并严格控制 SIMD 内存对齐与分配，所以自写容器、数学库与对齐分配器。对底层物理代码，新语言标准只改善写法与可维护性，不会让最近点迭代或约束迭代变快；性能取决于数据布局、SIMD 和并行。</p>
+<p>直接调用开源库几乎不损失算法层的灵活性：接触生成、约束算法都可以改源码。Houdini 需要的灵活性在外层（力、约束增删改、断裂规则、属性驱动），本来就在 SOP / DOP 层。真正改不动的是架构：CPU 上的迭代求解流程与数据布局深嵌在代码里。Bullet 仓库的 GPU 版本（Bullet3OpenCL 及 Bullet3 系列模块）是另起的一套代码，而非在 BulletDynamics 上打补丁。重写的唯一有力理由是原架构达不到目标（例如刚体在 GPU 上大规模运行），而不是回避调用外部库。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>库</th>
+<th>许可</th>
+<th>语言标准与风格</th>
+<th>规模</th>
+<th>定位与限制</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Bullet 3.27</td>
+<td>zlib</td>
+<td>C++03 风格，btAlignedObjectArray 762 处 / std::vector 8 处</td>
+<td>src 约 24 万行，核心刚体约 9 万行</td>
+<td>Houdini 刚体主力，CPU；GPU 版另起一套，未进入 Houdini</td>
+</tr>
+<tr class="even">
+<td>Jolt</td>
+<td>MIT</td>
+<td>C++17</td>
+<td>主目录约 11.4 万行，物理部分约 7 万行</td>
+<td>确定性、按多核设计（碰撞查询可与模拟步并行）；用于《地平线 西之绝境》《死亡搁浅 2》，Godot 4.4 纳入；GPU 部分主要用于头发，刚体仍在 CPU；面向游戏和 VR</td>
+</tr>
+<tr class="odd">
+<td>PhysX 5（5.12）</td>
+<td>BSD-3</td>
+<td>Linux 构建 -std=c++14，关闭 RTTI 与异常；PxArray 1704 处，std::vector 与智能指针 0 处，nullptr 3 处，constexpr 45 处</td>
+<td>source 约 52 万行，加公开头文件约 60 万行；GPU 相关约 17 万行，64 个 CUDA 文件</td>
+<td>CPU 部分 2022 年开源，GPU 代码 2025 年 4 月开源；粗筛、窄相（gpunarrowphase）、约束求解（gpusolver）、关节整条流程上 GPU，作为主线长期维护；只能跑 NVIDIA 显卡，主要服务实时与机器人仿真（Isaac Sim），显存是硬约束；仓库内 blast 目录是专做破碎的库</td>
+</tr>
+<tr class="even">
+<td>MuJoCo</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>机器人与强化学习，关节接触精度好，不适合大量碎片</td>
+</tr>
+<tr class="odd">
+<td>Rapier</td>
+<td>—</td>
+<td>Rust</td>
+<td>—</td>
+<td>Web 与游戏</td>
+</tr>
+<tr class="even">
+<td>Box2D</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>只做 2D，其求解器思路影响面很广，ILM 的自定义约束也基于同一作者的工作</td>
+</tr>
+</tbody>
+</table></div>
+<p>Jolt 在游戏中基本可以取代 Bullet，但不能直接取代 Houdini 的破碎求解：游戏要在几毫秒内稳定算完一帧，影视破碎可以慢，但要处理几万到几十万块碎片、密集的胶合约束、足够的子步与结果稳定性；换库的主要成本不在求解器本身，Packed 物体、约束网络、胶合断裂、形状缓存与既有工程都要重新接入并调到结果一致，同样的参数换求解器后手感也会变；而且 Jolt 刚体仍在 CPU 上，换过去得不到 GPU 量级的提升。若要换库，PhysX 这类 GPU 方案更有理由，因为它能带来量级差距；它的先进在架构而不在语言标准。表中 MuJoCo、Rapier、Box2D 三行只给出定位，未逐项核实。</p>
 </article>
 <nav class="pn"><a href="layers.html"><span>←</span>位置层与速度层</a><a class="n" href="bullet-types.html"><span>→</span>Bullet 约束种类与参数</a></nav>
 </main>

@@ -372,7 +372,7 @@ bgLayer(); reset();
   Layer (Flattened)
           ↓
      Integrated</code></pre>
-<p>Flatten 把合成结果直接写入一个新 Layer，每个属性只剩最终值，合成弧全部解除；压平之后再开关原来的某一层已无意义，结果已固化在新层中。Flatten 有两种粒度：flatten layers 只压一个 layer stack（根层及其 sublayers），references、payload、variants 等合成弧原样保留，仍指向被引用的文件；flatten stage 把整个合成结果烘成一份。Solaris 中 Flatten 不是独立节点，而是若干节点上的选项：Merge LOP 的 Merge Style（Separate Layers / Flatten Layers / Flatten Into First Input Layer / Flatten Each Input）、Configure Layer（Flatten input layers 保留 reference；Flatten input stage 烘掉全部合成）、USD ROP（Flatten All Layers / Flatten Stage / Flatten Implicit Layers）。LOP Attribute Wrangle 不能执行 Flatten。</p>
+<p>Flatten 把合成结果直接写入一个新 Layer，每个属性只剩最终值，合成弧全部解除；压平之后再开关原来的某一层已无意义，结果已固化在新层中。Flatten 有两种粒度：flatten layers 只压一个 layer stack（根层及其 sublayers），references、payload、variants 等合成弧原样保留，仍指向被引用的文件；flatten stage 把整个合成结果烘成一份。Solaris 中 Flatten 不是独立节点，而是若干节点上的选项：Merge LOP 的 Merge Style（Separate Layers / Flatten Layers / Flatten Into First Input Layer / Flatten Each Input）、Configure Layer（Flatten input layers 保留 reference；Flatten input stage 烘掉全部合成）、USD ROP（Flatten All Layers / Flatten Stage / Flatten Implicit Layers）。LOP Attribute Wrangle 不能执行 Flatten。取舍：日常用 Merge 的 Separate Layers 保持分层，存盘时再在 USD ROP 中压平；压平模式比叠层更耗资源；只有后续节点必须在单个 layer 上工作时才用 Configure Layer 压平。</p>
 
 <h2 id="右边stage贴了标签的场景树">右边：Stage，贴了标签的场景树</h2>
 <p>合成完成后得到 Stage，即场景树。到这一步，树上的对象才有“是什么”的含义：这是 car、那是 body、那是一块 mesh。标签有两种，分别回答不同的问题。</p>
@@ -390,6 +390,7 @@ bgLayer(); reset();
 <h2 id="type-与-kind">type 与 kind</h2>
 <p>type 与 kind 是两个独立的问题：type 回答“这个 prim 是什么”（即 IsA schema），kind 回答“它在资产管理中算哪一级”。component、group、assembly 只是 kind 的取值，其中 component 标记一件完整资产的根。</p>
 <p>kind 的实际工程作用是把遍历截断在 component 边界，本质是一个加速遍历的层级索引，与 BVH 中“到此节点不再下探”的剪枝同理；它以资产分类术语的面目出现，因而显得冗余。若命名为 traversal boundary，含义会直接得多。component 的祖先必须是 group 或 assembly，程序才能一路向下找到它并停止。100 件资产、每件 1 万个 prim，全树遍历约 100 万次访问，按 kind 遍历只访问 100 件资产及其上方几层（Python 中为 Usd.PrimRange(root, Usd.PrimIsModel)）。</p>
+<p>subcomponent 是 component 内部可以单独选中的部件，不影响遍历停在哪一级。Houdini 菜单中的 Automatic 不是 USD 的 kind 取值，而是由 Houdini 自动推断的选项。Graft Branches 的 kind 参数只在 Primitive Path 指向的父 prim 需要新建时才生效；<code>lopinputprim</code> 取到的是已存在的 prim 时，改这个参数无效。</p>
 <p>USD 的术语体系确实过多、命名欠佳，但 Layer 与合成解决的是“多人、多工具修改同一份数据，既不互相覆盖也不复制”的问题，与组织层级无关；合理的改进方向是保留底层机制、在工具层隐藏复杂度（例如 Component Builder）。</p>
 
 <h2 id="语义与数据">schema 决定语义，合成只处理数据</h2>

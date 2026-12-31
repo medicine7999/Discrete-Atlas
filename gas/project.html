@@ -1386,6 +1386,20 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 <p>求解压力的专用节点有三种：多重网格版、自适应（八叉树）版和普通版（Variational 是普通版的体积分数加权形式）。多重网格是把同一个问题算得更快，自适应是把问题本身变小，两者可以叠加。Adaptive 真正的难点在大小格交界：邻居数不对称，邻域不平衡模板要怎样写才能保持矩阵对称、使共轭梯度仍然可用，这是八叉树在数值求解上值得深入的部分。</p>
 <p>Houdini 22 文档写明 Gas Project Non Divergent Variational 的 Use Multigrid Preconditioner 使用代数多重网格做预条件，FLIP Solver 的 Solver 页有同一个开关，FLIP 的压力投影走的就是 Variational。Variational 用代数多重网格而不用几何多重网格，原因是它按格子被液体、碰撞体覆盖的比例加权（cut-cell），系数在液面和斜面边界处不规则，2×2×2 粗合会把边界信息抹掉，代数多重网格直接读矩阵，自然保留了这些信息。代数多重网格用在格子规则但系数不规则的求解器上；代价是 setup 贵，矩阵每帧改变就每帧重建。</p>
 <p>交错网格与多重网格处于不同层次：交错网格是离散方式（变量存放的位置，决定 7 点模板），多重网格是 Ax = b 的解法（与 PCG、冻结旧态迭代同类），两者可以任意组合。DOP Sparse Pyro 的投影节点是 gasprojectnondivergentmultigrid（usefmg 开、maxiter 10、reltol 0.001），速度默认按体素中心采样（同位），可以改成 Faces。DOP Pyro 用的仍是差分：差分写出散度、压力方程和压力梯度，多重网格只负责求解，所以同位采样照样有棋盘问题；真正不解压力方程的是 COP Pyro。</p>
+<h2 id="为什么投影是一个整块节点">为什么投影是一个整块节点</h2>
+<p>Gas Project Non Divergent 没有拆成 SOP 小节点链，原因有三。迭代次数多：压力求解要迭代几十到几百次，若每次迭代是一次节点 cook，调度、数据读写、内存往返的开销会乘上几百倍；整块 C++ 实现可以把一次迭代的全部运算融合成一个循环，数据留在缓存里。多重网格难以用节点表达：细层平滑、降到粗层求解、插值回来修正，而且递归，层数随分辨率动态决定。稀疏结构难以跨节点保持：Pyro 和 FLIP 只算有内容的 tile / VDB 区域，节点之间传整场很难保住稀疏性。SOP 的 Laplacian 节点作用于 mesh（基于 mesh 拓扑，用于频谱分析或平滑），体素场上的邻域不平衡算子只是一个简单模板：6 个邻居之和减 6 倍中心值。</p>
+<p>可读的教学版投影可以完全用节点搭出（速度与压力放在同一套格点上，不考虑交错）：Volume Analysis 或 Volume Wrangle 从 vel 算散度 div；Solver SOP 或 For-Each 反馈循环中放一个 Volume Wrangle 做冻结旧态、归并修正式迭代；Volume Gradient 求压力梯度；Volume Wrangle 执行 v@vel -= gradient；再算一次散度验证接近 0。显示 div 与 pressure，迭代 20 次与 200 次的差别非常明显，这正是正式求解器必须用多重网格、且必须写成一整块的原因。</p>
+<pre class="c"><code>// Volume Wrangle，跑在 pressure 上：冻结旧态、归并修正式迭代一步
+// p = (6 个邻居 p 之和 − h²·div) / 6
+float sum = 0;
+sum += volumeindex(0, "pressure", set(@ix+1, @iy, @iz));
+sum += volumeindex(0, "pressure", set(@ix-1, @iy, @iz));
+sum += volumeindex(0, "pressure", set(@ix, @iy+1, @iz));
+sum += volumeindex(0, "pressure", set(@ix, @iy-1, @iz));
+sum += volumeindex(0, "pressure", set(@ix, @iy, @iz+1));
+sum += volumeindex(0, "pressure", set(@ix, @iy, @iz-1));
+float h = volumevoxeldiameter(0, "pressure") / sqrt(3);
+f@pressure = (sum - h*h * f@div) / 6.0;</code></pre>
 <h2 id="pcg-并行">PCG 在硬件上怎么并行</h2>
 <p>流体求解能在很短时间内算出千万级格子的压力，原因是预条件共轭梯度天然适合并行，而逐行消元这类直接法是严格串行的。</p>
 <pre class="txt"><code>for k in 0, 1, 2, ...:            # PCG 外层迭代，每轮 2 次全场归约
@@ -1396,11 +1410,17 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
     β = reduce(...)               # 全场归约 #2
     p = z + β·p                   # 更新搜索方向</code></pre>
 <p>稀疏矩阵乘向量 q = A·p 是内层最耗时的一步，就是离散邻域不平衡算子：每格只读邻居上一轮的值，格子之间没有依赖，GPU 可以每格一个线程同时计算。点积要对全场求和，各线程先算乘积，再两两相加、四四相加，经 log N 步归约成一个标量。预条件子是并行的难点：近似对称三角预条件（MIC）里当前格依赖左侧和下方格子的最新结果，只能串行，这就是 Gas Project Non Divergent 选 MIC 时只能单线程的原因。绕开的办法是红黑着色：把格子按棋盘分成红黑两色，红格的邻居全是黑格，先并行计算所有红格，再并行计算所有黑格，即时回写式迭代的串行依赖由此拆开。</p>
+<p>这类模板运算通常不显式存矩阵，每格并行套一次 7 点模板，等价于一次稀疏矩阵乘向量。它受显存（内存）带宽限制而不是算力限制：每格要读 7 个数，只做几次乘加。</p>
 <h2 id="静电法">COP Pyro 的静电法：不解方程，直接求和</h2>
 <p>Houdini 22 的 COP Pyro 同样是在处理有源平衡方程，但用静电法，对应节点为 Pyro Project Non-Divergent Electro Static，Pyro Block End 的 Pressure Projection 页（Iterations、Hourglass Filter、Feather Blocks、Point Pass）与之对应。思路是把每格的散度当作点电荷，压力就是电势（按 1/r 衰减），速度修正就是电场（按 1/r² 衰减）。散度为正的格子是源，周围每格都受到一个指向它的修正，近处大、远处小，全部叠加，一步完成超距作用。连续形式下同样如此：散度就是抹开的电荷密度（小盒子的流出减流入再除以体积），压力投影就是解一个静电问题，再减去电场；三维自由空间中的点源响应函数就是点电荷的势。</p>
 <p>直接两两求和是 N² 的，无法承受，所以分层近似：Voxel Kernel Size 范围内的近场逐个精确求和；Block Pass 把远处打包成块，每块的散度压缩成一对偶极子；Point Pass 再把块合并成更粗的点作用到全场，这是树状分层远场近似与快速多极子方法的思路。核被截断、远场是近似，一次清除不干净，依靠 Iterations 反复逼近；碰撞用迭代正交投影：每轮先把碰撞体内格子的速度重置为碰撞速度再投影，迭代越多碰撞越硬。</p>
+<p>实现细节（Houdini 22.0.368，OPlibPyroCop.hda 中 pyro_projectnondivergentelectrostatic 的 OpenCL kernel）：散度算在体素角点上，由周围 8 个体素的同位速度计算（注释写着 Properly move to corner sample），x 分量的贡献是：</p>
+<pre class="c"><code>div += vpmm.x + vpmp.x + vppm.x + vppp.x;
+div -= vmmm.x + vmmp.x + vmpm.x + vmpp.x;</code></pre>
+<p>近场在半径 r = 5 个体素内直接求和，权重是各轴差之和距离（L1）与各轴最大差距离（L∞）的混合，代码注释为 eyeballing nicer div，即按视觉效果调出；远场以 8³ leaf 为单位，把 leaf 内的正、负散度各聚合成一个极子，位置取按电荷加权的重心，再把这些极子汇总到低分辨率上统一施加。hourglass 滤波模板是 1, −4, 6, −4, 1（四阶差分），专门压制同位网格的棋盘零模态。kernel 按 8³ leaf 运行，用 @v.leaf 与 leafAt 直接取 leaf 指针，沿 z 方向一次处理 8 个体素。</p>
 <p>它的劣势有四点：散度清除不彻底（近场只看 5 个体素、权重凭经验调、远场每个 leaf 只用一对偶极子，没有残差也没有收敛判据，体积不严格守恒，热烟推开空气的大尺度推挤偏弱）；无法处理边界和碰撞（无界空间的点源响应函数不知道墙的位置，COP 对碰撞体只设内部速度然后跳过，没有镜像电荷，绕障碍、箱内翻滚都做不对）；不一定省（近场每体素要累加约 (2r)³ = 1000 个点，远场是体素数乘 leaf 数，而多重网格是 O(N)，分辨率高时多重网格反而更划算）；hourglass 滤波是四阶平滑，会损失细节。精度靠迭代次数换取，不像预条件共轭梯度可以设误差阈值算到收敛。</p>
 <p>它真正的优势是适合 GPU 和稀疏 VDB：每格独立地对周围求和，没有共轭梯度每轮全局点积那样的同步，没有全局迭代，全部是并行的局部累加，适合 OpenCL；多重网格需要规整的粗层级，而块和点的分层天然跟随稀疏数据的分布。</p>
+<p>COP 里另有两个相关节点：Solve Poisson Multigrid 是通用的几何多重网格有源平衡方程求解器，在矩形区域上求解；Flow Project Non-Divergent Multigrid 做二维向量场的去散度。用前者可以在 COP 中搭一个精确求解的投影，与 Electro Static 对同一速度场比较，调 Iterations、Voxel Kernel Size 观察残余散度。</p>
 <p>两种做法的结果差异直接可见：DOP 稀疏 Pyro 的压力投影求解全局线性系统，散度去除更彻底，结果更接近真实的不可压流动，火焰的撕裂感更明显；COP Pyro 的静电法是近似解，达不到同等的散度去除效果。</p>
 <h2 id="工程补丁教科书没讲但离不开的部分">求解器的附加处理</h2>
 <p>体积分数权重：Variational 和 Adaptive 需要 surfaceweights 和 collisionweights 两个场，通常由 Gas SDF to Fog 生成，记录每个格子（或格面）有多大比例在液体或固体中，这是 cut-cell 方法的输入，见<a href="weights.html">权重进投影矩阵</a>。Use Sharp Collisions 是更精确的 cut-cell 碰撞，但会使速度不稳定，官方建议默认关闭。Surface Extrapolation Cells 把液面外推进碰撞体，曲面碰撞更稳，代价是流体会略微粘附在固体上。Surface Pressure Field 使液面的定值边界从 p = 0 变为 p = p_surface，表面张力就是这样接入投影的。</p>
@@ -1471,7 +1491,7 @@ u_new(i+½,j)  = u(i+½,j) − (Δt/ρ) · gradp(i+½,j)</code></pre>
 <p>Multigrid 版不支持碰撞和自由面，原因在它所用的多重网格数组：它求解的是整块矩形域上的常系数泊松方程，按轴 2:1 粗化，边界条件只以 ghost 值的形式存在于数组六个外侧面上，最粗层直接分解求解；内部没有逐格变化的系数，也没有内部定值边界。碰撞体要求内部面通量为零或按权重缩放，液面要求内部格子 p = 0，二者都改变了内部的矩阵系数，这种结构表达不了；即使强行粗化，一个粗格可能一半在固体中，粗层方程也不再代表细层问题。代数多重网格不看几何，只从 A 的非零结构中找强耦合关系构造粗层，内部边界已编码在 A 中，所以能处理任意形状的边界，代价是矩阵一变就要重建层级。</p>
 <p>参数：Stencil Field 只在值 &gt; 0.5 的体素上计算；Relative Tolerance 指误差降到初始误差的该比例即停止，场本来就接近无散时相对误差很难达到，用 Absolute Tolerance 兜底；Use Full Multigrid for First Iteration 第一次从粗到细完整走一遍给出好初值，之后用 V-cycle；Use Staggered Pressure Samples for Center-Sampled Velocity 把压力放在格子角点上求解，避开中心采样的棋盘伪模态（与 Gas Filter Hourglass Modes 处理的是同一问题）；Use OpenCL 用 GPU 做投影，驱动未配置好或显存不足时会失败；Treat Internal Faces as Closed 决定分片计算时内部切面视为封闭还是开放，封闭能防止烟在切面处丢失，但会在切面上形成涡墙。碰撞的变通做法是把碰撞体内的速度显式清零再重复投影，每次投影后再清零一次，往返几轮逼近不穿墙，清零这一步正是 Gas Enforce Boundary 的默认行为。</p>
 <p>代数多重网格不适应拓扑变化：若想在接触区域自动细化、只在碰撞处加节点，代数多重网格的粗化层级以及限制、插值矩阵都是从原矩阵结构算出的，节点一变就失效；重建预条件子代价很高，可能抵消细化节省的时间。更可行的做法是在几套预制的固定拓扑格子之间切换。</p>
-<p>PCG 在硬件上的并行方式（稀疏矩阵乘向量、全局求和、MIC 为何串行、红黑着色）见<a href="sparse.html">稀疏与存储</a>。</p>
+<p>PCG 在硬件上的并行方式（稀疏矩阵乘向量、全局求和、MIC 为何串行、红黑着色）见上文<a href="#pcg-并行">PCG 在硬件上怎么并行</a>。</p>
 <figure class="ixg box"><span class="tag">Gas Project Non Divergent Multigrid</span><div class="ims"><img src="../notion-raw/gas-dynamics/assets/1e53d2854726800fa120c0afd7afc66a/%E5%B1%8F%E5%B9%95%E6%88%AA%E5%9B%BE_2025-11-18_030454.png" alt="配图 1" loading="lazy"></div></figure>
 <h2 id="adaptive压力只在液面附近需要细节">Adaptive：压力只在液面附近需要细节</h2>
 <p>压力只在液面附近需要细节，深处只需大致正确。因此液面附近用细格子，越往内部格子越粗（自适应八叉树），压力解完再插值回细格子并平滑。方程与普通版完全相同，只是换了一套格子，未知数数量大幅减少。需要在 FLIP Solver 上勾选 Solve Pressure with Adaptivity 才会生效。</p>

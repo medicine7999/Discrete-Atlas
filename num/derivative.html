@@ -233,6 +233,98 @@ staticLayer(); draw();
 }
 </script>
 </figure>
+<h2 id="导数何时不存在">导数何时不存在</h2>
+<p>导数是极限 f′(x₀) = lim_(h→0) [f(x₀ + h) − f(x₀)] / h，极限不存在时切线斜率无从谈起。一元函数一阶导数不存在有四类情形：</p>
+<div class="tw"><table>
+<thead>
+<tr><th>情形</th><th>例子</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td>尖点</td><td>f(x) = |x| 在 x = 0</td><td>左斜率 −1，右斜率 +1，没有唯一切线</td></tr>
+<tr><td>不连续</td><td>阶跃函数的跳跃点</td><td>可导必连续，连续不一定可导</td></tr>
+<tr><td>竖直切线</td><td>f(x) = ∛x 在 x = 0</td><td>图像有切线，但斜率无穷大，导数不存在；有切线与有导数不等价</td></tr>
+<tr><td>处处连续、处处不可导</td><td>无穷多层锯齿叠加的函数 Σ aⁿ·cos(bⁿπx)（0 &lt; a &lt; 1，b 为奇数且 ab &gt; 1 + 3π/2）</td><td>图像在任何尺度上都是锯齿，任何一点都没有切线</td></tr>
+</tbody>
+</table></div>
+<p>二阶导数要求一阶导数本身可导：f(x) = x·|x| 的导数 f′(x) = 2|x| 在 0 点有尖角，f″(0) 不存在；图像在 0 点看起来光滑，但弯曲程度在该点突变（左侧 f″ = −2，右侧 f″ = +2）。对应的光滑度分级：C⁰ 连续，C¹ 一阶导数连续，C² 二阶导数连续，即 Houdini 曲线与曲面上的位置连续、切线连续、曲率连续。</p>
+<p>两个常见误解。其一，f″ 不是曲率：f″ 是切线斜率相对 x 的变化率，而不是相对弧长的变化率；曲线的真实曲率是 κ = |f″| / (1 + f′²)^(3/2)，斜率很大的地方即使 f″ 很大，曲线也未必弯得厉害（几何解释见 <a href="jacobian.html#局部曲率矩阵即各方向的密切圆曲率表">局部曲率矩阵即各方向的密切圆曲率表</a>）。其二，导数存在不代表图像规整：f(x) = x²·sin(1/x)（补充定义 f(0) = 0）在 0 点可导且 f′(0) = 0，但 f′ 在 0 点不连续，切线与曲线在 0 点附近交叉无穷多次，“切线只与曲线接触一点”的直观并不总成立。</p>
+<h2 id="切平面要求所有方向的切线共面">切平面要求所有方向的切线共面</h2>
+<p>多元导数是一元导数的直接推广。在点 P 选一个单位方向 u，只沿这条直线观察函数，g(t) = f(P + t·u) 是一个普通的一元函数，它在 t = 0 处的导数就是 f 沿 u 的方向导数，几何上是这条切线的斜率；偏导数 ∂f/∂x 只是 u 取 x 轴方向的特例。每一条切线都是一元意义上的切线。推广时多出的只有一个条件：一元情形只有一个方向，不存在各方向是否协调的问题；多元情形要求同一点上所有方向的一元导数彼此协调，即所有方向的切线共面，才能拼成切平面。</p>
+<p>这里比较的是同一点上的切线，而不是不同点之间的切线。一元函数在 x₀ 只有一条直线方向，最多一条切线；二元函数在 (x₀, y₀) 可以朝任意方向出发，同一点上有无穷多条切线。它们全部共面时该点有唯一的切平面（可微），不共面时该点没有切平面。一个点上最多一个切平面；切平面随位置变化是另一回事，正如导数 f′(x) 与梯度 ∇f(x, y) 本身是随位置变化的函数。Houdini 中光滑曲面上每个点只有一个 normal，对应唯一的切平面；不可微的点相当于 mesh 上的锥尖或硬边上的点，周围各方向的切线拼不成平面，不存在合理的唯一 normal。</p>
+<p>两个偏导数只给出两条切线（斜率 f_x、f_y），两条相交直线确定一个候选平面 z − z₀ = f_x·(x − x₀) + f_y·(y − y₀)，但其他方向的切线不一定落在它上面。反例：f(x, y) = x²y / (x² + y²)，补充定义 f(0, 0) = 0。沿 x 轴与 y 轴 f 恒为 0，f_x = f_y = 0，候选切平面是 z = 0；沿任意单位方向 (a, b) 的方向导数为 a²b，每个方向都有切线，但 45° 方向 (1/√2, 1/√2) 上斜率为 1/(2√2) ≈ 0.354 ≠ 0，切线翘出 z = 0。所有方向的切线组成一个扭曲的锥面而不是平面，函数在原点不可微。</p>
+<figure class="f-add-cone box"><span class="tag">图 · 切线拼不成平面</span>
+<style>
+.f-add-cone{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-cone svg{width:100%;height:auto;display:block}
+.f-add-cone .ctl{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;align-items:center}
+.f-add-cone label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-add-cone input[type=range]{accent-color:var(--acc)}
+.f-add-cone .ro{margin:10px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-add-cone .pl{fill:var(--plane);stroke:var(--rule);stroke-width:1}
+.f-add-cone .pg{stroke:var(--line);stroke-width:1}
+.f-add-cone .gen{stroke:var(--mute);stroke-width:.8;opacity:.7}
+.f-add-cone .rim{fill:none;stroke:var(--ink);stroke-width:1.5}
+.f-add-cone .axl{stroke:var(--hin);stroke-width:2.2}
+.f-add-cone .sel{stroke:var(--acc);stroke-width:2.6}
+.f-add-cone .shd{stroke:var(--acc);stroke-width:1;stroke-dasharray:4 4}
+.f-add-cone .drop{stroke:var(--hbd);stroke-width:1.4}
+.f-add-cone .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-add-cone .la{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--hin)}
+.f-add-cone .o{fill:var(--ink)}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="曲面 z = x²y/(x²+y²) 在原点附近：沿各方向的切线组成扭曲的锥面，与 z = 0 平面不重合"><g class="f-add-cone-g"></g></svg>
+<div class="ctl">
+<label>视角 <input type="range" class="f-add-cone-az" min="0" max="360" step="1" value="35"></label>
+<label>方向 θ <input type="range" class="f-add-cone-th" min="0" max="360" step="1" value="45"><b class="f-add-cone-thv">45°</b></label>
+</div>
+<p class="ro f-add-cone-ro"></p>
+<figcaption>浅色圆盘是两条偏导切线张成的候选切平面 z = 0，蓝线是沿 x 轴、y 轴的两条切线（斜率都为 0）。灰线是原点处沿各方向的切线，斜率 a²b 随方向变化；它们的外端连成黑色边缘，整体是一个扭曲的锥面。紫线是当前方向 θ 的切线，虚线是它在 z = 0 上的投影，红线是两者在单位距离处的高度差。曲面本身是一次齐次的（f(t·a, t·b) = t·a²b），所以这些切线恰好躺在曲面上。竖直方向与水平方向同一比例。</figcaption>
+<script>
+(function(){
+const root=document.currentScript.closest('figure');
+const g=root.querySelector('.f-add-cone-g'), az=root.querySelector('.f-add-cone-az'), th=root.querySelector('.f-add-cone-th'), ro=root.querySelector('.f-add-cone-ro');
+const E=24*Math.PI/180, SC=150, CX=270, CY=175;
+function P(x,y,z,phi){const xr=x*Math.cos(phi)-y*Math.sin(phi), yr=x*Math.sin(phi)+y*Math.cos(phi);return [CX+SC*xr, CY-SC*(yr*Math.sin(E)+z*Math.cos(E))];}
+const sl=t=>Math.cos(t)*Math.cos(t)*Math.sin(t);
+function pt(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}
+function draw(){
+ const phi=parseFloat(az.value)*Math.PI/180, t0=parseFloat(th.value)*Math.PI/180;
+ root.querySelector('.f-add-cone-thv').textContent=th.value+'°';
+ let s='', d='';
+ for(let i=0;i<=96;i++){const t=2*Math.PI*i/96;d+=(i?'L':'M')+pt(P(Math.cos(t),Math.sin(t),0,phi));}
+ s+=`<path class="pl" d="${d}Z"/>`;
+ for(const r of [0.5]){let c='';for(let i=0;i<=96;i++){const t=2*Math.PI*i/96;c+=(i?'L':'M')+pt(P(r*Math.cos(t),r*Math.sin(t),0,phi));}s+=`<path class="pg" d="${c}" fill="none"/>`;}
+ for(let k=0;k<24;k++){const t=k*Math.PI/12,a=Math.cos(t),b=Math.sin(t);s+=`<line class="gen" x1="${P(0,0,0,phi)[0].toFixed(1)}" y1="${P(0,0,0,phi)[1].toFixed(1)}" x2="${P(a,b,sl(t),phi)[0].toFixed(1)}" y2="${P(a,b,sl(t),phi)[1].toFixed(1)}"/>`;}
+ let rim='';for(let i=0;i<=240;i++){const t=2*Math.PI*i/240;rim+=(i?'L':'M')+pt(P(Math.cos(t),Math.sin(t),sl(t),phi));}
+ s+=`<path class="rim" d="${rim}"/>`;
+ const ax=[[1,0,'x'],[0,1,'y']];
+ for(const [a,b,n] of ax){const p=P(a,b,0,phi),q=P(-a,-b,0,phi);s+=`<line class="axl" x1="${q[0].toFixed(1)}" y1="${q[1].toFixed(1)}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}"/><text class="la" x="${(p[0]+6).toFixed(1)}" y="${(p[1]+4).toFixed(1)}">${n}</text>`;}
+ const a=Math.cos(t0),b=Math.sin(t0),m=a*a*b;
+ const p1=P(a,b,m,phi),p0=P(-a,-b,-m,phi),q1=P(a,b,0,phi),q0=P(-a,-b,0,phi);
+ s+=`<line class="shd" x1="${q0[0].toFixed(1)}" y1="${q0[1].toFixed(1)}" x2="${q1[0].toFixed(1)}" y2="${q1[1].toFixed(1)}"/>`;
+ s+=`<line class="drop" x1="${q1[0].toFixed(1)}" y1="${q1[1].toFixed(1)}" x2="${p1[0].toFixed(1)}" y2="${p1[1].toFixed(1)}"/>`;
+ s+=`<line class="sel" x1="${p0[0].toFixed(1)}" y1="${p0[1].toFixed(1)}" x2="${p1[0].toFixed(1)}" y2="${p1[1].toFixed(1)}"/>`;
+ const o=P(0,0,0,phi); s+=`<circle class="o" cx="${o[0].toFixed(1)}" cy="${o[1].toFixed(1)}" r="3"/>`;
+ g.innerHTML=s;
+ ro.innerHTML=`方向 (a, b) = (${a.toFixed(3)}, ${b.toFixed(3)})　实际斜率 a²b = ${m.toFixed(4)}<br>候选切平面给出的斜率 f_x·a + f_y·b = 0　偏离 = ${m.toFixed(4)}`;
+}
+az.addEventListener('input',draw); th.addEventListener('input',draw); draw();
+})();
+</script>
+</figure>
+<p>可微的真正条件是方向导数对方向线性：D_u f = ∇f·u = f_x·a + f_y·b，两个偏导数线性地决定所有方向的斜率。这就是可微的含义，也是梯度作为一个向量就能概括所有方向变化率的原因。偏导数存在不等于可微；偏导数在该点邻域内连续是常用的充分条件。</p>
+<p>统一的看法：导数是函数在一点附近的最佳线性近似，切线就是一维的切平面。</p>
+<div class="tw"><table>
+<thead>
+<tr><th>函数</th><th>线性近似的形状</th><th>导数</th></tr>
+</thead>
+<tbody>
+<tr><td>y = f(x)</td><td>切线</td><td>一个数 f′</td></tr>
+<tr><td>z = f(x, y)</td><td>切平面</td><td>梯度向量 ∇f</td></tr>
+<tr><td>f(x₁, …, xₙ)</td><td>切超平面</td><td>n 维梯度</td></tr>
+<tr><td>向量值函数</td><td>线性映射</td><td><a href="jacobian.html">局部拉伸矩阵</a></td></tr>
+</tbody>
+</table></div>
 <h2 id="物质导数跟着流体微团看变化">物质导数：跟着流体微团看变化</h2>
 <pre class="txt"><code>Df/Dt = ∂f/∂t + v · ∇f</code></pre>
 <ul>
@@ -251,6 +343,100 @@ d/dx ∫[a→x] f(t) dt = f(x)</code></pre>
 </ul>
 <p>对应到数值方法：有限差分近似导数（见 <a href="finite-diff.html">插值权重、差分模板、稀疏矩阵的一行</a>），时间积分（切线一步外推 / 多点试探积分）近似积分（见 <a href="order.html">误差阶与复杂度</a>）。</p>
 <p>求切线（微分的前身）与求面积（积分的前身，古希腊的穷竭法）各自独立发展了上千年；17 世纪牛顿和莱布尼茨发现这两个问题互为逆问题，微积分才成为完整的学科。</p>
+<h2 id="基本定理的几何读法与边界抵消">基本定理的几何读法与边界抵消</h2>
+<p>基本定理的两个方向各有一个几何图像。面积的增长速度等于曲线的高度：把右端 x₀ 向右移动 dx，面积多出一条宽 dx、高 f(x₀) 的细长条，所以面积函数的变化率是 f(x₀)，对面积函数求导得回原曲线。小变化累加等于总变化：把 [a, b] 切成许多小段，每段上函数值的变化约为 f′·dx（沿切线走一小步），全部相加时内部分点的贡献一正一负全部抵消，只剩两端，∫ f′ dx = f(b) − f(a)。内部抵消、只剩边界，是这条定理的核心。</p>
+<figure class="f-add-ftc box"><span class="tag">图 · 切线、密切圆与面积</span>
+<style>
+.f-add-ftc{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-ftc svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-add-ftc .ctl{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;align-items:center}
+.f-add-ftc label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-add-ftc input[type=range]{accent-color:var(--acc)}
+.f-add-ftc .ro{margin:10px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-add-ftc .ax{stroke:var(--rule);stroke-width:1}
+.f-add-ftc .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-add-ftc .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-add-ftc .cv{fill:none;stroke:var(--ink);stroke-width:1.7}
+.f-add-ftc .tan{stroke:var(--acc);stroke-width:1.3;stroke-dasharray:5 4}
+.f-add-ftc .oc{fill:none;stroke:var(--hin);stroke-width:1.3}
+.f-add-ftc .occ{fill:var(--hin)}
+.f-add-ftc .rad{stroke:var(--hin);stroke-width:.8;stroke-dasharray:2 3}
+.f-add-ftc .rc{fill:var(--accfill);fill-opacity:.16;stroke:var(--acc);stroke-width:.6}
+.f-add-ftc .st{fill:var(--hfl);fill-opacity:.55}
+.f-add-ftc .pt{fill:var(--acc)}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="曲线 f(x) = 1.6 + sin x + 0.2x，点 x₀ 处的切线、密切圆，以及从 0 到 x₀ 的中点矩形">
+<defs><clipPath id="f-add-ftc-clip"><rect x="40" y="10" width="490" height="290"/></clipPath></defs>
+<g class="f-add-ftc-st"></g>
+<g class="f-add-ftc-dy" clip-path="url(#f-add-ftc-clip)"></g>
+</svg>
+<div class="ctl">
+<label>x₀ <input type="range" class="f-add-ftc-x" min="0.3" max="7.4" step="0.01" value="4.51"><b class="f-add-ftc-xv">4.51</b></label>
+<label>矩形数 n <input type="range" class="f-add-ftc-n" min="1" max="40" step="1" value="8"><b class="f-add-ftc-nv">8</b></label>
+</div>
+<p class="ro f-add-ftc-ro"></p>
+<figcaption>虚线是 x₀ 处的切线，蓝圆是密切圆：圆心在 f″ 指向的一侧，半径 (1 + f′²)^(3/2) / |f″|。x₀ 放在拐点附近（f″ ≈ 0）时圆半径趋于无穷、贴向切线；波谷 x₀ ≈ 4.51 处 f′ ≈ 0，半径 ≈ 1/|f″|，圆在曲线上方；波峰处圆在曲线下方。浅色矩形是 0 到 x₀ 的 n 个中点矩形，绿色细条是右端再挪 dx 时多出的面积，高度正是 f(x₀)。横纵坐标同一比例，圆按真实形状显示。</figcaption>
+<script>
+(function(){
+const root=document.currentScript.closest('figure');
+const f=x=>1.6+Math.sin(x)+0.2*x, f1=x=>Math.cos(x)+0.2, f2=x=>-Math.sin(x), F=x=>1.6*x-Math.cos(x)+0.1*x*x+1;
+const S=60, L=50, B=300, X1=7.8;
+const px=x=>L+x*S, py=y=>B-y*S;
+const st=root.querySelector('.f-add-ftc-st'), dy=root.querySelector('.f-add-ftc-dy'), ro=root.querySelector('.f-add-ftc-ro');
+const sx=root.querySelector('.f-add-ftc-x'), sn=root.querySelector('.f-add-ftc-n');
+let s='';
+s+=`<line class="ax" x1="${L}" x2="${px(X1)}" y1="${B}" y2="${B}"/><line class="ax" x1="${L}" x2="${L}" y1="${B}" y2="14"/>`;
+for(let k=0;k<=7;k++)s+=`<line class="ax" x1="${px(k)}" x2="${px(k)}" y1="${B}" y2="${B+4}"/><text class="lt" x="${px(k)}" y="${B+16}" text-anchor="middle">${k}</text>`;
+for(let k=1;k<=4;k++)s+=`<line class="ax" x1="${L-4}" x2="${L}" y1="${py(k)}" y2="${py(k)}"/><text class="lt" x="${L-8}" y="${py(k)+4}" text-anchor="end">${k}</text>`;
+let d='';for(let i=0;i<=300;i++){const x=X1*i/300;d+=(i?'L':'M')+px(x).toFixed(1)+' '+py(f(x)).toFixed(1);}
+s+=`<path class="cv" d="${d}"/><text class="mt" x="${px(X1)-4}" y="${B-6}" text-anchor="end">x</text><text class="mt" x="${px(6.5)+14}" y="${py(f(6.5))+6}">f(x)</text>`;
+st.innerHTML=s;
+function draw(){
+ const x0=parseFloat(sx.value), n=parseInt(sn.value,10);
+ root.querySelector('.f-add-ftc-xv').textContent=x0.toFixed(2); root.querySelector('.f-add-ftc-nv').textContent=n;
+ const y0=f(x0), d1=f1(x0), d2=f2(x0); let g='';
+ const h=x0/n; let sum=0;
+ for(let i=0;i<n;i++){const xm=(i+.5)*h, v=f(xm); sum+=v*h; g+=`<rect class="rc" x="${px(i*h).toFixed(2)}" y="${py(v).toFixed(2)}" width="${(h*S).toFixed(2)}" height="${(v*S).toFixed(2)}"/>`;}
+ const dw=0.12; g+=`<rect class="st" x="${px(x0).toFixed(2)}" y="${py(y0).toFixed(2)}" width="${(dw*S).toFixed(2)}" height="${(y0*S).toFixed(2)}"/>`;
+ const xa=x0-2.2, xb=x0+2.2; g+=`<line class="tan" x1="${px(xa).toFixed(1)}" y1="${py(y0+d1*(xa-x0)).toFixed(1)}" x2="${px(xb).toFixed(1)}" y2="${py(y0+d1*(xb-x0)).toFixed(1)}"/>`;
+ let R=Infinity;
+ if(Math.abs(d2)>1e-4){
+  const q=1+d1*d1; R=Math.pow(q,1.5)/Math.abs(d2);
+  const cx=x0-d1*q/d2, cy=y0+q/d2;
+  if(R<60){g+=`<circle class="oc" cx="${px(cx).toFixed(2)}" cy="${py(cy).toFixed(2)}" r="${(R*S).toFixed(2)}"/><circle class="occ" cx="${px(cx).toFixed(2)}" cy="${py(cy).toFixed(2)}" r="2.5"/><line class="rad" x1="${px(cx).toFixed(2)}" y1="${py(cy).toFixed(2)}" x2="${px(x0).toFixed(2)}" y2="${py(y0).toFixed(2)}"/>`;}
+ }
+ g+=`<circle class="pt" cx="${px(x0).toFixed(2)}" cy="${py(y0).toFixed(2)}" r="4"/>`;
+ dy.innerHTML=g;
+ const ex=F(x0);
+ ro.innerHTML=`f(x₀) = ${y0.toFixed(3)}　f′ = ${d1.toFixed(3)}　f″ = ${d2.toFixed(3)}　密切圆半径 = ${isFinite(R)&&R<1e4?R.toFixed(3):'∞'}<br>中点矩形和 = ${sum.toFixed(4)}　∫₀^x₀ f dx = ${ex.toFixed(4)}　差 = ${(sum-ex).toExponential(2)}（n 加倍，差约缩为 1/4）`;
+}
+sx.addEventListener('input',draw); sn.addEventListener('input',draw); draw();
+})();
+</script>
+</figure>
+<p>三维中是同一件事：区域内每个小块向外流出的量（散度）相加，相邻小块共享界面上的通量互相抵消，只剩最外层边界上的总通量，即通量守恒定理；一般流形上的推广是边界积分定理。压力投影要求每个体素的散度为零，即每个小格子流入等于流出，依据的正是这一原理（离散形式见 <a href="../geo/exterior.html#mac-网格就是体素上的外微分">外微分与旋度</a>）。曲面上的对应物（切平面、两个主方向的密切圆、密切抛物面、曲面下柱体累加的体积）见 <a href="jacobian.html#离散局部曲率矩阵">局部拉伸矩阵与局部曲率矩阵</a> 中的交互图。</p>
+<p>层级对照：切线 → 切平面 → 局部拉伸矩阵；密切圆 → 密切抛物面 → 局部曲率矩阵；面积 → 体积 → 边界积分定理。</p>
+<h2 id="弯曲空间中的微积分">弯曲空间中的微积分</h2>
+<p>微分只依赖一个无限小的邻域，而任何光滑的弯曲空间放大到足够小都近似平直，所以微积分在弯曲空间中同样成立。带度规的光滑流形正是这样定义的：整体弯曲，每一点附近可近似为平直空间。曲面 mesh 是它的离散版本：每个三角形是平的，拼起来整体弯曲，总面积是各平片面积之和。从平直空间推广过来，只需补两样东西。</p>
+<p>积分补度规。弯曲空间中坐标上一个 dx·dy 的小格子，实际面积不一定是 dx·dy，度规 g 给出每一点处小格子的真实大小，体积元为 dV = √det(g) · dx¹dx²…。例如球面上同样 1°×1° 的经纬格子，赤道附近大、两极附近小；以极角 θ、经度 φ 为坐标时，单位球面的 √det(g) = sin θ，修正的正是这一差别。它与换元积分中的 |det J| 是同一个面积缩放因子（见 <a href="jacobian.html#曲面映射小正方形变成平行四边形">曲面映射：小正方形变成平行四边形</a>）。</p>
+<p>微分补联络。平直空间中求向量场的导数，就是相邻两点的向量相减；弯曲空间中每个点有自己的切平面，两个点的向量位于不同的切平面，不能直接相减。需要一条把向量从一点搬到相邻点再比较的规则，即平行移动，对应的导数是协变导数。曲率由此出现：沿闭合回路平行移动一个向量，回到起点时方向转过一个角度；平直空间中不转，这个转角度量了回路所围区域的曲率。Houdini 中沿曲面传递切向量、构造方向场时遇到的扭转，就是这一现象。</p>
+<p>局部与整体：每一点的切空间都是带内积（度规 g）的平直向量空间，局部平直；这些平直小块拼接时有扭转，整体弯曲。时空的度规是伪度规，每一点局部近似的不是平直空间，而是四维平直时空，因为时间方向在度规中的符号与空间方向相反。弯曲空间不需要嵌入更大的平直空间才能描述，距离、角度、曲率都能只靠度规在内部算出（绝妙定理）。微积分基本定理在弯曲流形上推广为边界积分定理，同样成立。</p>
+<h2 id="局部线性化的适用边界">局部线性化的适用边界</h2>
+<p>切线与切平面成立有三个前提：能谈“附近”（有距离或极限，即拓扑结构，才能说 h → 0）；能谈“线性”（能做加法与数乘，空间至少局部是向量空间）；函数足够光滑（线性近似在该点确实存在）。三者都满足时这一套工具就能使用。线性代数在这里是工具：导数本身是一个线性映射，局部拉伸矩阵就是它的矩阵。</p>
+<div class="tw"><table>
+<thead>
+<tr><th>领域</th><th>推广形式</th><th>在模拟与 CG 中的位置</th></tr>
+</thead>
+<tbody>
+<tr><td>弯曲空间（流形）</td><td>每点一个切空间，切平面是二维切空间</td><td>曲面 normal、UV、广义相对论</td></tr>
+<tr><td>无穷维（函数的函数）</td><td>泛函导数、变分法</td><td>最小作用量原理、优化</td></tr>
+<tr><td>旋转群</td><td>旋转切空间（角速度空间）</td><td>刚体求解、四元数插值</td></tr>
+<tr><td>复变函数</td><td>复可导，条件比实可导强得多</td><td>共形映射</td></tr>
+<tr><td>非线性方程求解</td><td>切线迭代：每步用切线或切平面逼近</td><td>Vellum、有限元隐式求解器中的局部拉伸矩阵</td></tr>
+<tr><td>机器学习</td><td>反向传播：一串局部拉伸矩阵的链式法则</td><td>可微物理、<a href="autodiff.html">自动微分</a></td></tr>
+</tbody>
+</table></div>
+<p>边界之外的替代。不光滑函数（尖点、跳跃）用次梯度（|x| 在尖点处的斜率取一个区间 [−1, 1]）或弱导数与分布（阶跃函数的导数定义为 δ 函数）。处处粗糙的函数（悬浮微粒无规则运动的轨迹、分形）上普通导数完全失效，改用随机微积分。离散对象（整数、图、mesh）没有真正的“附近”，用有限差分与离散微分几何（离散曲率、离散邻域不平衡算子，Houdini 中的 mesh 计算基本属于这一类）。抽象代数的多数结构没有距离，没有极限意义下的导数，但多项式有形式导数 (xⁿ)′ = n·xⁿ⁻¹，不需要极限，在有限域上也能使用，可用来判断多项式是否有重根；离开“附近”后，导数仍保留一部分代数性质。高等数学与理论物理的核心工具多是同一件事，即局部线性化：切空间、局部拉伸矩阵、局部曲率矩阵、旋转切空间、变分。</p>
 <h2 id="术语约定">术语约定</h2>
 <p>导数和微分不是新旧译名，而是两个不同的量：导数是比率 f′，微分是增量 df = f′dx。</p>
 <div class="tw"><table>

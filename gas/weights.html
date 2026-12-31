@@ -1182,6 +1182,7 @@ vel = project(vel, surfaceweights, collisionweights, collisionvel)</code></pre>
 </tbody>
 </table></div>
 <p>取舍：细分曲面角色、雕刻岩壁用 Voxel Face Area；乐高积木、砖墙、低分辨率 Box Collider 用 Collision Supersampling（Samples Per Axis 3 到 5）；要按贴图或属性调制粘附、局部透明，就选 None，自己在 DOP 里放 Gas SDF To Fog。</p>
+<p>SOP FLIP Solver 不再暴露 Volume Fraction Method。文档未说明原因，可推断有三点。其一，默认的 Voxel Face Area 对大多数场景够用，只有它与 Collision Supersampling 之间存在取舍（前者斜面最平滑但把方形物体处理得过圆，后者方形更准但在斜面上引入类似摩擦的伪力，采样数是每轴采样数的三次方），SOP FLIP 以精简参数为目标，收起了这类选项。其二，None 原本要求在 DOP FLIP Solver 的 Volume Velocity 输入上接 Gas SDF To Fog 自行计算权重，而 SOP FLIP Solver 只有 Sources、Container、Collisions、Boundary Flow 四个输入，没有插入微解算器的入口，暴露 None 没有意义。其三，碰撞精度改由 FLIP Container 的 Particle Separation 和 Grid Scale 控制；碰撞粗糙时常规做法是提高分辨率或子步，而不是更换权重算法。</p>
 <p>权重进投影的方式，写成不可压条件就是：</p>
 <pre class="txt"><code>∇·(w u) = 0</code></pre>
 <p>w 在差分离散时乘在每个面的通量上：部分被固体占据的面，速度通量按剩余的流体面积缩放，斜墙不会被离散成台阶，也就没有台阶带来的假摩擦。按这个式子，w 应是面上对流体开放的比例；而文档定义 collisionweights 存的是面在碰撞体内部的比例，两者互补，Houdini 内部采用哪个方向、是否在投影中取 1 − w，未核实。完全被固体占据的边界面，速度固定为 <code>collisionvel</code>，与<a href="boundary.html">碰撞与边界</a>中 Enforce Boundary 的赋值一致。</p>

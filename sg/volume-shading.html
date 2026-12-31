@@ -571,7 +571,10 @@ staticLayer(); draw();
 </script>
 </figure>
 <p>Pyro Bake Volume / Karma Pyro Shader 的 Fire 分量要指定 Intensity Volume（发光强度）和 Color Volume（颜色），常见做法是强度用 flame、颜色用 temperature（Color Ramp 与 Blackbody 都读取 temperature）。Bake Fire Density 把火的发光以 maximum 叠加到 smoke 场；只发光而没有 density 的火，渲染结果没有 alpha。</p>
-<p>在 Pyro Bake Volume 的语境下，体积渲染中真正起作用的场是 smoke、scatter、fire，分别对应 VDF、EDF、EDF。density 对应 VDF（消光 = 吸收 + 散射，按 albedo 分配，相函数带 anisotropy）；烘焙出的 scatter 场对应 EDF，它由火的发光经模糊扩散再乘 density 遮罩得到，是近似的多次散射，不会随遮挡正确变化；fire 对应 EDF，是真实的自发光。Karma 的计算预算允许时，可以让发光体积真实地照明场景，此时不需要 scatter 场，两者同时开启会重复计光。纯 fire 只发光、不消光，完全透明、不接受照明、不投射阴影，沿视线的累加效果等同于 add 合成；真实火焰的可见光主要来自炽热碳烟颗粒的黑体辐射，伴有轻微的吸收与散射。</p>
+<p>在 Pyro Bake Volume 的语境下，体积渲染中真正起作用的场是 smoke、scatter、fire，分别对应 VDF、EDF、EDF。density 对应 VDF（消光 = 吸收 + 散射，按 albedo 分配，相函数带 anisotropy）；烘焙出的 scatter 场对应 EDF，它由火的发光经模糊扩散再乘 density 遮罩得到，是近似的多次散射，不会随遮挡正确变化；fire 对应 EDF，是真实的自发光。Karma 的计算预算允许时，可以让发光体积真实地照明场景，此时不需要 scatter 场，两者同时开启会重复计光。</p>
+<h2 id="场与着色项的驱动关系">场与着色项的驱动关系</h2>
+<p>散射与吸收跟 density 走，自发光跟 temperature、flame、heat 走。temperature 不作散射的主输入：Pyro 中热空气的范围远大于可见的烟，用它驱动散射会把本该透明的热空气渲成一团雾；高温不代表颗粒多，火芯是气体燃烧区，散射弱、以发光为主；火的区域若同时强发光、强散射，画面会发灰、发浑。temperature 只作修饰：用 flame 或 temperature 反向衰减散射，例如 density·(1 − fit(flame, …)) 使火芯更干净；风格化需求下也可混用。</p>
+<p>纯 fire（只有 EDF、没有 density）只发光、不消光：完全透明，既不遮挡背后物体，也不遮挡自身更深处的发光；不接受照明，不投射阴影，沿视线的累加效果等于发光值相加（add 合成）。真实火焰也近乎透明，可见的黄橙色主要来自炽热碳烟颗粒的黑体辐射，这些颗粒同时有轻微的吸收与散射。纯发光的火容易显得浮在烟的前面、缺少体积层次，处理办法是在火焰区保留少量 density 产生自遮挡；不希望被外部灯光照灰时只加吸收、不加散射；同时让发光体积作为光源照亮周围的烟与物体。</p>
 <h2 id="whitewater同一个采样点叠两层">Whitewater：同一个采样点叠两层</h2>
 <p>白水着色的核心思路在两种实现中通用：白水粒子先栅格化成 density Volume，再按 Volume 渲染，而不是粒子与 Volume 各用一套 shader。同一个 Volume 采样点上叠加两层：体积层是散射加吸收，给出雾状、透光与厚度感；反射层是以 gradient 作法线的光泽反射，给出泡沫表面的高光。Density 控制 Volume 的不透明度与厚度，主导雾化感；Volume 内部本没有表面法线，因此用 density（或 SDF）的梯度方向充当法线，反射层才有高光。梯度的计算见 <a href="../geo/gradient-normal.html">梯度与法线</a>。</p>
 <p>VEX 实现是 Basic Whitewater（VEX，Mantra / Karma CPU）：<code>volumeshadercore1</code>（Volume Shader Core）负责体积层，density 控制雾化与不透明度；<code>pbrreflect1</code>（PBR Non-Metallic）负责反射层，法线接 gradient。Karma XPU 不可用。</p>

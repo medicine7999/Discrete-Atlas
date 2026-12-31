@@ -273,6 +273,81 @@ staticLayer(); draw();
 }
 </script>
 </figure>
+<h2 id="曲面映射小正方形变成平行四边形">曲面映射：小正方形变成平行四边形</h2>
+<p>把曲面 z = f(x, y) 看成映射 (x, y) → (x, y, f(x, y))，它的局部拉伸矩阵是 3×2 矩阵，两列为 (1, 0, f_x) 和 (0, 1, f_y)：在地面上沿 x、y 各走一小步时，曲面上实际到达的位移。两列张成切平面，地面上边长 ε 的小正方形被映射为切平面上的平行四边形，面积放大倍数为两列叉积 (−f_x, −f_y, 1) 的长度 √(1 + f_x² + f_y²)。这就是曲面面积积分的面积元：曲面面积是这些小平行四边形面积之和。</p>
+<p>方阵情形下 det J 就是小正方形面积（或小立方体体积）的放大倍数。换元积分时要乘 |det J|，因为每个小格子的面积变了；极坐标面积元 r dr dθ 中的 r 就是 |det J|。弯曲空间中体积元的 √det(g) 本质上也是这个面积缩放因子（见 <a href="derivative.html#弯曲空间中的微积分">弯曲空间中的微积分</a>）。</p>
+<p>局部拉伸矩阵与局部曲率矩阵是同一个局部逐阶多项式逼近的第一层和第二层：</p>
+<pre class="txt"><code>f(p + d) ≈ f(p) + J·d + ½ dᵀ H d</code></pre>
+<p>一阶层是切平面上的平行四边形，是平的；二阶层在切平面上再弯一次，是密切抛物面片。ε 缩小时，平行四边形、二阶曲面片与曲面上真实的小块三者趋于重合，这是微分成立的原因；ε 有限时，二阶近似在远角的高度误差远小于一阶，一阶误差按 ε² 缩小，二阶误差按 ε³ 缩小。</p>
+<figure class="f-add-surfmap box"><span class="tag">图 · 小正方形 → 平行四边形</span>
+<style>
+.f-add-surfmap{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-surfmap svg{width:100%;height:auto;display:block}
+.f-add-surfmap .ctl{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;align-items:center}
+.f-add-surfmap label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-add-surfmap input[type=range]{accent-color:var(--acc)}
+.f-add-surfmap .ro{margin:10px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-add-surfmap .gr{stroke:var(--line);stroke-width:1;fill:none}
+.f-add-surfmap .gb{fill:var(--plane);stroke:var(--rule);stroke-width:1}
+.f-add-surfmap .sw{stroke:var(--faint);stroke-width:.8;fill:none}
+.f-add-surfmap .sq{fill:var(--hin);fill-opacity:.25;stroke:var(--hin);stroke-width:1.2}
+.f-add-surfmap .ev{stroke:var(--hin);stroke-width:2}
+.f-add-surfmap .lift{stroke:var(--faint);stroke-width:.8;stroke-dasharray:2 3}
+.f-add-surfmap .rp{fill:var(--hfl);fill-opacity:.28;stroke:var(--hfl);stroke-width:1.4}
+.f-add-surfmap .rpi{stroke:var(--hfl);stroke-width:.6;fill:none;opacity:.8}
+.f-add-surfmap .lp{fill:var(--accfill);fill-opacity:.22;stroke:var(--acc);stroke-width:1.4}
+.f-add-surfmap .qp{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-dasharray:5 3}
+.f-add-surfmap .e1{stroke:var(--hbd);stroke-width:2.4}
+.f-add-surfmap .e2{stroke:var(--ink);stroke-width:2.4}
+.f-add-surfmap .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="地面上的小正方形映射到曲面上：真实弯曲小块、切平面上的平行四边形、二阶曲面片"><g class="f-add-surfmap-g"></g></svg>
+<div class="ctl">
+<label>边长 ε <input type="range" class="f-add-surfmap-e" min="0.1" max="1.3" step="0.01" value="0.6"><b class="f-add-surfmap-ev">0.60</b></label>
+<label>视角 <input type="range" class="f-add-surfmap-az" min="-90" max="0" step="1" value="-25"></label>
+</div>
+<p class="ro f-add-surfmap-ro"></p>
+<figcaption>曲面 z = 0.7·sin(1.3x)·cos(1.1y) + 0.1x，角点 (x₀, y₀) = (0.5, 0.4)。地面上蓝色小正方形的两条边映射为 (1, 0, f_x)·ε 与 (0, 1, f_y)·ε，张成紫色平行四边形（切平面上）；绿色是曲面上真实的弯曲小块，黑色虚线是二阶曲面片 z₀ + f_x·u + f_y·v + ½(f_xx·u² + 2f_xy·u·v + f_yy·v²)。远角处红线是平行四边形与真实小块的竖直距离，黑线是二阶曲面片的竖直距离。ε 减半，一阶误差约缩为 1/4，二阶误差约缩为 1/8。</figcaption>
+<script>
+(function(){
+const root=document.currentScript.closest('figure');
+const G=root.querySelector('.f-add-surfmap-g'), se=root.querySelector('.f-add-surfmap-e'), sa=root.querySelector('.f-add-surfmap-az'), ro=root.querySelector('.f-add-surfmap-ro');
+const A=0.7,a=1.3,b=1.1,c=0.1,x0=0.5,y0=0.4;
+const f=(x,y)=>A*Math.sin(a*x)*Math.cos(b*y)+c*x;
+const fx=A*a*Math.cos(a*x0)*Math.cos(b*y0)+c, fy=-A*b*Math.sin(a*x0)*Math.sin(b*y0);
+const fxx=-A*a*a*Math.sin(a*x0)*Math.cos(b*y0), fyy=-A*b*b*Math.sin(a*x0)*Math.cos(b*y0), fxy=-A*a*b*Math.cos(a*x0)*Math.sin(b*y0);
+const z0=f(x0,y0);
+const lin=(u,v)=>z0+fx*u+fy*v, quad=(u,v)=>lin(u,v)+0.5*(fxx*u*u+2*fxy*u*v+fyy*v*v);
+const E=42*Math.PI/180, S=120, CX=270, CY=215, M=1.1, Z0=-0.7;
+let phi=0;
+function P(x,y,z){const X=x-M,Y=y-M,xr=X*Math.cos(phi)-Y*Math.sin(phi),yr=X*Math.sin(phi)+Y*Math.cos(phi);return (CX+S*xr).toFixed(1)+' '+(CY-S*(yr*Math.sin(E)+(z-Z0)*Math.cos(E))).toFixed(1);}
+function poly(fn,eps,N){let d='';const pts=[];for(let i=0;i<=N;i++)pts.push([i/N*eps,0]);for(let i=1;i<=N;i++)pts.push([eps,i/N*eps]);for(let i=N-1;i>=0;i--)pts.push([i/N*eps,eps]);for(let i=N-1;i>0;i--)pts.push([0,i/N*eps]);pts.forEach((p,k)=>{d+=(k?'L':'M')+P(x0+p[0],y0+p[1],fn(p[0],p[1]));});return d+'Z';}
+function draw(){
+ const eps=parseFloat(se.value); phi=parseFloat(sa.value)*Math.PI/180;
+ root.querySelector('.f-add-surfmap-ev').textContent=eps.toFixed(2);
+ let s='';
+ s+=`<path class="gb" d="M${P(0,0,Z0)}L${P(2.2,0,Z0)}L${P(2.2,2.2,Z0)}L${P(0,2.2,Z0)}Z"/>`;
+ for(let k=1;k<11;k++){const t=k*0.2;s+=`<path class="gr" d="M${P(t,0,Z0)}L${P(t,2.2,Z0)}M${P(0,t,Z0)}L${P(2.2,t,Z0)}"/>`;}
+ for(let k=0;k<=11;k++){const t=k*0.2;let d1='',d2='';for(let i=0;i<=44;i++){const u=i*0.05;d1+=(i?'L':'M')+P(t,u,f(t,u));d2+=(i?'L':'M')+P(u,t,f(u,t));}s+=`<path class="sw" d="${d1}"/><path class="sw" d="${d2}"/>`;}
+ s+=`<path class="sq" d="M${P(x0,y0,Z0)}L${P(x0+eps,y0,Z0)}L${P(x0+eps,y0+eps,Z0)}L${P(x0,y0+eps,Z0)}Z"/>`;
+ s+=`<path class="ev" d="M${P(x0,y0,Z0)}L${P(x0+eps,y0,Z0)}M${P(x0,y0,Z0)}L${P(x0,y0+eps,Z0)}"/>`;
+ for(const [u,v] of [[0,0],[eps,0],[0,eps],[eps,eps]])s+=`<path class="lift" d="M${P(x0+u,y0+v,Z0)}L${P(x0+u,y0+v,f(x0+u,y0+v))}"/>`;
+ const real=(u,v)=>f(x0+u,y0+v);
+ s+=`<path class="rp" d="${poly(real,eps,24)}"/>`;
+ for(let k=1;k<4;k++){const t=k/4*eps;let d1='',d2='';for(let i=0;i<=16;i++){const u=i/16*eps;d1+=(i?'L':'M')+P(x0+t,y0+u,real(t,u));d2+=(i?'L':'M')+P(x0+u,y0+t,real(u,t));}s+=`<path class="rpi" d="${d1}${d2}"/>`;}
+ s+=`<path class="lp" d="${poly(lin,eps,1)}"/>`;
+ s+=`<path class="qp" d="${poly(quad,eps,24)}"/>`;
+ const zr=real(eps,eps), zl=lin(eps,eps), zq=quad(eps,eps);
+ s+=`<path class="e1" d="M${P(x0+eps,y0+eps,zl)}L${P(x0+eps,y0+eps,zr)}"/>`;
+ s+=`<path class="e2" d="M${P(x0+eps+0.025,y0+eps,zq)}L${P(x0+eps+0.025,y0+eps,zr)}"/>`;
+ G.innerHTML=s;
+ let ar=0;const N=24;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const u=x0+(i+.5)/N*eps,v=y0+(j+.5)/N*eps;const gx=A*a*Math.cos(a*u)*Math.cos(b*v)+c,gy=-A*b*Math.sin(a*u)*Math.sin(b*v);ar+=Math.sqrt(1+gx*gx+gy*gy);}ar/=N*N;
+ ro.innerHTML=`f_x = ${fx.toFixed(3)}　f_y = ${fy.toFixed(3)}　f_xx = ${fxx.toFixed(3)}　f_xy = ${fxy.toFixed(3)}　f_yy = ${fyy.toFixed(3)}<br>远角竖直距离：平行四边形 ${Math.abs(zl-zr).toFixed(4)}　二阶曲面片 ${Math.abs(zq-zr).toFixed(4)}<br>面积放大倍数 √(1 + f_x² + f_y²) = ${Math.sqrt(1+fx*fx+fy*fy).toFixed(4)}　真实小块面积 / ε² = ${ar.toFixed(4)}`;
+}
+se.addEventListener('input',draw); sa.addEventListener('input',draw); draw();
+})();
+</script>
+</figure>
 <h2 id="局部曲率矩阵梯度的局部拉伸矩阵">局部曲率矩阵：梯度的局部拉伸矩阵</h2>
 <p>对标量函数 f(x1, …, xn)，局部曲率矩阵是全部二阶偏导排成的 n×n 方阵：</p>
 <pre class="txt"><code>H_ij = ∂²f / ∂x_i ∂x_j
@@ -401,6 +476,109 @@ staticLayer(); draw();
 </table></div>
 <p>二维时常用的判别式 D = f_xx·f_yy − f_xy² 就是 2×2 局部曲率矩阵的行列式：D &gt; 0 且 f_xx &gt; 0 为极小，D &gt; 0 且 f_xx &lt; 0 为极大，D &lt; 0 为鞍点，D = 0 不确定。</p>
 <p>几何上，特征向量是主曲率方向，特征值是该方向上的弯曲程度。各方向都向上弯（正定），曲面呈碗形，当前点是谷底；各方向都向下弯（负定），曲面呈倒碗形，当前点是山顶；一个方向向上弯、另一方向向下弯（不定），即马鞍面。这个矩阵能判定极值，是因为它整合了所有方向的二阶信息，而对称矩阵的谱定理保证它能正交对角化，正定与否直接看特征值的符号。</p>
+<h2 id="局部曲率矩阵即各方向的密切圆曲率表">局部曲率矩阵即各方向的密切圆曲率表</h2>
+<p>在切平面水平（∇f = 0）的点上，选一个单位方向 u，沿 u 竖直切开曲面，截出的曲线在该点的密切圆曲率为</p>
+<pre class="txt"><code>κ(u) = uᵀ H u</code></pre>
+<p>局部曲率矩阵就是“输入一个方向、输出该方向密切圆曲率”的表。方向有无穷多个，一个 2×2 矩阵就够用，是因为各方向的曲率并不独立：设 θ 为 u 与第一主方向的夹角，κ(θ) = k₁·cos²θ + k₂·sin²θ（主曲率混合公式）。知道最弯和最平的两个方向，其余方向都由它们混合而成。</p>
+<div class="tw"><table>
+<thead>
+<tr><th>矩阵的部分</th><th>密切圆的读法</th></tr>
+</thead>
+<tbody>
+<tr><td>f_xx</td><td>沿 x 轴切出的曲线的密切圆曲率</td></tr>
+<tr><td>f_yy</td><td>沿 y 轴切出的曲线的密切圆曲率</td></tr>
+<tr><td>f_xy（交叉项）</td><td>最弯方向偏离坐标轴的程度：沿 45° 对角线切，曲率为 (f_xx + f_yy)/2 + f_xy，f_xy 是对角方向比两轴平均多弯的量</td></tr>
+<tr><td>特征向量</td><td>最弯、最平的两个方向，必定互相垂直</td></tr>
+<tr><td>特征值</td><td>这两个方向上的密切圆曲率，即主曲率</td></tr>
+<tr><td>符号</td><td>圆在曲面上方还是下方：同侧为碗或山顶，异侧为马鞍</td></tr>
+</tbody>
+</table></div>
+<p>把坐标轴转到主方向，交叉项为 0，矩阵变成对角矩阵，这就是对角化的几何含义。两主曲率之积 K = det H，平均曲率 = tr H / 2。</p>
+<figure class="f-add-curvtab box"><span class="tag">图 · 各方向的密切圆曲率</span>
+<style>
+.f-add-curvtab{margin:2.2em 0;padding:34px 20px 18px}
+.f-add-curvtab svg{width:100%;height:auto;display:block}
+.f-add-curvtab .ctl{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:12px;align-items:center}
+.f-add-curvtab label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-add-curvtab input[type=range]{accent-color:var(--acc);width:110px}
+.f-add-curvtab .ro{margin:10px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-add-curvtab .fr{fill:var(--plane);stroke:var(--line);stroke-width:1}
+.f-add-curvtab .ax{stroke:var(--rule);stroke-width:1}
+.f-add-curvtab .cp{stroke:var(--acc);stroke-width:1;fill:none}
+.f-add-curvtab .cn{stroke:var(--hbd);stroke-width:1;fill:none}
+.f-add-curvtab .c0{stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3;fill:none}
+.f-add-curvtab .pd{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 3}
+.f-add-curvtab .cut{stroke:var(--hin);stroke-width:2}
+.f-add-curvtab .pp{fill:none;stroke:var(--acc);stroke-width:1.8}
+.f-add-curvtab .pn{fill:none;stroke:var(--hbd);stroke-width:1.8}
+.f-add-curvtab .sec{fill:none;stroke:var(--ink);stroke-width:1.6}
+.f-add-curvtab .oc{fill:none;stroke:var(--hin);stroke-width:1.2}
+.f-add-curvtab .dot{fill:var(--hin)}
+.f-add-curvtab .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 230" role="img" aria-label="左：密切抛物面的等高线与主方向；中：各方向密切圆曲率的极坐标图；右：沿所选方向竖直切出的截线与密切圆">
+<defs><clipPath id="f-add-curvtab-c1"><rect x="10" y="30" width="160" height="160"/></clipPath><clipPath id="f-add-curvtab-c3"><rect x="370" y="30" width="160" height="160"/></clipPath></defs>
+<g class="f-add-curvtab-g"></g></svg>
+<div class="ctl">
+<label>k₁ <input type="range" class="f-add-curvtab-k1" min="-3" max="3" step="0.05" value="2.2"></label>
+<label>k₂ <input type="range" class="f-add-curvtab-k2" min="-3" max="3" step="0.05" value="0.6"></label>
+<label>主方向 φ <input type="range" class="f-add-curvtab-ph" min="0" max="180" step="1" value="30"></label>
+<label>切开方向 θ <input type="range" class="f-add-curvtab-th" min="0" max="360" step="1" value="75"></label>
+</div>
+<p class="ro f-add-curvtab-ro"></p>
+<figcaption>左图是切平面水平的点附近密切抛物面 z = ½(k₁x′² + k₂y′²) 的俯视等高线（紫色正、红色负），黑色虚线是两个主方向，蓝线是切开方向 u。中图是 κ(u) = uᵀHu 随方向的极坐标图，半径为 |κ|，紫色为向上弯、红色为向下弯；它的最远点与最近点正好落在两个主方向上。右图是沿 u 竖直切出的截线 z = ½κt² 与它在原点的密切圆，半径 1/|κ|。k₁、k₂ 异号时是马鞍，极坐标图出现两种颜色，两者之间的 4 个方向 κ = 0；把 k₂ 拖到 0 就是圆筒。</figcaption>
+<script>
+(function(){
+const root=document.currentScript.closest('figure');
+const G=root.querySelector('.f-add-curvtab-g'), ro=root.querySelector('.f-add-curvtab-ro');
+const ids=['k1','k2','ph','th'], el={}; ids.forEach(k=>{el[k]=root.querySelector('.f-add-curvtab-'+k);el[k].addEventListener('input',draw);});
+const N=(v,d)=>v.toFixed(d===undefined?3:d);
+function draw(){
+ const k1=parseFloat(el.k1.value), k2=parseFloat(el.k2.value), ph=parseFloat(el.ph.value)*Math.PI/180, th=parseFloat(el.th.value)*Math.PI/180;
+ const c=Math.cos(ph), s=Math.sin(ph);
+ const fxx=k1*c*c+k2*s*s, fyy=k1*s*s+k2*c*c, fxy=(k1-k2)*s*c;
+ const kap=t=>{const a=Math.cos(t),b=Math.sin(t);return fxx*a*a+2*fxy*a*b+fyy*b*b;};
+ let g='';
+ // 左：等高线（行进方格）
+ const C1x=90,C1y=110,R1=80, Q=(x,y)=>0.5*(fxx*x*x+2*fxy*x*y+fyy*y*y);
+ g+=`<rect class="fr" x="10" y="30" width="160" height="160"/><text class="lt" x="10" y="20">密切抛物面俯视</text>`;
+ const n=48, lv=[-0.9,-0.5,-0.2,-0.05,0.05,0.2,0.5,0.9];
+ let paths={cp:'',cn:''};
+ for(const L of lv){let d='';for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x0=-1+2*i/n,y0=-1+2*j/n,h=2/n;const v=[Q(x0,y0)-L,Q(x0+h,y0)-L,Q(x0+h,y0+h)-L,Q(x0,y0+h)-L];const P=[[x0,y0],[x0+h,y0],[x0+h,y0+h],[x0,y0+h]];const pts=[];for(let e=0;e<4;e++){const a=v[e],b=v[(e+1)%4];if((a<0)!==(b<0)){const t=a/(a-b);pts.push([P[e][0]+t*(P[(e+1)%4][0]-P[e][0]),P[e][1]+t*(P[(e+1)%4][1]-P[e][1])]);}}for(let q=0;q+1<pts.length;q+=2)d+=`M${(C1x+pts[q][0]*R1).toFixed(1)} ${(C1y-pts[q][1]*R1).toFixed(1)}L${(C1x+pts[q+1][0]*R1).toFixed(1)} ${(C1y-pts[q+1][1]*R1).toFixed(1)}`;}paths[L>0?'cp':'cn']+=d;}
+ g+=`<path class="cp" d="${paths.cp}"/><path class="cn" d="${paths.cn}"/>`;
+ g+=`<g clip-path="url(#f-add-curvtab-c1)"><line class="pd" x1="${C1x-R1*1.4*c}" y1="${C1y+R1*1.4*s}" x2="${C1x+R1*1.4*c}" y2="${C1y-R1*1.4*s}"/><line class="pd" x1="${C1x+R1*1.4*s}" y1="${C1y+R1*1.4*c}" x2="${C1x-R1*1.4*s}" y2="${C1y-R1*1.4*c}"/>`;
+ g+=`<line class="cut" x1="${C1x-R1*1.4*Math.cos(th)}" y1="${C1y+R1*1.4*Math.sin(th)}" x2="${C1x+R1*1.4*Math.cos(th)}" y2="${C1y-R1*1.4*Math.sin(th)}"/></g>`;
+ // 中：极坐标图
+ const C2x=270,C2y=110,R2=75, km=Math.max(Math.abs(k1),Math.abs(k2),0.5);
+ g+=`<text class="lt" x="190" y="20">κ(θ) 极坐标图</text><circle cx="${C2x}" cy="${C2y}" r="${R2}" class="c0"/><line class="ax" x1="${C2x-R2-6}" x2="${C2x+R2+6}" y1="${C2y}" y2="${C2y}"/><line class="ax" y1="${C2y-R2-6}" y2="${C2y+R2+6}" x1="${C2x}" x2="${C2x}"/>`;
+ let dp='',dn='',prev=null;
+ for(let i=0;i<=360;i++){const t=i*Math.PI/180,k=kap(t),r=Math.abs(k)/km*R2,x=C2x+r*Math.cos(t),y=C2y-r*Math.sin(t),sg=k>=0;const seg=(prev&&prev.sg===sg?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);if(sg)dp+=seg;else dn+=seg;if(prev&&prev.sg!==sg){if(sg)dp=dp.slice(0,dp.length-seg.length)+'M'+x.toFixed(1)+' '+y.toFixed(1);else dn=dn.slice(0,dn.length-seg.length)+'M'+x.toFixed(1)+' '+y.toFixed(1);}prev={sg};}
+ g+=`<path class="pp" d="${dp}"/><path class="pn" d="${dn}"/>`;
+ g+=`<line class="pd" x1="${C2x-R2*c}" y1="${C2y+R2*s}" x2="${C2x+R2*c}" y2="${C2y-R2*s}"/><line class="pd" x1="${C2x+R2*s}" y1="${C2y+R2*c}" x2="${C2x-R2*s}" y2="${C2y-R2*c}"/>`;
+ const kt=kap(th), rt=Math.abs(kt)/km*R2;
+ g+=`<line class="cut" x1="${C2x}" y1="${C2y}" x2="${(C2x+rt*Math.cos(th)).toFixed(1)}" y2="${(C2y-rt*Math.sin(th)).toFixed(1)}"/><circle class="dot" cx="${(C2x+rt*Math.cos(th)).toFixed(1)}" cy="${(C2y-rt*Math.sin(th)).toFixed(1)}" r="3"/>`;
+ g+=`<text class="lt" x="${C2x+R2-2}" y="${C2y+R2+16}" text-anchor="end">虚圆 |κ| = ${N(km,2)}</text>`;
+ // 右：截线与密切圆
+ const C3x=450,C3y=110,S3=70;
+ g+=`<text class="lt" x="370" y="20">沿 u 的截线</text><rect class="fr" x="370" y="30" width="160" height="160"/><line class="ax" x1="372" x2="528" y1="${C3y}" y2="${C3y}"/>`;
+ let sd='';for(let i=0;i<=80;i++){const t=-1.1+2.2*i/80;sd+=(i?'L':'M')+(C3x+t*S3).toFixed(1)+' '+(C3y-0.5*kt*t*t*S3).toFixed(1);}
+ g+=`<g clip-path="url(#f-add-curvtab-c3)"><path class="sec" d="${sd}"/>`;
+ if(Math.abs(kt)>0.02)g+=`<circle class="oc" cx="${C3x}" cy="${(C3y-S3/kt).toFixed(1)}" r="${(S3/Math.abs(kt)).toFixed(1)}"/>`;
+ g+=`</g><circle class="dot" cx="${C3x}" cy="${C3y}" r="3"/>`;
+ G.innerHTML=g;
+ const k45=(fxx+fyy)/2+fxy;
+ ro.innerHTML=`H = [[${N(fxx)}, ${N(fxy)}], [${N(fxy)}, ${N(fyy)}]]　κ(θ) = ${N(kt)}　半径 1/|κ| = ${Math.abs(kt)>1e-6?N(1/Math.abs(kt)):'∞'}<br>45° 方向：(f_xx + f_yy)/2 + f_xy = ${N(k45)}　两主曲率之积 det H = ${N(fxx*fyy-fxy*fxy)}　平均曲率 tr H / 2 = ${N((fxx+fyy)/2)}`;
+}
+draw();
+})();
+</script>
+</figure>
+<p>二维中与密切圆真正对应的是密切抛物面 z ≈ ½(k₁x² + k₂y²)，即 ½ dᵀHd 描出的形状；各方向的密切圆是它被竖直切出的截线的密切圆。球面在所有方向的曲率相同，而一般曲面的点上 k₁ ≠ k₂，所以一般不存在与曲面二阶贴合的密切球，只有 k₁ = k₂ 的脐点（例如球面上任一点）才有。n 维时有 n 个互相垂直的主方向、n 个主曲率，H 为 n×n。</p>
+<p>以上的前提是切平面水平。一维中曲线 y = f(x) 的曲率为 κ = |f″| / (1 + f′²)^(3/2)，只有 f′ = 0 处 κ 才等于 |f″|；切线倾斜时 f″ 会夸大或低估真实弯曲，因为坐标轴与曲线没有对齐。二维的一般情形用形状算子</p>
+<pre class="txt"><code>S = I⁻¹ · II</code></pre>
+<p>第二基本形式 II 与局部曲率矩阵类似，度量曲面沿法线方向弯了多少；第一基本形式 I 是曲面上的度规，修正坐标格子不是正方形带来的扭曲。局部曲率矩阵是 I 恰为单位矩阵（切平面水平、坐标对齐）时的特例；I 与弯曲空间积分所用的度规 g 是同一个量（见 <a href="derivative.html#弯曲空间中的微积分">弯曲空间中的微积分</a>）。在极小、极大、鞍点处 ∇f = 0，局部曲率矩阵就是精确的密切圆曲率表，这也正是优化中关心的情形。</p>
+<p>外在曲率与内在曲率。局部曲率矩阵与形状算子描述曲面在外部空间中如何弯曲，是外在曲率：纸卷成圆筒，主曲率为 (1/r, 0)，从外部看是弯的。内在曲率只问曲面上的距离和角度能否察觉弯曲：圆筒上测量不出任何变化，平行移动一圈也不转角，内在曲率为零。两者在两主曲率之积处交汇：圆筒的 1/r × 0 = 0，与内在曲率一致；绝妙定理指出，主曲率单独是外在量，乘积却是内在量。度规曲率张量是这一思想在高维的推广，由度规的二阶导数计算，而不是由函数的二阶导数计算。</p>
+<p>Houdini 中的对应：Measure SOP 的曲率选项（主曲率、两主曲率之积、平均曲率）计算的是形状算子的特征值（见 <a href="../geo/gradient-normal.html#measure-sop-的曲率与形状算子">Measure SOP 的曲率与形状算子</a>）。SDF 的梯度长度恒为 1，它的局部曲率矩阵限制在切平面上的部分直接给出表面主曲率，不需要形状算子修正，所以在 VDB 上用 SDF 的二阶差分估计表面曲率是常见做法（见 <a href="../gas/tension.html#曲率从-sdf-到局部曲率矩阵">表面张力</a>）。</p>
 <h2 id="例子f-3x²-2xy-5y²">例子：f = 3x² + 2xy + 5y²</h2>
 <pre class="txt"><code>∂f/∂x = 6x + 2y     →  f_xx = 6
 ∂f/∂y = 2x + 10y    →  f_yy = 10
@@ -422,7 +600,7 @@ det(H − λI) = (6 − λ)(10 − λ) − 4 = λ² − 16λ + 56 = 0
 f_yy ≈ [ f(x, y+h) − 2f(x, y) + f(x, y−h) ] / h²
 f_xy ≈ [ f(x+h, y+h) − f(x−h, y+h) − f(x+h, y−h) + f(x−h, y−h) ] / (4h²)</code></pre>
 <p>五点差分模板本质上是离散局部曲率矩阵之迹的展开：把 f_xx 与 f_yy 相加（取迹），合并同类项即得标准五点模板。差分模板如何成为稀疏矩阵的一行，见 <a href="finite-diff.html">插值权重、差分模板、稀疏矩阵的一行</a>。</p>
-<p>下图是曲面 z = f(x, y) 上一点的切平面、两个主方向的密切圆、密切抛物面，以及曲面下用柱体累加的体积。拖动旋转、调整点的位置，观察主曲率 k₁、k₂ 及其乘积的变化。两个主曲率就是局部曲率矩阵的两个特征值，两个主方向就是它的两个特征向量；k₁·k₂ 是局部曲率矩阵的行列式，判定碗、山顶还是马鞍。</p>
+<p>下图是曲面 z = f(x, y) 上一点的切平面、两个主方向的密切圆、密切抛物面，以及曲面下用柱体累加的体积。拖动旋转、调整点的位置，观察主曲率 k₁、k₂ 及其乘积的变化。在切平面水平的点上，两个主曲率就是局部曲率矩阵的两个特征值，两个主方向就是它的两个特征向量，k₁·k₂ 是局部曲率矩阵的行列式，判定碗、山顶还是马鞍；切平面倾斜时要改用形状算子（见 <a href="#局部曲率矩阵即各方向的密切圆曲率表">局部曲率矩阵即各方向的密切圆曲率表</a>）。</p>
 <figure class="ixf box"><span class="tag">交互图 · 密切圆与主曲率</span><div class="ixw" style="--h:760px"><iframe src="../ix/osculating-circles.html" title="密切圆与主曲率" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>切平面对应一阶（局部拉伸矩阵）那一层；密切抛物面对应二阶（局部曲率矩阵）那一层。可以直接在图中点击、拖动；框的下沿可以向下拉高。<a href="../ix/osculating-circles.html">单独打开</a></figcaption></figure>
 <h2 id="对位置求导而不是对时间">对位置求导，而不是对时间</h2>
 <p>在模拟中，这两个矩阵是对位置求导，不是对时间求导。它们描述能量（或约束）随坐标如何变化：梯度是沿某方向移动一点时能量的增量（负梯度就是弹力），局部曲率矩阵是弹力本身变化的快慢（刚度）。它们按当前构型计算：每次迭代在当前位置现算、用完即弃，不按时间存储。它们只依赖与该点相连的边、三角形、四面体，这是逐顶点并行的前提。单根弹簧：梯度 k(d − L)·n；局部曲率矩阵 k·n·nᵀ + k(1 − L/d)(I − n·nᵀ)，后一项是几何刚度，作用于垂直方向。</p>
