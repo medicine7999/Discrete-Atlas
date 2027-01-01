@@ -151,7 +151,30 @@ figcaption{color:var(--mute)}
 <h2 id="射线求交intersect-与-ray-sop">射线求交：intersect() 与 Ray SOP</h2>
 <p>VEX 的 intersect() 与 Ray SOP 都通过 GU_RayIntersect 类做射线查询，核心调用 sendRay() / intersectPrim() 共用同一套 BVH 遍历逻辑。</p>
 <p>这棵 BVH 不在创建多边形时生成，而是在第一次需要射线查询时懒构建；建好后被缓存，直到几何体被修改（增删点或拓扑变化）才失效。</p>
-<p>Houdini 中“投影”的标准定义是：沿法线、沿固定方向或取最近距离，把点投到另一几何体的表面上。前两种是射线求交，最后一种是最近点查询（xyzdist / minpos），Ray SOP 的 Minimum Distance 模式即后者。</p>
+<p>Houdini 中“投影”的标准定义是：沿法线、沿固定方向或取最近距离，把点投到另一几何体的表面上。前两种是射线求交，最后一种是最近点查询（xyzdist / minpos），Ray SOP 的 Minimum Distance 模式即后者。</p><p>射线求交的剪枝与最近点查询同构：遍历时维护当前最近命中参数 t*，子盒按射线进入盒子的参数 t_in 由小到大访问，t_in ≥ t* 的盒子整棵跳过。近处先命中，t* 越早收紧，后面的盒子越容易剪掉。两者都是分支限界，区别只在下界：最近点查询用查询点到盒子的最小距离，射线查询用射线进入盒子的参数。只要判断有没有遮挡（阴影射线）时，命中任意一个图元即可停止，不必找最近的。</p><figure class="f-prunecmp box"><span class="tag">图 · 最近点查询与射线查询的剪枝</span><style>
+.f-prunecmp{margin:2.2em 0;padding:34px 20px 18px}
+.f-prunecmp svg{width:100%;height:auto;display:block}
+.f-prunecmp .rt{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:6 4}
+.f-prunecmp .bx{fill:none;stroke-width:1.3}
+.f-prunecmp .bx.on{stroke:var(--acc);fill:var(--hov)}
+.f-prunecmp .bx.cut{stroke:var(--faint);stroke-dasharray:3 3;fill:var(--plane)}
+.f-prunecmp .tr{fill:none;stroke:var(--mute);stroke-width:1.1}
+.f-prunecmp .tr.hit{stroke:var(--acc);fill:var(--accfill);fill-opacity:.35}
+.f-prunecmp .tr.fd{stroke:var(--faint)}
+.f-prunecmp .rg{fill:none;stroke:var(--acc);stroke-width:1.1;stroke-dasharray:5 4}
+.f-prunecmp .ds{stroke-width:1.2;fill:none}
+.f-prunecmp .ds.on{stroke:var(--acc)}
+.f-prunecmp .ds.lb{stroke:var(--faint);stroke-dasharray:3 3}
+.f-prunecmp .ry{stroke:var(--acc);stroke-width:1.8;fill:none}
+.f-prunecmp .ryf{stroke:var(--faint);stroke-width:1.2;stroke-dasharray:4 4;fill:none}
+.f-prunecmp .ax{stroke:var(--rule);stroke-width:1;fill:none}
+.f-prunecmp .tk{stroke:var(--mute);stroke-width:1;fill:none}
+.f-prunecmp .qp{fill:var(--ink)}.f-prunecmp .hp{fill:var(--acc)}.f-prunecmp .lp{fill:var(--faint)}
+.f-prunecmp text{font:12.5px var(--sans,sans-serif);fill:var(--mute);text-anchor:middle}
+.f-prunecmp .ti{font-size:14px;fill:var(--ink)}
+.f-prunecmp .lk{fill:var(--ink)}.f-prunecmp .la{fill:var(--acc)}.f-prunecmp .lc{fill:var(--faint)}
+.f-prunecmp figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding-top:10px}
+</style><svg viewBox="0 0 640 300" role="img" aria-label="左：最近点查询按盒子到查询点的最小距离由近到远展开，当前最优距离 d* 收紧后，距离下界大于 d* 的盒子整块剪掉；右：射线查询按射线进入盒子的参数由小到大展开，进入参数大于最近命中 t* 的盒子整块剪掉"><defs><marker id="pc-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9" fill="none" stroke="var(--acc)" stroke-width="1.6"/></marker><marker id="pc-ahf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1L9 5L0 9" fill="none" stroke="var(--faint)" stroke-width="1.6"/></marker></defs><text class="ti" x="160" y="30">最近点查询</text><rect class="rt" x="30" y="48" width="260" height="124" rx="6"/><rect class="bx on" x="40" y="58" width="110" height="104" rx="4"/><rect class="bx cut" x="170" y="58" width="110" height="104" rx="4"/><path class="tr " d="M95 70L78.0 100L112.0 100Z"/><path class="tr hit" d="M70 114L55.0 144L85.0 144Z"/><path class="tr fd" d="M200 70L185.0 100L215.0 100Z"/><path class="tr fd" d="M255 110L240.0 142L270.0 142Z"/><circle class="rg" cx="95" cy="216" r="70.7"/><path class="ds on" d="M95 216L85 144"/><path class="ds lb" d="M95 216L170 162"/><circle class="hp" cx="85" cy="144" r="3.2"/><circle class="qp" cx="95" cy="216" r="4.5"/><circle class="lp" cx="170" cy="162" r="2.6"/><text class="la" x="102" y="192" style="text-anchor:start">d*</text><text class="lk" x="103" y="230" style="text-anchor:start">查询点 P</text><text class="lc" x="182" y="196" style="text-anchor:start">盒距下界 &gt; d*</text><text class="lc" x="212" y="148">整块剪掉</text><text class="ti" x="480" y="30">射线查询</text><rect class="rt" x="350" y="48" width="260" height="124" rx="6"/><rect class="bx on" x="360" y="58" width="110" height="104" rx="4"/><rect class="bx cut" x="490" y="58" width="110" height="104" rx="4"/><path class="tr " d="M392 66L377.0 92L407.0 92Z"/><path class="tr hit" d="M420 95L400.0 125L440.0 125Z"/><path class="tr fd" d="M528 66L515.0 90L541.0 90Z"/><path class="tr fd" d="M565 95L545.0 125L585.0 125Z"/><path class="ry" d="M336 110H410"/><path class="ryf" d="M410 110H626" marker-end="url(#pc-ahf)"/><circle class="qp" cx="336" cy="110" r="4.5"/><circle class="hp" cx="410" cy="110" r="3.2"/><circle class="lp" cx="490" cy="110" r="2.6"/><circle class="lp" cx="360" cy="110" r="2.6"/><text class="lk" x="336" y="94">O</text><text class="la" x="410" y="150">最近命中 t*</text><text class="lc" x="545" y="148">t_in &gt; t*，剪掉</text><path class="tk" d="M360 178V190M490 178V190M410 178V190"/><text class="lc" x="360" y="205">t_in(左盒)</text><text class="la" x="410" y="222">t*</text><text class="lc" x="490" y="205">t_in(右盒)</text><path class="ax" d="M336 184H626"/></svg><figcaption>两种查询是同一套分支限界，只换了下界。左：子盒按到查询点 P 的最小距离由近到远展开，先在近盒里找到最近点，d*（虚线圆的半径）随之收紧；右盒到 P 的距离下界（灰色虚线）大于 d*，里面的三角形一个都不用测。右：子盒按射线进入参数 t_in 由小到大展开，先在左盒命中三角形得到 t*；右盒的 t_in 已大于 t*，即使盒里的三角形也在射线上，命中点也只会更远，整块剪掉。下方数轴是射线参数。</figcaption></figure>
 <h2 id="四个问题">四个问题定位任何空间结构</h2>
 <p>kd-tree 与 BVH 代表两种思想：按空间划分与按物体划分，两者可以结合。空间哈希、VDB、kd-tree、BVH 等结构可以按出发点归类：BVH 从物体出发，kd-tree 从空间二分出发，标准均匀网格从固定的空间格子出发，SPGrid 从系统内存出发；VDB 的最外层（根）针对内存管理。VDB 的叶子并不从物体出发，它的边界只由坐标决定。把这些出发点收拢成四个问题，任何结构都能定位：</p>
 <ul>

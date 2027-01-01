@@ -58,18 +58,18 @@ button.on{background:var(--acc);border-color:var(--acc);color:#fff}
   <label class="chk" for="lvl"><input id="lvl" type="checkbox">&nbsp;显示遍历停下的层级（大盒子 = 上层节点）</label></div>
 </div>
 <div class="grid">
- <div class="pane"><h4><code>pcfind</code>点 BVH · 紧包围盒</h4><div class="cv" id="cvB"></div><div class="lg" id="lgB"></div></div>
- <div class="pane"><h4><code>pcopen</code>KD 树 · 平面切满空间</h4><div class="cv" id="cvK"></div><div class="lg" id="lgK"></div></div>
+ <div class="pane"><h4>点 BVH · 紧包围盒</h4><div class="cv" id="cvB"></div><div class="lg" id="lgB"></div></div>
+ <div class="pane"><h4>KD 树 · 平面切满空间</h4><div class="cv" id="cvK"></div><div class="lg" id="lgK"></div></div>
  <div class="pane"><h4><code>pgfind</code>均匀格子 · 边长 divsize</h4><div class="cv" id="cvG"></div><div class="lg" id="lgG"></div></div>
 </div>
 <div class="bars">
  <div class="bar"><div>球内真实点数</div><div class="track"><div class="fill" id="b0" style="background:var(--blue)"></div><span class="num" id="n0"></span></div></div>
- <div class="bar"><div>pcfind · BVH 测距</div><div class="track"><div class="fill" id="b1" style="background:var(--green)"></div><span class="num" id="n1"></span></div></div>
- <div class="bar"><div>pcopen · KD 树 测距</div><div class="track"><div class="fill" id="b2" style="background:var(--amber)"></div><span class="num" id="n2"></span></div></div>
+ <div class="bar"><div>点 BVH 测距</div><div class="track"><div class="fill" id="b1" style="background:var(--green)"></div><span class="num" id="n1"></span></div></div>
+ <div class="bar"><div>KD 树 测距</div><div class="track"><div class="fill" id="b2" style="background:var(--amber)"></div><span class="num" id="n2"></span></div></div>
  <div class="bar"><div>pgfind · 格子 测距</div><div class="track"><div class="fill" id="b3" style="background:var(--acc)"></div><span class="num" id="n3"></span></div></div>
 </div>
 <div class="ok" id="ok"></div>
-<div class="note">三个视图共用一台相机：拖动旋转，滚轮或双指缩放。pcfind 对应点 BVH，pcopen 对应 KD 树，pgfind 对应边长为 divsize 的均匀格子；两种树的叶子容量都是 8 点。</div>
+<div class="note">三个视图共用一台相机：拖动旋转，滚轮或双指缩放。两种树的叶子容量都是 8 点；均匀格子是 pgfind 使用的结构，格子边长即 divsize。</div>
 </div>
 
 <script id="algo">
