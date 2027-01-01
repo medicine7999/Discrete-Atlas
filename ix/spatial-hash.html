@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>空间哈希：撞桶与排序分桶</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--blues:rgba(90,163,214,.13);--green:#4dab9a;--amber:#d9a54a;--ambs:rgba(217,165,74,.16);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.sl input{width:120px;accent-color:var(--acc)}
+.sl b{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--head);min-width:3.2em}
+.sep{width:1px;height:24px;background:var(--line)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:12px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.gl{stroke:var(--line);stroke-width:1}
+.qc{fill:var(--blues);stroke:var(--blue);stroke-width:1.4}
+.cc{fill:var(--ambs);stroke:var(--amber);stroke-width:1;stroke-dasharray:3 2}
+.pt{fill:var(--faint)}
+.pt.nb{fill:var(--acc)}
+.pt.in{fill:var(--blue)}
+.pt.col{fill:var(--amber)}
+.qr{fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 3}
+.qp{fill:var(--head);stroke:var(--bg);stroke-width:1.5;cursor:move}
+.lbl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.lbl.h{fill:var(--head)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:6px}
+.sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 16px ui-monospace,Menlo,Consolas,monospace;color:var(--head)}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.st b{color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button data-m="hash" class="on">空间哈希</button><button data-m="sort">排序分桶</button>
+<span class="sep"></span>
+<label class="sl">桶数 M <input id="m" type="range" min="2" max="10" step="0.25" value="6"><b id="mv"></b></label>
+<label class="sl">半径 r = 格子边长 <input id="r" type="range" min="24" max="64" step="2" value="40"><b id="rv"></b></label>
+<label class="sl">点数 <input id="n" type="range" min="150" max="900" step="25" value="420"><b id="nv"></b></label>
+</div>
+<div class="pane"><h4>空间：拖动或点击移动查询点，查询看它所在格子及周围 3 × 3 格</h4><svg id="sp" viewBox="0 0 480 320"></svg>
+<div class="lg"><span><i class="sw" style="background:var(--acc)"></i>真邻居（距离 ≤ r）</span><span><i class="sw" style="background:var(--blue)"></i>3 × 3 格内、距离 &gt; r</span><span id="lgc"><i class="sw" style="background:var(--amber)"></i>撞桶带进来的远处候选</span><span><i class="sw" style="background:var(--faint)"></i>未取出</span></div></div>
+<div class="pane"><h4 id="ah"></h4><svg id="ar" viewBox="0 0 480 120"></svg></div>
+<div class="kv"><div><span>取出的候选点</span><b id="k1">0</b></div><div><span>真邻居</span><b id="k2">0</b></div><div><span>撞桶带来的多余测距</span><b id="k3">0</b></div><div><span>3 × 3 格内超出半径</span><b id="k4">0</b></div></div>
+<div class="st" id="st"></div>
+</div>
+
+<script id="algo">
+// 纯计算：撒点、格坐标、哈希到桶、两种取候选的方式。无 DOM 依赖。
+var SH=(function(){
+const W=480,H=320;
+function points(n,seed){let s=seed;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const P=[];
+  // 三团高斯加均匀背景，使格子占用不均
+  const C=[[130,110,46],[330,200,60],[250,80,30]];
+  for(let i=0;i<n;i++){let x,y;if(i%3===0){x=rnd()*W;y=rnd()*H}else{const c=C[i%C.length];do{const u=Math.max(rnd(),1e-9),v=rnd(),m=Math.sqrt(-2*Math.log(u));x=c[0]+c[2]*m*Math.cos(6.2832*v);y=c[1]+c[2]*m*Math.sin(6.2832*v)}while(x<0||x>=W||y<0||y>=H)}P.push([x,y])}
+  return P}
+// h = ((i·73856093) xor (j·19349663) xor (k·83492791)) mod M，这里 k = 0
+const hash=(i,j,M)=>((Math.imul(i,73856093)^Math.imul(j,19349663))>>>0)%M;
+function run(P,c,M,q,mode){
+  const nx=Math.ceil(W/c),ny=Math.ceil(H/c),r=c,r2=r*r;
+  const cell=P.map(p=>[Math.floor(p[0]/c),Math.floor(p[1]/c)]);
+  const qi=Math.floor(q[0]/c),qj=Math.floor(q[1]/c);
+  const inQ=(i,j)=>Math.abs(i-qi)<=1&&Math.abs(j-qj)<=1;
+  const cls=new Array(P.length).fill(0); // 0 未取出 1 3×3 内超半径 2 真邻居 3 撞桶候选
+  const out={nx,ny,qi,qj,cls,cand:0,nb:0,extra:0,far:0};
+  const d2=k=>{const dx=P[k][0]-q[0],dy=P[k][1]-q[1];return dx*dx+dy*dy};
+  if(mode==='hash'){
+    const buckets=Array.from({length:M},()=>[]);
+    P.forEach((p,k)=>buckets[hash(cell[k][0],cell[k][1],M)].push(k));
+    const qb=new Set(),cellB=[];
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const b=hash(qi+di,qj+dj,M);qb.add(b);cellB.push([qi+di,qj+dj,b])}
+    out.buckets=buckets;out.qb=qb;out.cellB=cellB;
+    for(const b of qb)for(const k of buckets[b]){out.cand++;
+      if(inQ(cell[k][0],cell[k][1])){if(d2(k)<=r2){cls[k]=2;out.nb++}else{cls[k]=1;out.far++}}else{cls[k]=3;out.extra++}}
+    // 哪些非查询格子撞进了查询桶（只记有点的）
+    const cc=new Map();P.forEach((p,k)=>{if(cls[k]===3)cc.set(cell[k][0]+','+cell[k][1],cell[k])});out.collCells=[...cc.values()];
+  }else{
+    // 排序分桶：格子编号 id = i + j·nx，按 id 排序，cellStart / cellEnd 为每格的连续区间
+    const id=cell.map(([i,j])=>i+j*nx),ord=P.map((_,k)=>k).sort((a,b)=>id[a]-id[b]||a-b);
+    const start=new Int32Array(nx*ny).fill(-1),end=new Int32Array(nx*ny).fill(-1);
+    ord.forEach((k,s)=>{const t=id[k];if(start[t]<0)start[t]=s;end[t]=s+1});
+    const ranges=[];
+    for(let j=Math.max(0,qj-1);j<=Math.min(ny-1,qj+1);j++){const i0=Math.max(0,qi-1),i1=Math.min(nx-1,qi+1);
+      let a=-1,b=-1;for(let i=i0;i<=i1;i++){const t=i+j*nx;if(start[t]>=0){if(a<0)a=start[t];b=end[t]}}
+      ranges.push({j,i0,i1,a,b})}
+    out.ord=ord;out.ranges=ranges;out.id=id;
+    for(const R of ranges)if(R.a>=0)for(let s=R.a;s<R.b;s++){const k=ord[s];out.cand++;if(d2(k)<=r2){cls[k]=2;out.nb++}else{cls[k]=1;out.far++}}
+  }
+  return out}
+function brute(P,q,r){const o=[];P.forEach((p,k)=>{if((p[0]-q[0])**2+(p[1]-q[1])**2<=r*r)o.push(k)});return o}
+return {W,H,points,hash,run,brute};
+})();
+if(typeof module!=='undefined')module.exports=SH;
+</script>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const $=id=>document.getElementById(id),sp=$('sp'),ar=$('ar');
+let mode='hash',P,q=[205,150];
+const S=()=>({M:Math.round(2**(+$('m').value)),c:+$('r').value,n:+$('n').value});
+function regen(){P=SH.points(S().n,7);draw()}
+function draw(){
+  const {M,c}=S();$('mv').textContent=M;$('rv').textContent=c;$('nv').textContent=P.length;
+  const R=SH.run(P,c,M,q,mode);
+  sp.innerHTML='';
+  const gC=mk('g',{},sp);
+  // 撞桶格子 / 查询格子
+  if(mode==='hash')R.collCells.forEach(([i,j])=>mk('rect',{class:'cc',x:i*c,y:j*c,width:c,height:c},gC));
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)mk('rect',{class:'qc',x:(R.qi+di)*c,y:(R.qj+dj)*c,width:c,height:c},gC);
+  const gL=mk('g',{},sp);
+  for(let i=0;i<=R.nx;i++)mk('line',{class:'gl',x1:Math.min(i*c,480),y1:0,x2:Math.min(i*c,480),y2:320},gL);
+  for(let j=0;j<=R.ny;j++)mk('line',{class:'gl',x1:0,y1:Math.min(j*c,320),x2:480,y2:Math.min(j*c,320)},gL);
+  if(mode==='hash'){ // 每个查询格子标出它的桶号
+    R.cellB.forEach(([i,j,b])=>{const t=mk('text',{class:'lbl h',x:i*c+3,y:j*c+11},sp);t.textContent=b});
+    R.collCells.forEach(([i,j])=>{const t=mk('text',{class:'lbl',x:i*c+3,y:j*c+11,style:'fill:var(--amber)'},sp);t.textContent=SH.hash(i,j,M)});
+  }
+  const gP=mk('g',{},sp),cn=['pt','pt in','pt nb','pt col'];
+  P.forEach((p,k)=>mk('circle',{class:cn[R.cls[k]],cx:p[0].toFixed(1),cy:p[1].toFixed(1),r:R.cls[k]?2.9:2.2},gP));
+  mk('circle',{class:'qr',cx:q[0],cy:q[1],r:c},sp);
+  const qp=mk('circle',{class:'qp',cx:q[0],cy:q[1],r:6},sp);
+  $('lgc').style.display=mode==='hash'?'':'none';
+  drawArray(R,M);
+  $('k1').textContent=R.cand;$('k2').textContent=R.nb;$('k3').textContent=R.extra;$('k4').textContent=R.far;
+  const truth=SH.brute(P,q,c).length,occ=new Set(P.map(p=>Math.floor(p[0]/c)+','+Math.floor(p[1]/c))).size;
+  const chk=truth===R.nb?`真邻居 = 暴力逐点结果 ${truth}`:`不一致：暴力 ${truth}`;
+  $('st').innerHTML=mode==='hash'
+    ?`查询格 (${R.qi}, ${R.qj})，h = ((i·73856093) xor (j·19349663)) mod ${M}（k = 0 截面）\n9 个格子落进 ${R.qb.size} 个不同的桶；有点的格子 ${occ} 个，平均每桶 ${(occ/M).toFixed(2)} 个格子\n测距 ${R.cand} 次，其中 <b>${R.extra}</b> 次来自撞桶的远处格子；${chk}`
+    :`查询格 (${R.qi}, ${R.qj})，格子编号 = i + j·${R.nx}，点按编号排序后每格占一段连续区间 [cellStart, cellEnd)\n3 × 3 格按行拼成 ${R.ranges.filter(x=>x.a>=0).length} 段连续区间，没有撞桶，测距 ${R.cand} 次；${chk}`;
+}
+function drawArray(R,M){
+  ar.innerHTML='';
+  if(mode==='hash'){
+    $('ah').textContent=`桶数组（M = ${M}）：柱高 = 桶里的点数，蓝框 = 查询读取的桶；读取桶里的点不分来源，一并取出`;
+    const w=480/M,mx=Math.max(1,...R.buckets.map(b=>b.length)),H=96;
+    R.buckets.forEach((b,k)=>{const x=k*w,on=R.qb.has(k);
+      let own=0,col=0;if(on)b.forEach(i=>{R.cls[i]===3?col++:own++});
+      const h=b.length/mx*H;
+      if(!on){if(b.length)mk('rect',{x:x+w*0.1,y:100-h,width:Math.max(w*0.8,0.6),height:h,fill:'var(--faint)'},ar)}
+      else{const h1=own/mx*H,h2=col/mx*H;
+        mk('rect',{x:x+w*0.1,y:100-h1,width:Math.max(w*0.8,0.6),height:h1,fill:'var(--blue)'},ar);
+        mk('rect',{x:x+w*0.1,y:100-h1-h2,width:Math.max(w*0.8,0.6),height:h2,fill:'var(--amber)'},ar);
+        mk('rect',{x:x,y:2,width:Math.max(w,1.2),height:99,fill:'none',stroke:'var(--blue)','stroke-width':1},ar)}});
+    mk('line',{x1:0,y1:100.5,x2:480,y2:100.5,stroke:'var(--rule)'},ar);
+    mk('text',{class:'lbl',x:0,y:114},ar).textContent='0';mk('text',{class:'lbl',x:480,y:114,'text-anchor':'end'},ar).textContent=M-1;
+    mk('text',{class:'lbl',x:240,y:114,'text-anchor':'middle'},ar).textContent='桶号';
+  }else{
+    $('ah').textContent='按格子编号排好序的点下标数组：每根竖线是一个点，蓝色括线是 3 × 3 格对应的连续区间';
+    const n=R.ord.length,w=480/n;
+    R.ord.forEach((k,s)=>{const c=R.cls[k];mk('rect',{x:s*w,y:30,width:Math.max(w*0.85,0.5),height:44,fill:c===2?'var(--acc)':c===1?'var(--blue)':'var(--faint)',opacity:c?1:.6},ar)});
+    R.ranges.forEach(g=>{if(g.a<0)return;const x0=g.a*w,x1=g.b*w;
+      mk('path',{d:`M${x0} 24 V18 H${x1} V24`,fill:'none',stroke:'var(--blue)','stroke-width':1.4},ar);
+      const t=mk('text',{class:'lbl h',x:(x0+x1)/2,y:13,'text-anchor':'middle'},ar);t.textContent=`j=${g.j}`;
+      mk('text',{class:'lbl',x:x0,y:90,'text-anchor':'middle'},ar).textContent=g.a;
+      mk('text',{class:'lbl',x:x1,y:104,'text-anchor':'middle'},ar).textContent=g.b});
+    mk('text',{class:'lbl',x:0,y:116},ar).textContent='0';mk('text',{class:'lbl',x:480,y:116,'text-anchor':'end'},ar).textContent=n;
+  }
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));$('m').disabled=mode!=='hash';draw()}));
+$('m').addEventListener('input',draw);$('r').addEventListener('input',draw);$('n').addEventListener('input',regen);
+const pt=e=>{const p=sp.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=p.matrixTransform(sp.getScreenCTM().inverse());return [Math.min(479.9,Math.max(0,m.x)),Math.min(319.9,Math.max(0,m.y))]};
+let drag=false;
+sp.addEventListener('pointerdown',e=>{drag=true;sp.setPointerCapture(e.pointerId);q=pt(e);draw()});
+sp.addEventListener('pointermove',e=>{if(!drag)return;q=pt(e);draw()});
+sp.addEventListener('pointerup',()=>drag=false);sp.addEventListener('pointercancel',()=>drag=false);
+regen();
+})();
+</script>
+</body>
+</html>

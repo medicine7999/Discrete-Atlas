@@ -142,6 +142,7 @@ figcaption{color:var(--mute)}
 <p>小规模数据在 GPU 上反而更慢。几千个点的操作，kernel 启动与数据上传、下载的时间就超过 VEX 在 16 核 CPU 上直接算完的时间。GPU 只有在数据量大、且数据能常驻显存时才划算。COP 地形实测给出了两端的数字：COP 的裁切、模糊、重采样、重映射这类轻量节点在 GPU 上都在 1 ms 以下；同样的坡度遮罩放到 CPU 上反而慢 35 倍。</p>
 <h2 id="现在的走向是分工不是取代">现在的走向是分工，不是取代</h2>
 <p>图像与体素领域 OpenCL 已经胜出：Copernicus 的可编程节点主要是 OpenCL，求解器内部也大量使用 OpenCL。mesh 拓扑与不规则逻辑仍是 VEX 的领域。</p>
+<p>Copernicus 内部两条路径的分界正好落在几何查询上。Wrangle COP 在 CPU 上运行 VEX，可以调用 <code>xyzdist</code>、<code>primuv</code> 和 <code>nearpoint</code>，直接对几何做最近距离与参数坐标查询（这些查询依赖 CPU 端的加速结构，见 <a href="../geo/accel-ray.html#xyzdist">xyzdist</a>）；OpenCL COP 在 GPU 上运行，不能调用这些几何函数。需要高性能时，先把几何栅格化为图层，再在图像空间计算距离场，代价是精度受像素尺寸限制，且不能返回图元参数坐标。</p>
 <p>Houdini 大量采用 OpenCL 的原因：跨厂商、跨平台，并且能回退到 CPU（农场上没有显卡的节点）；mesh 与粒子求解受内存带宽限制（RTX 5070 约 670 GB/s，双通道 DDR5 约 80 到 100 GB/s，7 到 8 倍即加速上限）；轻量节点也提供 OpenCL 开关，是为了让数据常驻显存，GPU → GPU → CPU → GPU 的链路会强制一次 PCIe 往返；kernel 以 .cl 源码随 Houdini 发布、运行时编译（<code>$HFS/houdini/ocl/</code>），可读可改，Gas OpenCL 可以自写微解算器；HDK 早有 CE_Context / CE_Grid 这套基础设施。代价是 NVIDIA 对 OpenCL 的优化较弱，显存是硬上限，Apple 已弃用 OpenCL。</p>
 <p>现实的组合是：用 VEX 或 SOP 节点把拓扑整理成数组属性（例如每个点的邻居列表），再用原生 OpenCL C kernel 做密集的数值迭代。Houdini 的 OpenCL 节点可以绑定数组属性，kernel 中拿到的是一个偏移缓冲加一个数据缓冲，正好是 CSR 格式；参数全部显式写在 kernel 签名里。因此同时掌握 CPU 与 GPU 两种硬件编程范式会成为主流能力。</p>
 <h2 id="gpu-那边的对象模型context-和-kernel">GPU 那边的对象模型：context 和 kernel</h2>

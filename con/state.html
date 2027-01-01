@@ -486,6 +486,33 @@ p@orient = qmultiply(dq, p@orient);       // w 在世界空间，所以 dq 左�
 </tbody></table></div>
 <p>单位四元数本身也构成群，但它双覆盖普通旋转，q 与 −q 表示同一朝向。它与旋转矩阵是同一旋转群的两种表示，切空间都是 3 维角速度向量，只是嵌入方式不同。</p>
 <p>Houdini 中的对应很直接：angular velocity 是切空间元素，orient 是旋转群元素。每步积分 orient ← exp(½·w·Δt)·orient，即先在切空间中走一步，再经指数映射回到旋转群；上一节的 VEX（角速度乘时间步转为四元数后左乘）做的正是这件事。左乘只适用于世界系角速度，物体系角速度需要右乘。</p>
+<h2 id="刚体上一点的速度">刚体上一点的速度</h2>
+<p>刚体上任意一点的瞬时速度由 pivot 的线速度与绕 pivot 的转动合成：</p>
+<pre class="txt"><code>velocity_point = cross(angular_velocity, position − pivot) + linear_velocity</code></pre>
+<p>pivot 是刚体的旋转中心（packed 刚体的 pivot，通常取质心），linear_velocity 是 pivot 处的速度，position − pivot 就是对照表中的 r。它给出的是该点此刻沿圆周切线方向的速度。用它乘积分步长来估计该点一步内的位移，等于把一步内的转动线性化：转角 θ = |angular velocity|·Δt 较大时，切线位移 r·θ 与真实弦长 2r·sin(θ/2) 在方向上相差 θ/2，长度也偏长；θ = 50° 时方向相差 25°，长度偏长约 3%。</p>
+<figure class="f-hd-ptvel box"><span class="tag">图 · 刚体上一点的一步位移</span><style>
+.f-hd-ptvel svg{display:block;height:auto}
+.f-hd-ptvel text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.f-hd-ptvel text.k{fill:var(--ink)}
+.f-hd-ptvel text.g{fill:var(--hfl)}
+.f-hd-ptvel text.a{fill:var(--acc)}
+.f-hd-ptvel .bd0{fill:none;stroke:var(--ink);stroke-opacity:.6;stroke-width:6;stroke-linecap:round}
+.f-hd-ptvel .bd1{fill:none;stroke:var(--ink);stroke-opacity:.22;stroke-width:6;stroke-linecap:round}
+.f-hd-ptvel .arc{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.f-hd-ptvel .ang{fill:none;stroke:var(--faint)}
+.f-hd-ptvel .tg{fill:none;stroke:var(--hfl);stroke-width:1.6}
+.f-hd-ptvel .tgh{fill:var(--hfl)}
+.f-hd-ptvel .ch{fill:none;stroke:var(--acc);stroke-width:1.6}
+.f-hd-ptvel .chh{fill:var(--acc)}
+.f-hd-ptvel .pv{fill:var(--paper);stroke:var(--ink);stroke-width:1.4}
+.f-hd-ptvel .pt{fill:var(--ink)}
+</style><svg viewBox="0 0 640 230" style="width:100%" role="img" aria-label="刚体上一点：切线速度与有限旋转后的弦"><path class="bd0" d="M150 170L270 170"/><path class="bd1" d="M150 170L227.1 78.1"/><path class="arc" d="M270 170A120 120 0 0 0 227.1 78.1"/><path class="tg" d="M270.0 170.0L270.0 74.3"/><path class="tgh" d="M270.0 65.3L265.5 74.3L274.5 74.3Z"/><path class="ch" d="M270.0 170.0L230.9 86.2"/><path class="chh" d="M227.1 78.1L226.9 88.1L235.0 84.3Z"/><path class="ang" d="M184 170A34 34 0 0 0 171.9 144.0"/><text x="190" y="160">θ</text><circle class="pv" cx="150" cy="170" r="4"/><text class="k" x="140" y="190">pivot</text><circle class="pt" cx="270" cy="170" r="4"/><text class="k" x="278" y="188">p</text><circle class="pt" cx="227.1" cy="78.1" r="4"/><text class="k" x="197.1" y="70.1">p′</text><text class="g" x="280" y="69.3">切线位移</text><text x="350" y="52">θ = |angular velocity| · Δt = 50°</text><text x="350" y="73"></text><text class="g" x="350" y="94">切线位移：|w × r| · Δt = r·θ = 0.873 r</text><text class="a" x="350" y="115">有限旋转后的弦：2r·sin(θ/2) = 0.845 r</text><text x="350" y="136"></text><text x="350" y="157">两者方向相差 θ/2 = 25°，</text><text x="350" y="178">长度相差约 3%；</text><text x="350" y="199">θ 越小差别越小，</text><text x="350" y="220">θ → 0 时两者重合。</text></svg><figcaption>刚体绕 pivot 在一个积分步内转过 θ（图中略去 pivot 自身的平移，它对两种算法相同）。点 p 沿虚线圆弧走到 p′。绿色是瞬时速度乘步长，沿切线、长度 r·θ；红色是有限旋转后的位置差，即真实的弦。θ 较大时两者在方向和长度上都明显偏离。</figcaption></figure>
+<p>需要一步内的点位移或由位移定义的速度时（例如在碎块表面发射二次粒子、计算运动模糊、把碎块速度传给流体），应先按有限旋转求出该点在步末的位置，再用位置差除以积分时间：</p>
+<pre class="txt"><code>pivot_next     = pivot + linear_velocity · Δt
+position_next  = pivot_next + rotate(position − pivot, angular_velocity · Δt)
+velocity_point = (position_next − position) / Δt</code></pre>
+<p>rotate 按轴角向量 angular_velocity·Δt 做有限旋转，即上一节的指数映射。这样得到的是割线速度，与位置层由位移反推速度是同一种量（见 <a href="layers.html#xpbd-一步怎么算">XPBD 一步怎么算</a>）；θ 很小时它与瞬时切线速度一致。</p>
+
 <h2 id="houdini-里的注意点">Houdini 里的注意点</h2>
 <p><code>w</code> 的单位是弧度/秒（RBD Packed Object 文档）；RBD Point Object 的 Angular Velocity 参数以度/秒为单位，两者不可混用。<code>orient</code> 是绕 <code>pivot</code> 的朝向，直接修改 <code>orient</code> 无需同步 packed transform，Bullet 在时间步结束时更新。SOP 中的 <code>v</code>、<code>w</code> 需要 <code>inheritvelocity</code> 非零才会覆盖初速度。休眠判定同样分线、角两个阈值：<code>bullet_linear_sleep_threshold</code>、<code>bullet_angular_sleep_threshold</code>。</p>
 <h2 id="和-vellum-对比">和 Vellum 对比</h2>

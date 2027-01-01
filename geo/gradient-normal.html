@@ -235,7 +235,7 @@ g /= max(w, 1e-12);
 v@grad = g - dot(g, @N) * @N;</code></pre>
 <p>用途：沿表面的流场（雨水沿表面下流、毛发或纹理走向）；热方法求测地距离（扩散 → 求梯度并归一化 → 由散度反解，一次用到扩散、梯度、散度、邻域不平衡算子四种运算，见 <a href="diffusion.html#测地线与热方法">扩散与邻域不平衡算子</a>）；对这个梯度场再求一次散度，即得余切权重不平衡算子。</p>
 <h2 id="volume">Volume</h2>
-<p>在 Volume 上，法线完全归结为求导。设 SDF 为 φ(x, y, z)，梯度 ∇φ = (∂φ/∂x, ∂φ/∂y, ∂φ/∂z) 指向距离增长最快的方向；理想 SDF 处处满足 |∇φ| = 1，因此梯度本身就是单位法线，∇φ ≈ N。φ 外正内负，梯度指向距离增大的方向，即背离表面、朝外；指向最近表面点的是 −∇φ，最近表面点为 p − φ(p)·∇φ(p)。</p>
+<p>在 Volume 上，法线完全归结为求导。设 SDF 为 φ(x, y, z)，梯度 ∇φ = (∂φ/∂x, ∂φ/∂y, ∂φ/∂z) 指向距离增长最快的方向；理想 SDF 处处满足 |∇φ| = 1，因此梯度本身就是单位法线，∇φ ≈ N。φ 外正内负，梯度指向距离增大的方向，即背离表面、朝外；指向最近表面点的是 −∇φ，最近表面点为 p − φ(p)·∇φ(p)；实际场上的迭代投影与失效区域见 <a href="sdf-boolean.html#sdf-上的最近点投影">SDF 上的最近点投影</a>。</p>
 <p>离散时使用中心差分：∂φ/∂x ≈ (φ[i+1] − φ[i−1]) / (2h)，y、z 同理。Volume Analysis / VDB Analysis 选择 Gradient 即按此方式对相邻体素采样求梯度场；VEX 中对应 volumegradient()。</p>
 <pre class="c"><code>// Volume Wrangle：输入 0 有 SDF &quot;surface&quot; 和向量 Volume &quot;N&quot;
 // 内置写法
@@ -255,6 +255,20 @@ g /= 2 * h;</code></pre>
 <p>验证方法：两个 Measure SOP 对比。第一个用 Laplacian 模式，Source Attribute 填 position（<code>P</code>），Full Vector 模式，得到坐标的曲面邻域不平衡算子，即平均曲率向量（本页约定下为 −2H·n）；第二个用 Curvature 模式取平均曲率。两者大小成比例，前者方向沿法线。两个节点必须统一是否除以面积（Make Scale Independent / Divide by Element Area），否则数值对不上。</p>
 <h2 id="平均曲率以外的曲率">平均曲率以外的曲率</h2>
 <p>平均曲率可以读作几何的扩散趋势：伞形算子计算的是某点相对邻居平均位置的偏离，偏离越大曲率越大，扩散时被拉回的趋势越强；同一个量也是面积的梯度，即朝哪个方向移动面积减小最快，扩散视角与能量视角是同一件事（见 <a href="diffusion.html#扩散与曲率过程与形状量">扩散与邻域不平衡算子</a>）。曲率还有平均曲率不包含的内容。两主曲率之积 K = κ₁κ₂ 与扩散无关，是内蕴量，只由曲面自身的度规决定（绝妙定理），描述曲面能否不经拉伸地展平：圆柱面 K = 0，可以展成平面；球面 K &gt; 0，展不平。主曲率与主方向描述形状的各向异性，用于特征线提取、各向异性 remesh，以及判断局部是碗状、鞍状还是柱状。Houdini 中测量曲率很多时候只是把它当作形状描述符，驱动磨损、积灰、散布等效果，不涉及任何流动。</p>
+<h2 id="局部凸度估计">局部凸度估计</h2>
+<p>在邻域内累加 dot(normalize(p − neighbor), normal) 可以估计局部凸度：p 是中心点位置，neighbor 是半径内各邻居的位置，normal 是中心点的单位法线。邻居整体位于中心点切平面的法线反侧时各项为正，和偏大表示中心点相对邻居外凸；邻居位于法线一侧时各项为负，表示凹陷。只累加正项适合选取波峰、棱脊；保留正负项可以同时区分凸处与凹处，取负值即选出凹处。</p>
+<p>它不等于严格曲率。对光滑曲面，距离 r 处的邻居贡献约 κₙ·r / 2（κₙ 是该方向的法曲率），各方向平均后与平均曲率同号、近似成正比，但比例里含邻居距离 r，求和的量级又随邻居个数变化，所以结果依赖邻域半径和采样密度；比较不同密度的区域时除以邻居数。需要严格的曲率值时用上文的 Measure SOP。白水发射用同一估计量选取浪尖，见 <a href="../gas/surface.html">自由液面与窄带</a>。</p>
+<pre class="c"><code>// Point Wrangle：局部凸度，需要点法线（先接 Normal SOP）
+int nb[] = pcfind(0, &quot;P&quot;, @P, chf(&quot;radius&quot;), chi(&quot;maxpts&quot;));
+float c = 0;
+int   n = 0;
+foreach (int j; nb) {
+    if (j == @ptnum) continue;
+    vector q = point(0, &quot;P&quot;, j);
+    c += dot(normalize(@P - q), @N);
+    n++;
+}
+f@convexity = c / max(n, 1);</code></pre>
 <h2 id="曲线">曲线</h2>
 <p>曲线上与法线对应的是切线，即位置对参数 u 的导数，离散时同样使用中心差分，tᵢ = (xᵢ₊₁ − xᵢ₋₁)/|xᵢ₊₁ − xᵢ₋₁|，端点使用单侧差分。曲线上只有切线方向是确定的，法线和副法线需要另行约定（由 PolyFrame、Orient Along Curve 负责），详见 <a href="curve.html">曲线：参数 u 上的结构与运算</a>。参数曲面（如 NURBS）上可以分别对 u、v 求偏导再做叉乘，N = ∂P/∂u × ∂P/∂v，得到解析意义上精确的法线，而非多边形的离散近似；VEX 中 prim_normal() 可以在参数 (u, v) 处取法线。</p>
 <p>SOP 的 wrangle 中修改 position 之后，normal 不会自动更新。computenormal() 属于着色语境的函数，在 SOP 中需在下游接一个 Normal SOP 重算法线。</p>

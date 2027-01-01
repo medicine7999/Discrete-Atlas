@@ -321,6 +321,9 @@ figcaption{color:var(--mute)}
 <tr class="even"><td>Featherstone 算法</td><td>多关节体（递推动力学）</td><td>沿关节树递推求多刚体链的动力学，Bullet 中对应 btMultiBody 一支</td></tr>
 <tr class="odd"><td>Barill 等的快速环绕数</td><td>广义环绕数及其快速近似算法</td><td>带符号立体角求和判内外，层级近似加速，开口 mesh 也稳定</td></tr>
 <tr class="odd"><td>Morris 遍历</td><td>临时穿线遍历</td><td>借叶子空指针临时指向后继，O(1) 额外空间遍历，过程中要写树</td></tr>
+<tr class="even"><td>Frenet 标架</td><td>曲率标架</td><td>由切线、指向曲率中心的主法线及二者叉积的副法线组成，在拐点处主法线翻转、直线段上无定义</td></tr>
+<tr class="odd"><td>Bishop 标架</td><td>平行传输标架</td><td>起点指定一次参考方向，之后逐段以最小旋转（转轴为相邻切线叉积）传递，不受拐点影响</td></tr>
+<tr class="even"><td>Gerstner 波</td><td>余摆线波</td><td>水面质点绕平水位置作圆周运动，水平与竖直位移同频，波峰尖、波谷平；水平位移强度乘波陡超过 1 时波峰折叠</td></tr>
 </tbody>
 </table></div>
 </article>

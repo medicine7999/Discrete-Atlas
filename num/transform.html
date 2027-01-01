@@ -413,6 +413,8 @@ if (reduce) { /* 不自动播放 */ }
 }
 </script>
 </figure>
+<p>二维仿射变换用 3×3 矩阵，是同一构造再上一层：二维点写成 (x, y, 1)，落在齐次三维的 w = 1 平面上；3×3 矩阵前两列是 x、y 轴的落点，第三列 (t_x, t_y, 1) 是原点的落点，它让整个三维空间沿 w 方向剪切，w = 1 平面随之整体滑动，w = 0 平面上的方向不受影响。</p>
+<figure class="ixf box"><span class="tag">交互图 · 二维平移 = 三维剪切</span><style>.ixf{margin:2.2em 0;padding:34px 0 10px}.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ixf iframe{display:block;width:100%;height:100%;border:0}.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding:10px 20px 0}</style><div class="ixw" style="--h:800px"><iframe src="../ix/linear-map.html" title="二维平移即齐次三维中的剪切" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>左图是二维平面（也就是 w = 1 平面的俯视），拖红、蓝两个圆点改前两列（x、y 轴的落点），拖绿点改第三列（原点的落点，即平移）。右图是齐次三维 (x, y, w)：w = 0 平面上是方向（只受左上 2×2 作用），w = 1 平面上是点；绿色箭头是第三列，原来竖直的线段被剪切成平行于它的斜线，w = 1 平面上的 F 因此滑动。下方读数是同一变换的 3×3 矩阵和它在三维里对应的 4×4（z 轴不动），点 (w = 1) 被平移、方向 (w = 0) 不被平移。 <a href="../ix/linear-map.html">单独打开</a></figcaption></figure>
 <h2 id="为什么是-44">为什么是 4×4</h2>
 <p>4×4 = 三根轴 + 一个原点。真正的信息是 3×4 = 12 个数（9 个旋转 / 缩放 / 剪切 + 3 个平移）。补上 0 0 0 1 的原因：3×4 是“四维进、三维出”，输出无法输入下一个 3×4，变换无法串联；补成方阵才能连乘、求逆、求行列式。第 4 行只在透视投影里被改写（让 w = 深度）。通用规律：n 维仿射变换用 (n+1)×(n+1) 矩阵，二维图像变换用 3×3。</p>
 <p>前三列 = 旋转 + 缩放，第四列 = 位置。每根轴向量的方向 = 旋转，长度 = 缩放。反例：放在原点、只绕 z 转 90°，第四列全 0，但矩阵不是单位阵，旋转被记录在前三列：</p>

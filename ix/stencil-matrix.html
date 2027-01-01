@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三点模板 → 三对角矩阵 → 两种迭代</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--blues:rgba(90,163,214,.16);--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+label{font:12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+input[type=range]{accent-color:var(--acc);width:130px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto}
+.ax{stroke:var(--rule);stroke-width:1}
+.tk{stroke:var(--line);stroke-width:1}
+.lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.lm{font:11.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.ex{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4}
+.cj{fill:none;stroke:var(--blue);stroke-width:1.8}
+.cg{fill:none;stroke:var(--acc);stroke-width:1.8}
+.pj{fill:var(--blue)}.pg{fill:var(--acc)}
+.pgo{fill:var(--card);stroke:var(--acc);stroke-width:1.4}
+.pjn{fill:none;stroke:var(--blue);stroke-width:1.4}
+.bd{fill:var(--head)}
+.sb{fill:var(--faint);opacity:.55}
+.band{fill:rgba(255,255,255,.05)}
+.sw{font:600 12px ui-monospace,Menlo,Consolas,monospace;fill:var(--amber);text-anchor:middle}
+.swl{stroke:var(--amber);stroke-width:1}
+.c0{fill:none;stroke:var(--line);stroke-width:1}
+.cd{fill:rgba(217,165,74,.22);stroke:none}
+.co{fill:rgba(255,255,255,.08);stroke:none}
+.crow{fill:none;stroke:var(--acc);stroke-width:1.6}
+.cl{fill:var(--accs);stroke:var(--acc);stroke-width:1}
+.cr{fill:var(--blues);stroke:var(--blue);stroke-width:1}
+.cc{fill:rgba(217,165,74,.4);stroke:var(--amber);stroke-width:1}
+.cv{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);text-anchor:middle}
+.rj{fill:none;stroke:var(--blue);stroke-width:1.8}
+.rg{fill:none;stroke:var(--acc);stroke-width:1.8}
+.rt{fill:none;stroke-width:1;stroke-dasharray:3 4}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:620px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 15px ui-monospace,Menlo,Consolas,monospace;color:var(--head)}
+.kv b i{font-style:normal;color:var(--blue)}.kv b em{font-style:normal;color:var(--acc)}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+.st i{font-style:normal;color:var(--blue)}.st em{font-style:normal;color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button data-s="c" class="on">常数源</button><button data-s="b">局部源</button><button data-s="z">零源 · 两端 1 与 0</button><button data-s="m">混合源</button>
+<span class="sep"></span>
+<label>内部点数 n <input type="range" id="n" min="5" max="40" step="1" value="10"><b id="nv">10</b></label>
+</div>
+<div class="ctl">
+<button id="row">走一行</button><button id="sweep">走一轮</button><button id="auto">自动</button><button id="to3">跑到 ‖r‖ &lt; 10⁻³‖r₀‖</button><button id="reset">重来</button>
+</div>
+<div class="pane"><h4>采样点与解：蓝 = 冻结旧态、归并修正式，红 = 即时回写式，虚线 = 直接解，灰条 = 源项 f</h4><svg id="geo" viewBox="0 0 900 250"></svg></div>
+<div class="grid">
+<div class="pane"><h4>三对角矩阵 A 与右端 b（亮行 = 当前行）</h4><svg id="mat" viewBox="0 0 420 330"></svg></div>
+<div class="pane"><h4>残差 log₁₀(‖r‖ / ‖r₀‖) 随轮数</h4><svg id="res" viewBox="0 0 420 330"></svg></div>
+</div>
+<div class="kv"><div><span>已完成轮数</span><b id="k1">0</b></div><div><span>‖r‖ / ‖r₀‖（蓝 · 红）</span><b id="k2">—</b></div><div><span>到 10⁻³ 需要的轮数</span><b id="k3">—</b></div><div><span>渐近收缩率 ρ（蓝 · 红）</span><b id="k4">—</b></div></div>
+<div class="st" id="st"></div>
+</div>
+<script>
+(function(){
+/*CORE*/
+// 一维离散有源平衡方程：(u[i−1] − 2u[i] + u[i+1]) / h² = f[i]，i = 1..n，两端定值 uL、uR
+function makeProblem(n,src,uL,uR){
+ const h=1/(n+1),x=[],f=[],b=[];
+ for(let i=1;i<=n;i++){const xi=i*h;x.push(xi);f.push(src(xi));}
+ for(let k=0;k<n;k++){let v=h*h*f[k];if(k===0)v-=uL;if(k===n-1)v-=uR;b.push(v);}
+ return {n,h,x,f,b,uL,uR};
+}
+// A = 三对角 [1 −2 1]；A·u
+function mulA(u){const n=u.length,r=new Array(n);for(let k=0;k<n;k++)r[k]=(k>0?u[k-1]:0)-2*u[k]+(k<n-1?u[k+1]:0);return r;}
+function resid(P,u){const Au=mulA(u);let s=0;for(let k=0;k<P.n;k++){const d=P.b[k]-Au[k];s+=d*d;}return Math.sqrt(s);}
+// 第 k 行解出对角未知量：u[k] = (u[k−1] + u[k+1] − b[k]) / 2
+function rowUpdate(P,read,k){return ((k>0?read[k-1]:0)+(k<P.n-1?read[k+1]:0)-P.b[k])/2;}
+// 冻结旧态、归并修正式：全部从旧值读，写进新数组
+function sweepFrozen(P,u){const v=new Array(P.n);for(let k=0;k<P.n;k++)v[k]=rowUpdate(P,u,k);return v;}
+// 即时回写式：从左往右，在同一数组上边算边改
+function sweepInPlace(P,u){const v=u.slice();for(let k=0;k<P.n;k++)v[k]=rowUpdate(P,v,k);return v;}
+// 直接解（三对角消元），用作参照解
+function solveTri(P){const n=P.n,c=new Array(n),d=new Array(n);let m=-2;c[0]=1/m;d[0]=P.b[0]/m;
+ for(let k=1;k<n;k++){m=-2-c[k-1];c[k]=1/m;d[k]=(P.b[k]-d[k-1])/m;}
+ const u=new Array(n);u[n-1]=d[n-1];for(let k=n-2;k>=0;k--)u[k]=d[k]-c[k]*u[k+1];return u;}
+function sweepsTo(P,sweep,tol,maxIt){let u=new Array(P.n).fill(0);const r0=resid(P,u);if(r0===0)return 0;for(let it=1;it<=maxIt;it++){u=sweep(P,u);if(resid(P,u)<=tol*r0)return it;}return Infinity;}
+/*END*/
+const $=id=>document.getElementById(id);
+const SRC={c:[x=>-8,0,0],b:[x=>-40*Math.exp(-Math.pow((x-0.3)/0.08,2)),0,0],z:[x=>0,1,0],m:[x=>-30*Math.sin(2*Math.PI*x)-6,0,0.5]};
+let key='c',n=10,P,ex,uJ,uJn,uG,k,sw,hJ,hG,r0,need,raf=null;
+function init(){const s=SRC[key];P=makeProblem(n,s[0],s[1],s[2]);ex=solveTri(P);uJ=new Array(n).fill(0);uJn=new Array(n).fill(null);uG=uJ.slice();k=0;sw=0;r0=resid(P,uJ);hJ=[1];hG=[1];
+ need=[sweepsTo(P,sweepFrozen,1e-3,200000),sweepsTo(P,sweepInPlace,1e-3,200000)];draw();}
+function commit(){uJ=uJn.map(v=>v);uJn=new Array(n).fill(null);k=0;sw++;hJ.push(resid(P,uJ)/r0);hG.push(resid(P,uG)/r0);}
+function stepRow(){uJn[k]=rowUpdate(P,uJ,k);uG[k]=rowUpdate(P,uG,k);k++;if(k===n)commit();}
+function stepSweep(){if(k>0){while(k>0)stepRow();return;}uJn=sweepFrozen(P,uJ);uG=sweepInPlace(P,uG);commit();}
+const f1=v=>v.toFixed(1);
+// ---------- 几何 ----------
+function drawGeo(){
+ const L=46,R=880,T=34,B=176,SB=232;
+ const xs=i=>L+(R-L)*i/(n+1);
+ let lo=Math.min(0,P.uL,P.uR,...ex),hi=Math.max(0,P.uL,P.uR,...ex);const pad=(hi-lo)*0.12||0.5;lo-=pad;hi+=pad;
+ const ys=v=>B-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(B-T);
+ let s='';
+ {const bx=xs(k+1);s+=`<rect class="band" x="${f1(bx-(R-L)/(n+1)*0.5)}" y="${T-26}" width="${f1((R-L)/(n+1))}" height="${SB-T+30}"/>`;}
+ s+=`<line class="ax" x1="${L}" x2="${R}" y1="${ys(0)}" y2="${ys(0)}"/>`;
+ s+=`<text class="lt" x="${L-8}" y="${f1(ys(hi-pad)+4)}" text-anchor="end">${(hi-pad).toFixed(2)}</text><text class="lt" x="${L-8}" y="${f1(ys(0)+4)}" text-anchor="end">0</text>`;
+ // 源项条
+ const fm=Math.max(1e-9,...P.f.map(Math.abs));
+ s+=`<line class="tk" x1="${L}" x2="${R}" y1="${SB-22}" y2="${SB-22}"/><text class="lt" x="${L-8}" y="${SB-18}" text-anchor="end">f</text>`;
+ if(fm>1e-8)for(let i=0;i<n;i++){const hgt=P.f[i]/fm*20,x=xs(i+1);s+=`<rect class="sb" x="${f1(x-2)}" y="${f1(Math.min(SB-22,SB-22-hgt))}" width="4" height="${f1(Math.abs(hgt))}"/>`;}
+ // 直接解
+ const full=a=>[P.uL,...a,P.uR];
+ const path=a=>full(a).map((v,i)=>(i?'L':'M')+f1(xs(i))+' '+f1(ys(v))).join('');
+ s+=`<path class="ex" d="${path(ex)}"/>`;
+ s+=`<path class="cj" d="${path(uJ)}"/><path class="cg" d="${path(uG)}"/>`;
+ for(let i=0;i<n;i++){const x=xs(i+1);
+  s+=`<circle class="pj" cx="${f1(x)}" cy="${f1(ys(uJ[i]))}" r="2.6"/>`;
+  if(uJn[i]!==null)s+=`<circle class="pjn" cx="${f1(x)}" cy="${f1(ys(uJn[i]))}" r="4"/>`;
+  s+=`<circle class="${(k>0&&i<k)?'pg':'pgo'}" cx="${f1(x)}" cy="${f1(ys(uG[i]))}" r="3.2"/>`;}
+ for(const [i,v] of [[0,P.uL],[n+1,P.uR]])s+=`<rect class="bd" x="${f1(xs(i)-4)}" y="${f1(ys(v)-4)}" width="8" height="8"/>`;
+ // 当前行的三点模板
+ const c=k+1,yT=T-14;
+ const ws=[[c-1,'1'],[c,'−2'],[c+1,'1']];
+ s+=`<line class="swl" x1="${f1(xs(c-1))}" x2="${f1(xs(c+1))}" y1="${yT+6}" y2="${yT+6}"/>`;
+ for(const [i,t] of ws){s+=`<text class="sw" x="${f1(xs(i))}" y="${yT}">${t}</text><line class="swl" x1="${f1(xs(i))}" x2="${f1(xs(i))}" y1="${yT+6}" y2="${yT+12}"/>`;}
+ // 下标
+ const stepL=Math.max(1,Math.ceil((n+2)/22));
+ for(let i=0;i<=n+1;i+=stepL)s+=`<text class="lt" x="${f1(xs(i))}" y="${SB+10}" text-anchor="middle">${i}</text>`;
+ $('geo').innerHTML=s;
+}
+// ---------- 矩阵 ----------
+function drawMat(){
+ const X0=34,Y0=22,S=270,cs=S/n,BX=X0+S+30;
+ let s='';
+ s+=`<rect class="c0" x="${X0}" y="${Y0}" width="${S}" height="${S}"/>`;
+ const r=k;
+ s+=`<rect class="co" x="${X0}" y="${f1(Y0+r*cs)}" width="${S}" height="${f1(cs)}"/>`;
+ for(let i=0;i<n;i++)for(let j=Math.max(0,i-1);j<=Math.min(n-1,i+1);j++){
+  let cls=i===j?'cd':'co';
+  if(i===r){cls=j===i?'cc':(j<i?'cl':'cr');}
+  s+=`<rect class="${cls}" x="${f1(X0+j*cs+0.5)}" y="${f1(Y0+i*cs+0.5)}" width="${f1(cs-1)}" height="${f1(cs-1)}"/>`;
+  if(n<=12)s+=`<text class="cv" x="${f1(X0+(j+.5)*cs)}" y="${f1(Y0+(i+.5)*cs+4)}">${i===j?'−2':'1'}</text>`;}
+ s+=`<rect class="crow" x="${X0}" y="${f1(Y0+r*cs)}" width="${S}" height="${f1(cs)}"/>`;
+ // b 列
+ s+=`<text class="lm" x="${X0+S+12}" y="${f1(Y0+S/2+4)}" text-anchor="middle">=</text>`;
+ const bm=Math.max(1e-12,...P.b.map(Math.abs));
+ for(let i=0;i<n;i++){const w=Math.abs(P.b[i])/bm*44;s+=`<rect class="${i===r?'cc':'co'}" x="${f1(BX+(P.b[i]<0?44-w:44))}" y="${f1(Y0+i*cs+0.5)}" width="${f1(Math.max(w,0.8))}" height="${f1(cs-1)}"/>`;}
+ s+=`<line class="tk" x1="${BX+44}" x2="${BX+44}" y1="${Y0}" y2="${Y0+S}"/><text class="lm" x="${BX+44}" y="${Y0-6}" text-anchor="middle">b</text>`;
+ const lstep=Math.max(1,Math.ceil(n/10));
+ for(let i=0;i<n;i+=lstep)s+=`<text class="lt" x="${X0-6}" y="${f1(Y0+(i+.5)*cs+4)}" text-anchor="end">${i+1}</text>`;
+ s+=`<text class="lm" x="${X0}" y="${Y0+S+20}">n × n = ${n} × ${n}，非零元 ${3*n-2} 个（${(100*(3*n-2)/(n*n)).toFixed(1)}%）</text>`;
+ $('mat').innerHTML=s;
+}
+// ---------- 残差 ----------
+function drawRes(){
+ const L=44,R=408,T=14,B=290,YL=-6;
+ const N=Math.max(20,Math.ceil(Math.max(sw,1)*1.15/10)*10);
+ const xs=i=>L+(R-L)*i/N, ys=v=>T+(B-T)*Math.min(1,Math.max(0,(0.3-v)/(0.3-YL)));
+ let s='';
+ for(let e=0;e>=YL;e--)s+=`<line class="tk" x1="${L}" x2="${R}" y1="${f1(ys(e))}" y2="${f1(ys(e))}"/><text class="lt" x="${L-6}" y="${f1(ys(e)+4)}" text-anchor="end">10${e?(e===-1?'⁻¹':'⁻'+'⁰¹²³⁴⁵⁶'[-e]):'⁰'}</text>`;
+ s+=`<line class="ax" x1="${L}" x2="${L}" y1="${T}" y2="${B}"/><line class="ax" x1="${L}" x2="${R}" y1="${B}" y2="${B}"/>`;
+ for(let t=0;t<=4;t++){const v=Math.round(N*t/4);s+=`<text class="lt" x="${f1(xs(v))}" y="${B+16}" text-anchor="middle">${v}</text>`;}
+ s+=`<text class="lt" x="${R}" y="${B+30}" text-anchor="end">轮数</text>`;
+ const lg=v=>v>0?Math.log10(v):YL-1;
+ const pl=(h,cls)=>{let d='';const st=Math.max(1,Math.floor(h.length/600));for(let i=0;i<h.length;i+=st)d+=(i?'L':'M')+f1(xs(i))+' '+f1(ys(lg(h[i])));const i=h.length-1;d+='L'+f1(xs(i))+' '+f1(ys(lg(h[i])));return `<path class="${cls}" d="${d}"/>`;};
+ // 渐近收缩率参考线：ρ_J^m 与 ρ_J^(2m)
+ const rho=Math.cos(Math.PI/(n+1));
+ const ref=(q,col)=>`<path class="rt" style="stroke:${col}" d="M${L} ${f1(ys(0))}L${f1(xs(N))} ${f1(ys(N*Math.log10(q)))}"/>`;
+ s+=ref(rho,'var(--blue)')+ref(rho*rho,'var(--acc)');
+ s+=pl(hJ,'rj')+pl(hG,'rg');
+ $('res').innerHTML=s;
+}
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const fe=v=>{if(v===0)return '0';const [m,e]=v.toExponential(2).split('e');return m+'×10'+String(+e).split('').map(ch=>SUP[ch]).join('');};
+function readout(){
+ $('k1').textContent=sw;
+ $('k2').innerHTML=`<i>${fe(hJ[hJ.length-1])}</i> · <em>${fe(hG[hG.length-1])}</em>`;
+ $('k3').innerHTML=`<i>${need[0]}</i> · <em>${need[1]}</em>`;
+ const rho=Math.cos(Math.PI/(n+1));
+ $('k4').innerHTML=`<i>${rho.toFixed(4)}</i> · <em>${(rho*rho).toFixed(4)}</em>`;
+ const c=k+1,bnd=c===1?`；u[0] = ${P.uL} 是定值边界，在矩阵里移到右端 b[1]`:c===n?`；u[${n+1}] = ${P.uR} 是定值边界，在矩阵里移到右端 b[${n}]`:'';
+ $('st').innerHTML=`第 ${c} 行：u[${c-1}] − 2u[${c}] + u[${c+1}] = h²·f[${c}]  →  u[${c}] = (u[${c-1}] + u[${c+1}] − h²·f[${c}]) / 2${bnd}\n`+
+  `<i>冻结旧态</i>：两个邻居都读上一轮的值，新值先写进第二份数组（空心蓝圈），整轮算完才替换\n`+
+  `<em>即时回写</em>：${c>1?`u[${c-1}] 已是本轮刚写回的值（实心红点），`:''}${c<n?`u[${c+1}] 还是上一轮的值`:`u[${n+1}] 是定值边界`}；只有一份数组\n`+
+  `虚线：渐近收缩率 ρ = cos(π/(n+1)) 与 ρ² 的直线，即时回写式一轮约等于冻结旧态式两轮`;
+}
+function draw(){drawGeo();drawMat();drawRes();readout();}
+function stop(){if(raf){cancelAnimationFrame(raf);raf=null;$('auto').classList.remove('on');$('auto').textContent='自动';}}
+function tick(){const per=Math.max(1,Math.floor(sw/40));for(let i=0;i<per;i++)stepSweep();draw();
+ if(Math.max(hJ[hJ.length-1],hG[hG.length-1])<1e-6||sw>40000){stop();return;}raf=requestAnimationFrame(tick);}
+$('row').onclick=()=>{stop();stepRow();draw();};
+$('sweep').onclick=()=>{stop();stepSweep();draw();};
+$('auto').onclick=()=>{if(raf){stop();return;}$('auto').classList.add('on');$('auto').textContent='暂停';raf=requestAnimationFrame(tick);};
+$('to3').onclick=()=>{stop();let g=0;while(Math.max(hJ[hJ.length-1],hG[hG.length-1])>1e-3&&g++<200000)stepSweep();draw();};
+$('reset').onclick=()=>{stop();init();};
+$('n').addEventListener('input',e=>{stop();n=+e.target.value;$('nv').textContent=n;init();});
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{stop();key=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));init();}));
+init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>稀疏 Volume 的剪枝容差</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.sl input{width:150px;accent-color:var(--acc)}
+.sl b{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--head);min-width:3.4em}
+.sep{width:1px;height:24px;background:var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+#cv{display:block;width:100%;max-width:400px;margin:0 auto;image-rendering:pixelated}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:8px}
+.sw{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv div.w{grid-column:1/-1}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 16px ui-monospace,Menlo,Consolas,monospace;color:var(--head)}
+.kv i{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);font-style:normal}
+.mb{height:10px;border-radius:3px;background:var(--bg);margin-top:6px;overflow:hidden;display:flex}
+.mb span{display:block;height:100%}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+.st b{color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<label class="sl">剪枝容差 <input id="tol" type="range" min="0" max="0.3" step="0.002" value="0"><b id="tolv"></b></label>
+<label class="sl">截面 z <input id="z" type="range" min="0" max="127" step="1" value="64"><b id="zv"></b></label>
+<span class="sep"></span>
+<button data-v="val" class="on">density</button><button data-v="err">误差</button>
+</div>
+<div class="grid">
+<div class="pane"><h4 id="ch">density 截面（128 × 192 体素，8 × 8 一块 leaf）</h4><canvas id="cv"></canvas>
+<div class="lg"><span><i class="sw" style="border-color:var(--faint)"></i>保留的 leaf</span><span><i class="sw" style="border-color:var(--amber)"></i>折成常数 tile</span><span><i class="sw" style="border-color:var(--acc);border-style:dashed"></i>折回背景</span><span><i class="sw" style="border-color:var(--blue);border-width:0 0 2px 0"></i>16³ 节点边界</span></div></div>
+<div class="pane"><h4>整个 Volume（128 × 192 × 128）</h4>
+<div class="kv">
+<div><span>保留的 leaf</span><b id="k1"></b> <i id="k1b"></i></div>
+<div><span>折成常数 tile</span><b id="k2"></b></div>
+<div><span>折回背景</span><b id="k3"></b></div>
+<div><span>leaf 里存的体素</span><b id="k4"></b></div>
+<div class="w"><span>内存估算（leaf + 内部节点）</span><b id="k5"></b> <i id="k5b"></i><div class="mb"><span id="m1" style="background:var(--green)"></span><span id="m2" style="background:var(--blue)"></span></div></div>
+<div class="w"><span>折叠带来的最大误差 |v − tile 值|</span><b id="k6"></b></div>
+</div>
+<div class="st" id="st"></div>
+</div>
+</div>
+</div>
+<script id="algo">
+// 纯计算：程序化火焰 density、8³ 叶子统计、按容差剪枝与内存估算。无 DOM 依赖。
+var VP=(function(){
+const X=128,Y=192,Z=128,L=8,LX=X/L,LY=Y/L,LZ=Z/L;
+const BG=0;
+// 值噪声
+const perm=new Uint8Array(512);{let s=1234567;const p=[...Array(256).keys()];for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)perm[i]=p[i&255]}
+const rv=new Float32Array(256);{let s=987654;for(let i=0;i<256;i++){s=(s*16807)%2147483647;rv[i]=s/2147483647*2-1}}
+const fade=t=>t*t*(3-2*t);
+function vnoise(x,y,z){const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),fx=fade(x-xi),fy=fade(y-yi),fz=fade(z-zi);
+  const X0=xi&255,Y0=yi&255,Z0=zi&255,X1=(X0+1)&255,Y1=(Y0+1)&255,Z1=(Z0+1)&255;
+  const h=(a,b,c)=>rv[perm[perm[perm[a]+b]+c]];
+  const l=(a,b,t)=>a+(b-a)*t;
+  return l(l(l(h(X0,Y0,Z0),h(X1,Y0,Z0),fx),l(h(X0,Y1,Z0),h(X1,Y1,Z0),fx),fy),l(l(h(X0,Y0,Z1),h(X1,Y0,Z1),fx),l(h(X0,Y1,Z1),h(X1,Y1,Z1),fx),fy),fz)}
+function fbm(x,y,z){return vnoise(x,y,z)*0.65+vnoise(x*2.03+17,y*2.03,z*2.03)*0.35}
+const ss=(a,b,t)=>{t=(t-a)/(b-a);t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
+const PUFF=[[54,170,72,10,0.32],[82,180,56,8,0.24],[66,160,44,7,0.28],[40,184,50,6,0.18]];
+function density(x,y,z){
+  const h=(y-6)/140;let v=0;
+  if(h>-0.05){
+    const hh=Math.max(h,0),amp=3+18*hh,s=0.032;
+    const dx=amp*fbm(x*s,y*s*0.7-1.7,z*s),dz=amp*fbm(x*s+31,y*s*0.7-1.7,z*s+13);
+    const R=36*Math.pow(Math.max(1-hh,0.02),0.7)*(1+0.3*vnoise(x*0.04+7,y*0.06,z*0.04));
+    const d=Math.hypot(x+dx-64,z+dz-64)/R;
+    if(h<=1){
+      const level=Math.min(1,1.18-0.55*hh+0.015*vnoise(x*0.12,y*0.1-3,z*0.12));
+      v=ss(1.0,0.68,d)*level*ss(-0.05,0.04,h);
+    }
+    // 外围淡烟：贴着火焰外侧，往上变宽
+    const halo=0.06*ss(2.4,1.0,d)*(0.6+0.4*vnoise(x*0.08,y*0.08,z*0.08))*ss(-0.05,0.1,h)*ss(1.35,1.0,h);
+    if(halo>v)v=halo;
+  }
+  for(const [px,py,pz,pr,pv] of PUFF){const d=Math.hypot(x-px,y-py,z-pz)/pr;if(d<1.3){const w=ss(1.3,0.3,d)*pv*(0.85+0.15*vnoise(x*0.2,y*0.2,z*0.2));if(w>v)v=w}}
+  return v<=0.004?0:v>=1?1:v;
+}
+function build(){
+  // 先在隔一取一的粗格上求值，再三线性插值到全分辨率（恒定区插值后仍恒定）
+  const cx=X/2+1,cy=Y/2+1,cz=Z/2+1,C=new Float32Array(cx*cy*cz);
+  for(let k=0;k<cz;k++)for(let j=0;j<cy;j++){const y=j*2,h=(y-6)/140,far=58+40*Math.max(h,0);for(let i=0;i<cx;i++){const x=i*2,z=k*2;
+    const near=(Math.hypot(x-64,z-64)<far&&h>=-0.06&&h<=1.4)||y>148;
+    C[(k*cy+j)*cx+i]=near?density(x,y,z):0}}
+  const data=new Float32Array(X*Y*Z);
+  for(let z=0;z<Z;z++){const k=z>>1,tz=(z&1)*0.5;for(let y=0;y<Y;y++){const j=y>>1,ty=(y&1)*0.5;for(let x=0;x<X;x++){const i=x>>1,tx=(x&1)*0.5;
+    const c=(a,b,d)=>C[((k+d)*cy+j+b)*cx+i+a];
+    const v0=(c(0,0,0)*(1-tx)+c(1,0,0)*tx)*(1-ty)+(c(0,1,0)*(1-tx)+c(1,1,0)*tx)*ty;
+    const v1=(c(0,0,1)*(1-tx)+c(1,0,1)*tx)*(1-ty)+(c(0,1,1)*(1-tx)+c(1,1,1)*tx)*ty;
+    const v=v0*(1-tz)+v1*tz;data[(z*Y+y)*X+x]=v<=0.004?0:v}}}
+  // 叶子统计：min、max、中值；全零的叶子不分配
+  const leaves=[],buf=new Float32Array(512);
+  for(let lz=0;lz<LZ;lz++)for(let ly=0;ly<LY;ly++)for(let lx=0;lx<LX;lx++){
+    let k=0,mn=1e9,mx=-1e9,act=0;
+    for(let z=lz*L;z<lz*L+L;z++)for(let y=ly*L;y<ly*L+L;y++)for(let x=lx*L;x<lx*L+L;x++){const v=data[(z*Y+y)*X+x];buf[k++]=v;if(v<mn)mn=v;if(v>mx)mx=v;if(v!==BG)act++}
+    if(act===0)continue;
+    const s=buf.slice().sort();const med=s[255];// 偶数个取下中位数
+    const maxBg=Math.max(Math.abs(mn-BG),Math.abs(mx-BG));
+    leaves.push({lx,ly,lz,mn,mx,med,maxBg,act});
+  }
+  return {data,leaves};
+}
+const LEAF_B=512*4+64+12,I16_B=4096*8+2*512,I32_B=32768*8+2*4096;
+// 容差剪枝：先看能否折回背景，再看块内极差
+function prune(F,tol){
+  let kept=0,tiles=0,bgs=0,err=0,act=0;const state=new Map(),node16=new Set();
+  for(const f of F.leaves){let st,e=0;
+    if(f.maxBg<=tol){st=2;e=f.maxBg;bgs++}
+    else if(f.mx-f.mn<=tol){st=1;e=Math.max(f.med-f.mn,f.mx-f.med);tiles++;node16.add(f.ly>>4)}
+    else{st=0;kept++;act+=f.act;node16.add(f.ly>>4)}
+    if(e>err)err=e;state.set(f.lx+','+f.ly+','+f.lz,{st,f})}
+  const n16=node16.size,n32=n16?1:0;
+  const mem={leaf:kept*LEAF_B,nodes:n16*I16_B+n32*I32_B};mem.total=mem.leaf+mem.nodes;
+  return {kept,tiles,bgs,err,act,vox:kept*512,n16,n32,mem,state};
+}
+// 重建：按剪枝结果在任意体素取值（用于核对误差）
+function sample(F,P,x,y,z){const s=P.state.get((x>>3)+','+(y>>3)+','+(z>>3));if(!s)return BG;if(s.st===2)return BG;if(s.st===1)return s.f.med;return F.data[(z*Y+y)*X+x]}
+return {X,Y,Z,L,LX,LY,LZ,BG,build,prune,sample,LEAF_B,I16_B,I32_B,DENSE_B:X*Y*Z*4};
+})();
+if(typeof module!=='undefined')module.exports=VP;
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+const F=VP.build(),P0=VP.prune(F,0);
+const {X,Y,Z,L,LX,LY}=VP;
+const off=document.createElement('canvas');off.width=X;off.height=Y;const octx=off.getContext('2d'),img=octx.createImageData(X,Y);
+// 调色：背景 → 暗红 → acc 红 → amber → 近白
+const ST=[[0,[32,32,32]],[0.18,[96,38,34]],[0.45,[255,115,105]],[0.75,[217,165,74]],[1,[241,241,239]]];
+const ER=[[0,[32,32,32]],[0.5,[90,163,214]],[1,[241,241,239]]];
+function cmap(stops,t){t=t<0?0:t>1?1:t;for(let i=1;i<stops.length;i++)if(t<=stops[i][0]){const [a,ca]=stops[i-1],[b,cb]=stops[i],u=(t-a)/(b-a);return [ca[0]+(cb[0]-ca[0])*u,ca[1]+(cb[1]-ca[1])*u,ca[2]+(cb[2]-ca[2])*u]}return stops[stops.length-1][1]}
+let view='val',P;
+const fmtB=b=>b>=1048576?(b/1048576).toFixed(2)+' MB':(b/1024).toFixed(1)+' KB';
+function recompute(){P=VP.prune(F,+$('tol').value);draw()}
+function draw(){
+  const tol=+$('tol').value,z=+$('z').value;$('tolv').textContent=tol.toFixed(3);$('zv').textContent=z;
+  const d=img.data,emax=Math.max(tol,1e-6);
+  for(let y=0;y<Y;y++)for(let x=0;x<X;x++){
+    const v=F.data[(z*Y+y)*X+x],r=VP.sample(F,P,x,y,z);
+    const c=view==='val'?cmap(ST,r):cmap(ER,Math.abs(v-r)/emax);
+    const o=((Y-1-y)*X+x)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}
+  octx.putImageData(img,0,0);
+  const W=cv.clientWidth||360,s=W/X,dpr=Math.min(devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(Y*s*dpr);cv.style.height=(Y*s)+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(off,0,0,X*s,Y*s);
+  // leaf 框
+  const lz=z>>3;let sk=0,stl=0,sbg=0;
+  for(let ly=0;ly<LY;ly++)for(let lx=0;lx<LX;lx++){const e=P.state.get(lx+','+ly+','+lz);if(!e)continue;
+    const px=lx*L*s,py=(Y-(ly+1)*L)*s,w=L*s;ctx.setLineDash(e.st===2?[3,2]:[]);
+    ctx.lineWidth=e.st===0?0.6:1.4;ctx.strokeStyle=e.st===0?'rgba(255,255,255,.18)':e.st===1?'#d9a54a':'#ff7369';
+    ctx.strokeRect(px+0.5,py+0.5,w-1,w-1);e.st===0?sk++:e.st===1?stl++:sbg++}
+  ctx.setLineDash([]);
+  // 16³ 内部节点边界（每 128 体素）
+  ctx.strokeStyle='#5aa3d6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,(Y-128)*s);ctx.lineTo(X*s,(Y-128)*s);ctx.stroke();
+  ctx.fillStyle='#5aa3d6';ctx.font='11px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillText('16³ 节点 A：y 0–127',6,Y*s-6);ctx.fillText('16³ 节点 B：y 128–255',6,(Y-128)*s-6);
+  $('ch').textContent=view==='val'?'density 截面（128 × 192 体素，8 × 8 一块 leaf），显示剪枝后读回的值':'误差 |原值 − 剪枝后读回的值|，按当前容差归一（白 = 容差）';
+  // 读数
+  const tot=F.leaves.length;
+  $('k1').textContent=P.kept;$('k1b').textContent='/ '+tot;
+  $('k2').textContent=P.tiles;$('k3').textContent=P.bgs;
+  $('k4').textContent=P.vox.toLocaleString('en-US');
+  $('k5').textContent=fmtB(P.mem.total);$('k5b').textContent=`容差 0 时 ${fmtB(P0.mem.total)}，稠密存储 ${fmtB(VP.DENSE_B)}`;
+  $('m1').style.width=(P.mem.leaf/VP.DENSE_B*100)+'%';$('m2').style.width=(P.mem.nodes/VP.DENSE_B*100)+'%';
+  $('k6').textContent=P.err.toFixed(4);
+  $('st').innerHTML=`本截面 z = ${z} 所在的 leaf 层：保留 ${sk}，常数 tile <b>${stl}</b>，折回背景 <b>${sbg}</b>\n`+
+    `leaf = 512 × 4 B 值 + 64 B 掩码 + 12 B 原点 = ${VP.LEAF_B} B\n`+
+    `16³ 节点 ${P.n16} 个 × ${fmtB(VP.I16_B)}，32³ 节点 ${P.n32} 个 × ${fmtB(VP.I32_B)}\n`+
+    `判据：块内 |v − 背景| 全部 ≤ 容差 → 折回背景；否则块内极差 ≤ 容差 → 折成 tile，tile 值取块内中值`;
+}
+$('tol').addEventListener('input',recompute);$('z').addEventListener('input',draw);
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));draw()}));
+let lastW=0;new ResizeObserver(()=>{const w=cv.clientWidth;if(w&&w!==lastW){lastW=w;draw()}}).observe(cv.parentNode);
+recompute();
+})();
+</script>
+</body>
+</html>

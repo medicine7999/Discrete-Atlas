@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VBD 逐顶点块下降</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;--violet:#b39ddb;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+label{font:12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:inline-flex;align-items:center;gap:6px;min-height:34px}
+label b{color:var(--head);font-weight:600;min-width:2.6em}
+input[type=range]{accent-color:var(--acc);width:100px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+svg text{font:12px ui-monospace,Menlo,Consolas,monospace}
+.vx{cursor:grab}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:14px;height:2px;margin-right:6px;vertical-align:3px}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:720px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 13.5px ui-monospace,Menlo,Consolas,monospace;color:var(--head);white-space:pre}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+.st b{color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button id="sw" class="on">按块求解一次</button><button id="ts">下一时间步</button>
+<span class="sep"></span>
+<button data-o="seq" class="on">即时回写顺序</button><button data-o="col">着色并行</button>
+<span class="sep"></span>
+<label>m/h² <input type="range" id="mw" min="0.02" max="2" step="0.02" value="0.2"><b id="mwv"></b></label>
+<button id="rn">随机扰动</button><button id="rs">复原</button>
+</div>
+<div class="pane"><h4>5 × 4 弹簧 mesh（rest 长度 1，k = 1）：点选顶点，拖动顶点制造形变</h4><svg id="sv" viewBox="0 0 640 410"></svg></div>
+<div class="lg"><span><i style="background:var(--acc)"></i>/<i style="background:var(--blue);margin-left:6px"></i>弹簧拉长 / 压缩</span><span><i style="background:var(--violet)"></i>单根弹簧的力 −∂E/∂x</span><span><i style="background:var(--amber)"></i>惯性项 −(m/h²)(x − y)</span><span><i style="background:var(--head);height:3px"></i>合力 −g</span><span><i style="border-top:1.5px dashed var(--green);height:0"></i>局部二次模型等值线（中心 = 块二阶步目标）</span><span><i style="background:var(--head);width:8px;height:8px;border-radius:50%"></i>x + Δx</span></div>
+<div class="kv">
+<div><span>梯度 g = 惯性 + Σ 弹簧</span><b id="r2"></b></div>
+<div><span>局部曲率矩阵 H（含 m/h²·I）</span><b id="r3"></b></div>
+<div><span>特征值 λ₁ λ₂</span><b id="r4"></b></div>
+<div><span>Δx = −H⁻¹·g</span><b id="r5"></b></div>
+</div>
+<div class="st" id="st"></div>
+</div>
+<script>
+(function(){
+/* ---------- 纯计算 ---------- */
+const NC=5,NR=4,K=1,REST=1,NV=NC*NR;
+const SP=[];for(let r=0;r<NR;r++)for(let c=0;c<NC;c++){const i=r*NC+c;if(c<NC-1)SP.push([i,i+1]);if(r<NR-1)SP.push([i,i+NC])}
+const ADJ=Array.from({length:NV},()=>[]);SP.forEach(([a,b],s)=>{ADJ[a].push([b,s]);ADJ[b].push([a,s])});
+// 贪心顶点着色：同色顶点不共享弹簧，可同时求解
+const COLOR=new Array(NV).fill(-1);for(let i=0;i<NV;i++){const used=new Set(ADJ[i].map(([j])=>COLOR[j]));let c=0;while(used.has(c))c++;COLOR[i]=c}
+const NCOL=Math.max(...COLOR)+1,GROUPS=Array.from({length:NCOL},(_,c)=>COLOR.map((v,i)=>v===c?i:-1).filter(i=>i>=0));
+function restPos(){const X=[];for(let r=0;r<NR;r++)for(let c=0;c<NC;c++)X.push([c*REST,r*REST]);return X}
+function springE(p,q){const L=Math.hypot(p[0]-q[0],p[1]-q[1]);return .5*K*(L-REST)**2}
+function totalG(X,Y,w){let e=0,ei=0;for(let i=0;i<NV;i++)ei+=.5*w*((X[i][0]-Y[i][0])**2+(X[i][1]-Y[i][1])**2);for(const[a,b]of SP)e+=springE(X[a],X[b]);return{G:e+ei,E:e,I:ei}}
+function localG(i,p,X,Y,w){let e=.5*w*((p[0]-Y[i][0])**2+(p[1]-Y[i][1])**2);for(const[j]of ADJ[i])e+=springE(p,X[j]);return e}
+function local(i,X,Y,w){
+  const p=X[i],gi=[w*(p[0]-Y[i][0]),w*(p[1]-Y[i][1])];
+  const g=gi.slice(),H=[w,0,0,w],parts=[];
+  for(const[j]of ADJ[i]){
+    const dx=p[0]-X[j][0],dy=p[1]-X[j][1],L=Math.hypot(dx,dy)||1e-9,nx=dx/L,ny=dy/L,C=L-REST;
+    const gs=[K*C*nx,K*C*ny];g[0]+=gs[0];g[1]+=gs[1];parts.push({j,gs});
+    H[0]+=K*nx*nx;H[1]+=K*nx*ny;H[2]+=K*nx*ny;H[3]+=K*ny*ny;           // 沿弹簧刚度 k·n nᵀ
+    if(C>0){const b=K*C/L;H[0]+=b*(1-nx*nx);H[1]-=b*nx*ny;H[2]-=b*nx*ny;H[3]+=b*(1-ny*ny)} // 侧向刚度，仅拉长时
+  }
+  const det=H[0]*H[3]-H[1]*H[2];
+  const D=[-(H[3]*g[0]-H[1]*g[1])/det,-(-H[2]*g[0]+H[0]*g[1])/det];
+  return{g,gi,H,D,parts};
+}
+function eig(H){const t=(H[0]+H[3])/2,dt=H[0]*H[3]-H[1]*H[2],q=Math.sqrt(Math.max(0,t*t-dt)),l1=t+q,l2=t-q;
+  let v=Math.abs(H[1])>1e-12?[H[1],l1-H[0]]:(H[0]>=H[3]?[1,0]:[0,1]);const n=Math.hypot(v[0],v[1]);return{l1,l2,v:[v[0]/n,v[1]/n]}}
+function blockStep(i,X,Y,w,stat){
+  const o=local(i,X,Y,w),g0=localG(i,X[i],X,Y,w);let t=1;
+  if(Math.hypot(o.D[0],o.D[1])<1e-10)return[0,0];
+  while(t>1/64){const p=[X[i][0]+t*o.D[0],X[i][1]+t*o.D[1]];if(localG(i,p,X,Y,w)<=g0+1e-15*Math.max(1,g0))break;t/=2;stat.bt++}
+  if(t<=1/64)t=0;
+  return[t*o.D[0],t*o.D[1]];
+}
+function sweep(X,Y,w,mode){ // 一次全遍历：每个顶点走一次块二阶步
+  const stat={bt:0};
+  if(mode==='seq'){for(let i=0;i<NV;i++){const d=blockStep(i,X,Y,w,stat);X[i][0]+=d[0];X[i][1]+=d[1]}}
+  else for(const grp of GROUPS){const ds=grp.map(i=>blockStep(i,X,Y,w,stat));grp.forEach((i,k)=>{X[i][0]+=ds[k][0];X[i][1]+=ds[k][1]})}
+  return stat;
+}
+globalThis.__vbdTest={restPos,totalG,local,localG,sweep,SP,NV,NCOL,GROUPS,ADJ};
+if(typeof document==='undefined')return;
+
+/* ---------- 交互 ---------- */
+const $=id=>document.getElementById(id),sv=$('sv');
+const OX=136,OY=56,SC=92,FS=140;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+let X,Y,XT,W=.2,mode='seq',sel=12,drag=null,log='',lastG=null;
+function perturb(){X=restPos().map(p=>[p[0]+(rnd()-.5)*.5,p[1]+(rnd()-.5)*.5]);settle();log='随机扰动：y = 当前位置，速度为 0。'}
+function settle(){Y=X.map(p=>p.slice());XT=X.map(p=>p.slice());lastG=null}
+const sx=p=>OX+p[0]*SC,sy=p=>OY+p[1]*SC,f2=v=>(v<0?'':' ')+v.toFixed(3),f1=v=>v.toFixed(1);
+function arrow(x0,y0,dx,dy,col,w,cap){let L=Math.hypot(dx,dy);if(L<2)return'';if(cap&&L>cap){dx*=cap/L;dy*=cap/L;L=cap}
+  const ux=dx/L,uy=dy/L,x1=x0+dx,y1=y0+dy,hw=3+w;
+  return`<line x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1-ux*hw*1.4)}" y2="${f1(y1-uy*hw*1.4)}" stroke="${col}" stroke-width="${w}"/><path d="M${f1(x1)} ${f1(y1)}L${f1(x1-ux*hw*2.2-uy*hw)} ${f1(y1-uy*hw*2.2+ux*hw)}L${f1(x1-ux*hw*2.2+uy*hw)} ${f1(y1-uy*hw*2.2-ux*hw)}Z" fill="${col}"/>`}
+function render(){
+  const o=local(sel,X,Y,W),e=eig(o.H),p=X[sel],px=sx(p),py=sy(p),nb=ADJ[sel].map(([j])=>j);
+  let h='';
+  for(const[a,b]of SP){const L=Math.hypot(X[a][0]-X[b][0],X[a][1]-X[b][1]),C=L-REST,on=a===sel||b===sel;
+    const col=C>0.02?'var(--acc)':C<-0.02?'var(--blue)':'var(--mute)';
+    h+=`<line x1="${f1(sx(X[a]))}" y1="${f1(sy(X[a]))}" x2="${f1(sx(X[b]))}" y2="${f1(sy(X[b]))}" stroke="${col}" stroke-opacity="${on?1:.45}" stroke-width="${on?2.2:1.2}"/>`}
+  // 惯性锚点 y
+  const yx=sx(Y[sel]),yy=sy(Y[sel]);
+  h+=`<rect x="${f1(yx-4)}" y="${f1(yy-4)}" width="8" height="8" fill="none" stroke="var(--amber)" stroke-width="1.3"/><text x="${f1(yx+7)}" y="${f1(yy+16)}" fill="var(--amber)">y</text>`;
+  // 局部二次模型等值线：中心在 x + Δx，经过 x
+  const tx=px+o.D[0]*SC,ty=py+o.D[1]*SC,ang=Math.atan2(e.v[1],e.v[0])*180/Math.PI;
+  const c2=o.D[0]*(o.H[0]*o.D[0]+o.H[1]*o.D[1])+o.D[1]*(o.H[2]*o.D[0]+o.H[3]*o.D[1]);
+  let a1=Math.sqrt(c2/e.l1)*SC,a2=Math.sqrt(c2/e.l2)*SC,cx=tx,cy=ty,ref=false;
+  if(Math.max(a1,a2)<10){const s=34/Math.sqrt(1/e.l2);a1=s/Math.sqrt(e.l1);a2=s/Math.sqrt(e.l2);cx=px;cy=py;ref=true}
+  h+=`<ellipse cx="${f1(cx)}" cy="${f1(cy)}" rx="${f1(a1)}" ry="${f1(a2)}" transform="rotate(${f1(ang)} ${f1(cx)} ${f1(cy)})" fill="none" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="5 3" ${ref?'opacity=".55"':''}/>`;
+  for(const[v,l]of[[e.v,a1],[[-e.v[1],e.v[0]],a2]])h+=`<line x1="${f1(cx-v[0]*l)}" y1="${f1(cy-v[1]*l)}" x2="${f1(cx+v[0]*l)}" y2="${f1(cy+v[1]*l)}" stroke="var(--green)" stroke-width=".8" opacity=".5"/>`;
+  // 分力与合力
+  for(const q of o.parts)h+=arrow(px,py,-q.gs[0]*FS,-q.gs[1]*FS,'var(--violet)',1.5,150);
+  h+=arrow(px,py,-o.gi[0]*FS,-o.gi[1]*FS,'var(--amber)',1.4,150);
+  h+=arrow(px,py,-o.g[0]*FS,-o.g[1]*FS,'var(--head)',2.6,170);
+  // 顶点
+  X.forEach((q,i)=>{const isS=i===sel,isN=nb.includes(i);
+    h+=`<circle class="vx" data-i="${i}" cx="${f1(sx(q))}" cy="${f1(sy(q))}" r="${isS?9:7}" fill="${isS?'var(--acc)':isN?'var(--blue)':'var(--card)'}" stroke="${isS?'var(--acc)':isN?'var(--blue)':'var(--mute)'}" stroke-width="1.2"/>`;
+    if(isS||isN)h+=`<text x="${f1(sx(q)+10)}" y="${f1(sy(q)-10)}" fill="${isS?'var(--acc)':'var(--mute)'}">x_${i}</text>`});
+  h+=`<circle cx="${f1(tx)}" cy="${f1(ty)}" r="4" fill="var(--head)" stroke="var(--bg)" stroke-width="1"/>`;
+  sv.innerHTML=h;
+  $('r2').textContent=`(${f2(o.g[0])}, ${f2(o.g[1])})`;
+  $('r3').textContent=`|${f2(o.H[0])} ${f2(o.H[1])}|\n|${f2(o.H[2])} ${f2(o.H[3])}|`;
+  $('r4').textContent=`${e.l1.toFixed(3)}  ${e.l2.toFixed(3)}`;
+  $('r5').textContent=`(${f2(o.D[0])}, ${f2(o.D[1])})`;
+  const T=totalG(X,Y,W);
+  $('st').innerHTML=`总能量 G = 惯性 ${T.I.toFixed(4)} + 弹性 ${T.E.toFixed(4)} = <b>${T.G.toFixed(5)}</b>　|　着色数 ${NCOL}　|　x_${sel} 连 ${nb.length} 根弹簧${ref?'　|　Δx 很小，等值线按曲率形状示意':''}\n${log}`;
+}
+$('sw').onclick=()=>{const g0=totalG(X,Y,W).G,s=sweep(X,Y,W,mode),g1=totalG(X,Y,W).G;
+  log=`按块求解一次（${mode==='seq'?'即时回写顺序 x_0 → x_19':'着色并行，'+NCOL+' 批'}）：G ${g0.toFixed(5)} → ${g1.toFixed(5)}，ΔG = ${(g1-g0).toExponential(2)}，步长减半 ${s.bt} 次`;render()};
+$('ts').onclick=()=>{const Yn=X.map((p,i)=>[2*p[0]-XT[i][0],2*p[1]-XT[i][1]]);XT=X.map(p=>p.slice());Y=Yn;
+  log='下一时间步：velocity = (x − x_t)/h，y ← x + h·velocity，迭代初值取 x。';render()};
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{mode=b.dataset.o;document.querySelectorAll('[data-o]').forEach(c=>c.classList.toggle('on',c===b));render()});
+$('mw').oninput=()=>{W=+$('mw').value;$('mwv').textContent=W.toFixed(2);render()};
+$('rn').onclick=()=>{perturb();render()};
+$('rs').onclick=()=>{X=restPos();settle();log='复原：静止的 rest 形状，G = 0。';render()};
+function toLocal(ev){const r=sv.getBoundingClientRect(),vb=sv.viewBox.baseVal;return[(ev.clientX-r.left)/r.width*vb.width,(ev.clientY-r.top)/r.height*vb.height]}
+sv.addEventListener('pointerdown',ev=>{const t=ev.target.closest&&ev.target.closest('.vx');if(!t)return;sel=+t.dataset.i;drag=sel;sv.setPointerCapture(ev.pointerId);render()});
+sv.addEventListener('pointermove',ev=>{if(drag==null)return;const[q0,q1]=toLocal(ev);X[drag]=[(q0-OX)/SC,(q1-OY)/SC];render()});
+const end=()=>{if(drag==null)return;drag=null;settle();log='拖动后：y = 当前位置，速度为 0；按「按块求解一次」看能量下降。';render()};
+sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end);
+W=+$('mw').value;$('mwv').textContent=W.toFixed(2);perturb();render();
+})();
+</script>
+</body>
+</html>

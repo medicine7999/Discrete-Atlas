@@ -339,6 +339,7 @@ staticLayer(); draw();
 </figure>
 <h2 id="前向后向中心">前向、后向、中心</h2>
 <p>Houdini 的 Trail SOP 有 Velocity Approximation 参数，用有限差分近似 ∂position/∂t，三个选项 Backward Difference、Central Difference、Forward Difference 正对应以下三种格式。按时间写出：前向 (position(t + Δt) − position(t)) / Δt，后向 (position(t) − position(t − Δt)) / Δt，中心 (position(t + Δt) − position(t − Δt)) / (2Δt)。</p>
+<p>采样点不必落在整帧上。在 t − h 与 t + h 两个时刻采样位置，速度为 (position(t + h) − position(t − h)) / (2h)，误差与 h² 成正比（见下文 <a href="#精度从哪来局部逐阶多项式逼近">精度从哪来</a>）。以前后四分之一帧采样时 h = 0.25 / fps，除数 2h = 0.5 / fps，等价于乘以 2·fps。</p>
 <p>空间上的一维格式：</p>
 <div class="tw"><table>
 <colgroup>
@@ -528,6 +529,8 @@ u(x₀ − Δx) = u − u&#39;·Δx + (u&#39;&#39;/2)·Δx² − (u&#39;&#39;&#3
 </tr>
 </tbody>
 </table></div>
+<p>一维的有源平衡方程把这三层压在一张图里：n 个内部采样点各用三点模板 [1 −2 1] 写一行，组装成 n × n 的三对角矩阵；两种局部迭代都是逐行用这一行解出对角未知量 u[i] = (u[i−1] + u[i+1] − h²·f[i]) / 2，区别只在 u[i−1] 读上一轮的值还是本轮刚写回的值。</p>
+<figure class="ixf box"><span class="tag">交互图 · 模板 → 三对角矩阵 → 迭代</span><style>.ixf{margin:2.2em 0;padding:34px 0 10px}.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ixf iframe{display:block;width:100%;height:100%;border:0}.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding:10px 20px 0}</style><div class="ixw" style="--h:980px"><iframe src="../ix/stencil-matrix.html" title="三点模板、三对角矩阵与两种局部迭代" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>上图是采样点：两端方块是定值边界，灰条是源项 f，琥珀色的 1 −2 1 是当前行的模板；蓝线是冻结旧态、归并修正式（空心蓝圈是本轮已算出、尚未替换的新值），红线是即时回写式（实心红点是本轮已写回的点），虚线是三对角消元得到的直接解。左下是组装出的矩阵，亮行是当前行，红格是即时回写式读到的新值、蓝格是两种迭代都读旧值的邻居。右下是残差下降曲线和渐近收缩率 cos(π/(n+1))、cos²(π/(n+1)) 两条参考直线：两种迭代的残差都单调下降，即时回写式所需轮数约为一半；把 n 加大，两者的轮数都约按 n² 增长。 <a href="../ix/stencil-matrix.html">单独打开</a></figcaption></figure>
 <p>差分是局部的模板运算，通常不显式存储矩阵：计算 A·p 时每格读取自身与邻居做一次加减，各格互不依赖、完全并行（GPU 上一线程一格）。这种模板并行就是稀疏矩阵乘向量，每格读取 7 个数、只做几次乘加，受显存带宽限制。求和是全局的内积：共轭梯度每次迭代要计算 rᵀr、dᵀAd，相当于离散积分 Σ r[i]²·h²，这才是真正把所有格点加在一起；GPU 上需要一次树形归约（log N 层）和全局同步，常常是预条件共轭梯度在并行硬件上的瓶颈。</p>
 <p>选择格式就是在精度（O(h) 与 O(h²)）、稳定性（是否引入耗散）和成本之间权衡。离散化方法总览：</p>
 <div class="tw"><table>

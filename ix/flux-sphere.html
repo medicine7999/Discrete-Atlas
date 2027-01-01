@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>点源、场线与闭合球面的通量</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+label{font-size:12.5px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+label b{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--head);min-width:2.8em}
+input[type=range]{width:96px;accent-color:var(--acc)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0;overflow:hidden;position:relative}
+#cv{display:block;width:100%;touch-action:none;cursor:grab}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11.5px;color:var(--faint);pointer-events:none}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:620px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 16px ui-monospace,Menlo,Consolas,monospace;color:var(--head)}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+.st b{color:var(--acc);font-weight:600}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<span style="font-size:12.5px;color:var(--mute)">第二个源</span><button data-q="0" class="on">无</button><button data-q="1">+1</button><button data-q="-1">−1</button>
+<span class="sep"></span>
+<label>球心 x <input id="cx" type="range" min="-3" max="3" step="0.05" value="0"><b id="cxv">0.00</b></label>
+<label>y <input id="cy" type="range" min="-3" max="3" step="0.05" value="0"><b id="cyv">0.00</b></label>
+<label>z <input id="cz" type="range" min="-3" max="3" step="0.05" value="0"><b id="czv">0.00</b></label>
+<label>半径 <input id="cr" type="range" min="0.3" max="3" step="0.05" value="1.2"><b id="crv">1.20</b></label>
+</div>
+<div class="pane"><canvas id="cv"></canvas><div class="hint">拖动旋转，滚轮缩放</div></div>
+<div class="lg"><span><i style="background:#ff7369"></i>正源 / 球面上 field·normal &gt; 0（穿出）</span><span><i style="background:#5aa3d6"></i>负源 / field·normal &lt; 0（穿入）</span><span>灰线：场线，小锥指向场的方向</span></div>
+<div class="kv"><div><span>数值通量 Φ = ∮ field·normal dA</span><b id="k0">—</b></div><div><span>Φ / 4π</span><b id="k1">—</b></div><div><span>球内源强之和</span><b id="k2">—</b></div><div><span>积分点数（θ × φ）</span><b id="k3">—</b></div></div>
+<div class="st" id="st"></div>
+</div>
+<script>
+const Flux=(function(){
+// 三维点源：field(r) = Σ q (r − s) / |r − s|³，单位源穿过任何包住它的闭合面的通量是 4π
+function field(src,x,y,z){let ex=0,ey=0,ez=0;for(const s of src){const dx=x-s.p[0],dy=y-s.p[1],dz=z-s.p[2],r2=dx*dx+dy*dy+dz*dz,r=Math.sqrt(r2),k=s.q/(r2*r+1e-30);ex+=k*dx;ey+=k*dy;ez+=k*dz}return[ex,ey,ez]}
+// 球面上按 θ、φ 中点规则求 ∮ field·normal dA，dA = R² sinθ dθ dφ
+function flux(src,c,R,NT,NP){NT=NT||160;NP=NP||320;const dt=Math.PI/NT,dp=2*Math.PI/NP;let s=0;
+  for(let i=0;i<NT;i++){const t=(i+0.5)*dt,st=Math.sin(t),ct=Math.cos(t);
+    for(let j=0;j<NP;j++){const p=(j+0.5)*dp,nx=st*Math.cos(p),ny=ct,nz=st*Math.sin(p);
+      const e=field(src,c[0]+R*nx,c[1]+R*ny,c[2]+R*nz);s+=(e[0]*nx+e[1]*ny+e[2]*nz)*R*R*st*dt*dp}}return s}
+function enclosed(src,c,R){let q=0;for(const s of src){const d=Math.hypot(s.p[0]-c[0],s.p[1]-c[1],s.p[2]-c[2]);if(d<R)q+=s.q}return q}
+function trace(src,start,h,maxN,lim){const pts=[start.slice()];let p=start.slice();
+  const dir=(x)=>{const e=field(src,x[0],x[1],x[2]),n=Math.hypot(...e)||1;return e.map(v=>v/n)};
+  for(let k=0;k<maxN;k++){const k1=dir(p),k2=dir(p.map((v,i)=>v+0.5*h*k1[i])),k3=dir(p.map((v,i)=>v+0.5*h*k2[i])),k4=dir(p.map((v,i)=>v+h*k3[i]));
+    p=p.map((v,i)=>v+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6);pts.push(p.slice());
+    if(Math.hypot(...p)>lim)break;let hit=false;for(const s of src)if(s.q<0&&Math.hypot(p[0]-s.p[0],p[1]-s.p[1],p[2]-s.p[2])<0.07)hit=true;if(hit)break}
+  return pts}
+function fib(n){const out=[],ga=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-2*(i+0.5)/n,r=Math.sqrt(1-y*y),a=i*ga;out.push([r*Math.cos(a),y,r*Math.sin(a)])}return out}
+return{field,flux,enclosed,trace,fib};
+})();
+if(typeof module!=='undefined'&&typeof document==='undefined')module.exports=Flux;
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+if(typeof THREE==='undefined'){document.getElementById('st').textContent='three.js 没有加载成功，三维视图不可用。';return}
+const cv=document.getElementById('cv');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.setClearColor(0x272727);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,0.05,100);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));const dl=new THREE.DirectionalLight(0xffffff,0.6);dl.position.set(3,5,4);scene.add(dl);
+const grid=new THREE.GridHelper(8,16,0x3a3a38,0x313130);grid.position.y=-3;scene.add(grid);
+const SRC1={p:[0,0,0],q:1},SRC2P=[1.6,0.5,0];let q2=0;
+const srcs=()=>q2?[SRC1,{p:SRC2P,q:q2}]:[SRC1];
+// 球面
+const sg=new THREE.SphereGeometry(1,64,40),col=new Float32Array(sg.attributes.position.count*3);sg.setAttribute('color',new THREE.BufferAttribute(col,3));
+const sm=new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:0.55,side:THREE.DoubleSide,depthWrite:false});
+const sphere=new THREE.Mesh(sg,sm);scene.add(sphere);
+const wire=new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(1,24,12)),new THREE.LineBasicMaterial({color:0x9b9a97,transparent:true,opacity:0.18}));scene.add(wire);
+const srcGroup=new THREE.Group(),lineGroup=new THREE.Group();scene.add(srcGroup);scene.add(lineGroup);
+function rebuildSources(){while(srcGroup.children.length)srcGroup.remove(srcGroup.children[0]);
+  srcs().forEach(s=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.07,20,14),new THREE.MeshBasicMaterial({color:s.q>0?0xff7369:0x5aa3d6}));m.position.set(...s.p);srcGroup.add(m)})}
+function rebuildLines(){while(lineGroup.children.length){const c=lineGroup.children[0];lineGroup.remove(c);c.geometry&&c.geometry.dispose()}
+  const S=srcs(),lm=new THREE.LineBasicMaterial({color:0x9b9a97,transparent:true,opacity:0.75}),cm=new THREE.MeshBasicMaterial({color:0xbdbcb8}),cone=new THREE.ConeGeometry(0.035,0.11,10);
+  S.filter(s=>s.q>0).forEach(s=>{Flux.fib(28).forEach(d=>{const st=[s.p[0]+0.08*d[0],s.p[1]+0.08*d[1],s.p[2]+0.08*d[2]];const pts=Flux.trace(S,st,0.04,700,7);
+    const g=new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p)));lineGroup.add(new THREE.Line(g,lm));
+    [Math.floor(pts.length*0.18),Math.floor(pts.length*0.55)].forEach(k=>{if(k<1||k>=pts.length-1)return;const a=new THREE.Vector3(...pts[k]),b=new THREE.Vector3(...pts[k+1]);if(a.length()>4.5)return;
+      const c=new THREE.Mesh(cone,cm);c.position.copy(a);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());lineGroup.add(c)})})})}
+const ids=['cx','cy','cz','cr'];const val=id=>+document.getElementById(id).value;
+function updateSphere(){const c=[val('cx'),val('cy'),val('cz')],R=val('cr'),S=srcs();
+  sphere.position.set(...c);sphere.scale.setScalar(R);wire.position.set(...c);wire.scale.setScalar(R);
+  const pos=sg.attributes.position;let mx=0;const fn=[];
+  for(let i=0;i<pos.count;i++){const nx=pos.getX(i),ny=pos.getY(i),nz=pos.getZ(i);const e=Flux.field(S,c[0]+R*nx,c[1]+R*ny,c[2]+R*nz);const f=e[0]*nx+e[1]*ny+e[2]*nz;fn.push(f);mx=Math.max(mx,Math.abs(f))}
+  const base=[0.36,0.36,0.35],pr=[1,0.45,0.41],ng=[0.35,0.64,0.84];
+  fn.forEach((f,i)=>{const t=Math.tanh(2.5*Math.abs(f)/Math.max(mx,1e-9)),c2=f>0?pr:ng;for(let k=0;k<3;k++)col[3*i+k]=base[k]+(c2[k]-base[k])*t});
+  sg.attributes.color.needsUpdate=true;
+  const NT=160,NP=320,F=Flux.flux(S,c,R,NT,NP),Q=Flux.enclosed(S,c,R);
+  document.getElementById('k0').textContent=F.toFixed(4);document.getElementById('k1').textContent=(F/(4*Math.PI)).toFixed(4);
+  document.getElementById('k2').textContent=(Q>0?'+':Q<0?'−':'')+Math.abs(Q);document.getElementById('k3').textContent=NT+' × '+NP;
+  let dmin=1e9;S.forEach(s=>{dmin=Math.min(dmin,Math.abs(Math.hypot(s.p[0]-c[0],s.p[1]-c[1],s.p[2]-c[2])-R))});
+  document.getElementById('st').innerHTML=`Φ / 4π = ${(F/(4*Math.PI)).toFixed(4)}，球内源强之和 = ${(Q>0?'+':Q<0?'−':'')+Math.abs(Q)}：`+(Math.abs(F/(4*Math.PI)-Q)<0.01?'<b>相等</b>。':'不相等。')+
+    (dmin<0.12*R?`\n源离球面只有 ${dmin.toFixed(3)}，被积函数在那一片很陡，中点规则的误差变大；把球移开一点再看。`:`\n球面颜色是该点 field·normal：同一条场线穿进又穿出时一红一蓝相抵；源在球外时红蓝面积加权后正好抵消。`);
+  render()}
+// 轨道相机：自写
+let th=0.9,ph=1.1,dist=10;function placeCam(){cam.position.set(dist*Math.sin(ph)*Math.sin(th),dist*Math.cos(ph),dist*Math.sin(ph)*Math.cos(th));cam.lookAt(0,0,0)}
+let drag=null;cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;th-=(e.clientX-drag[0])*0.008;ph=Math.min(3.0,Math.max(0.12,ph-(e.clientY-drag[1])*0.008));drag=[e.clientX,e.clientY];placeCam();render()});
+const up=()=>{drag=null;cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(24,Math.max(4,dist*Math.exp(e.deltaY*0.001)));placeCam();render()},{passive:false});
+function resize(){const w=cv.parentNode.clientWidth,h=Math.round(Math.max(300,Math.min(520,w*0.62)));renderer.setSize(w,h,false);cv.style.height=h+'px';cam.aspect=w/h;cam.updateProjectionMatrix();render()}
+function render(){renderer.render(scene,cam)}
+ids.forEach(id=>{const e=document.getElementById(id);e.addEventListener('input',()=>{document.getElementById(id+'v').textContent=(+e.value).toFixed(2);updateSphere()})});
+document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{q2=+b.dataset.q;document.querySelectorAll('[data-q]').forEach(x=>x.classList.toggle('on',x===b));rebuildSources();rebuildLines();updateSphere()}));
+window.addEventListener('resize',resize);
+placeCam();rebuildSources();rebuildLines();resize();updateSphere();
+})();
+</script>
+</body>
+</html>

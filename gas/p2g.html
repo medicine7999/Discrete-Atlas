@@ -1247,6 +1247,13 @@ C_p = B_p · D_p⁻¹</code></pre>
 float k = fit(@surf_dist, -ch(&quot;depth&quot;), 0, 1, ch(&quot;clamp_v&quot;));   // 深处 1，液面 clamp_v
 float h = fit(@P.y, ch(&quot;y_min&quot;), ch(&quot;y_max&quot;), 0, 1);             // 高度权重
 @v *= lerp(k, 1.0, h);</code></pre>
+<p>同一套“栅格化 → 采样回粒子”可以做密度相关的速度平滑。把粒子栅格化为密度场和平均速度场（P2G 的两种撒法各用一次：累加得密度，归一化平均得平均速度），再在粒子位置采样平均速度，让粒子速度向它插值：</p>
+<pre class="txt"><code>density  = p2g_accumulate(particles, 1) / ΔV     # 广延量累加：粒子数密度
+mean_vel = p2g_normalized(particles, velocity)    # 强度量归一化平均：格内平均速度
+for p in particles:
+    a   = blend(density(x_p), age_p)              # 越稠密、age 越大，a 越大
+    v_p = lerp(v_p, mean_vel(x_p), a)</code></pre>
+<p>稠密区域内部的随机速度由此被抹平。它与 G2P 中混入 PIC 一样是向局部平均靠拢，区别在于比例按密度与 age 逐粒子给定：混合比例随 age 增加，新生成的飞沫保留冲击方向，后期逐渐聚合。</p>
 <h2 id="在-pyro-和-flip-里">在 Pyro 和 FLIP 里</h2>
 <p>FLIP 每个子步都执行一次 P2G → 投影 → G2P，这对节点是整个解算器的骨架。Pyro 只有网格，速度始终在网格上，主流程不需要 P2G / G2P；这是两个解算器在速度存放位置上的分歧，也是“有没有粒子和自由液面”带来的分歧之一。Pyro 各个场在格子中的存放位置见 <a href="grid-layout.html">同位与交错</a>。Pyro 每步平流有一次网格到网格的重采样（向回追、在旧场中三线性插值），Pyro 的模糊和耗散主要来自这一步。真正相当于 P2G / G2P 的操作在求解核心之外：发射源（Volume Rasterize Attributes 把点属性写入体素，Volume Source 重采样进场）相当于 P2G；POP Advect by Volumes 在粒子位置采样 vel 场相当于 G2P；碰撞 SDF 与碰撞速度也是采样进网格的。</p>
 <h2 id="质量与密度m-ρv">质量与密度：m = ρV</h2>

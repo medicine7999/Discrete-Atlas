@@ -224,6 +224,8 @@ figcaption{color:var(--mute)}
 <pre class="c"><code>@ptnum == 0 || @ptnum == @numpt-1;   // 线首尾端点打组，基于点序号
 len(neighbours(0, @ptnum)) &lt; 2;      // 线首尾端点打组，基于连接点的数量</code></pre>
 <p>第一种依赖点序号，只对单条线成立，几何里有多条线时中间那些线的端点会漏掉。第二种依赖连接关系，端点只有一个邻居，多条线也都正确，但孤立点（邻居数为 0）也会被选进来；邻居的查法见 <a href="mesh-halfedge.html">mesh 的半边与邻接</a>。</p>
+<h2 id="语义属性优先于元素序号">语义属性优先于元素序号</h2>
+<p>点序号和面序号只是元素在属性列中的位置，上游任何改变拓扑的操作（增删点面、细分、布尔、排序）都会使它们重新编号。生成几何时应立即把语义写成属性，例如 floor、bay、material、type、variant，下游按属性读取和分组，不从拓扑或序号反推。没有语义属性时，相对包围盒的位置（<code>relbbox</code>）和 normal 朝向也比序号稳定。上一节按点序号给线端点打组只对单条线成立，就是依赖序号的例子。</p>
 <h2 id="blast-delete整块重建与逐个标记删除">Blast / Delete：整块重建与逐个标记删除</h2>
 <p>Blast / Delete 节点不在 <code>GA_Detail</code> 上逐个删除数组元素，而是先创建一个新的空 <code>GA_Detail</code>，把要保留的数组整块复制过去，再用结果替换原 <code>GA_Detail</code>。</p>
 <p><code>removepoint()</code> 面向零星的随机删除，每删一个点就在 GA 索引上打一次延迟删除标记。所以大批量删除用 Blast / Delete 整块重建，零星删除才用 <code>removepoint()</code> 逐个标记。</p>

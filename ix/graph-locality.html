@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图算法的局部性半径</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;--violet:#b39ddb;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+label{font:12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:inline-flex;align-items:center;gap:6px;min-height:34px}
+label b{color:var(--head);font-weight:600;min-width:1.6em}
+input[type=range]{accent-color:var(--acc);width:110px}
+input[type=checkbox]{accent-color:var(--acc)}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+.pane h4 em{font-style:normal;color:var(--head)}
+svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none}
+svg text{font:11px ui-monospace,Menlo,Consolas,monospace;text-anchor:middle;pointer-events:none}
+.nd{cursor:pointer}
+.ro{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:8px;min-height:3.4em;white-space:pre-wrap}
+.ro b{color:var(--acc);font-weight:600}
+.st{font:12.5px/1.7 ui-sans-serif,sans-serif;color:var(--mute);margin-top:10px}
+.st b{color:var(--head)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button data-p="mis" class="on">独立集</button><button data-p="col">着色</button><button data-p="sp">平滑 / 最短路</button>
+<span class="sep"></span>
+<label>轮数 k <input type="range" id="kk" min="0" max="12" step="1" value="12"><b id="kv"></b></label>
+<label><input type="checkbox" id="dg"> 加一条斜边</label>
+<button id="rp">重抽优先级与边权</button>
+</div>
+<div class="grid">
+<div class="pane"><h4 id="hl"></h4><svg id="gl" viewBox="0 0 420 230"></svg><div class="ro" id="rl"></div></div>
+<div class="pane"><h4 id="hr"></h4><svg id="gr" viewBox="0 0 420 230"></svg><div class="ro" id="rr"></div></div>
+</div>
+<div class="st" id="st"></div>
+</div>
+<script>
+(function(){
+/* ---------- 纯计算 ---------- */
+const NC=6,NR=3,NV=NC*NR;
+function makeGraph(diag,seed){
+  let s=seed;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const E=[];for(let r=0;r<NR;r++)for(let c=0;c<NC;c++){const i=r*NC+c;if(c<NC-1)E.push([i,i+1]);if(r<NR-1)E.push([i,i+NC])}
+  if(diag)E.push([1*NC+4,2*NC+5]);                          // 右下角一条斜边：围出三角形（奇环）
+  const w=E.map(()=>1+Math.floor(rnd()*4));
+  const pri=Array.from({length:NV},(_,i)=>i+1);for(let i=NV-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pri[i],pri[j]]=[pri[j],pri[i]]}
+  const val=Array.from({length:NV},()=>Math.round(rnd()*100)/100);
+  const adj=Array.from({length:NV},()=>[]);E.forEach(([a,b],e)=>{adj[a].push([b,e]);adj[b].push([a,e])});
+  return{E,w,pri,val,adj};
+}
+function hopDist(adj,src){const d=new Array(NV).fill(Infinity);d[src]=0;const q=[src];while(q.length){const v=q.shift();for(const[u]of adj[v])if(d[u]===Infinity){d[u]=d[v]+1;q.push(u)}}return d}
+// 极大独立集：每轮只看一跳邻居——未定点的优先级大于所有未定邻居就加入，它的邻居随即退出
+function localMIS(g){const st=new Array(NV).fill(0),rd=new Array(NV).fill(0),hist=[st.slice()];let r=0;
+  while(st.some(x=>x===0)){r++;const join=[];
+    for(let v=0;v<NV;v++)if(st[v]===0&&g.adj[v].every(([u])=>st[u]!==0||g.pri[u]<g.pri[v]))join.push(v);
+    for(const v of join){st[v]=1;rd[v]=r}
+    for(const v of join)for(const[u]of g.adj[v])if(st[u]===0){st[u]=-1;rd[u]=r}
+    hist.push(st.slice())}
+  return{st,rd,hist,R:r}}
+// 最大独立集：分支定界全局搜索
+function maximumIS(g){const nb=Array.from({length:NV},(_,v)=>g.adj[v].reduce((m,[u])=>m|(1<<u),0));let best=0,bestSet=0,nodes=0;
+  function pc(x){let c=0;while(x){x&=x-1;c++}return c}
+  function rec(cand,cur,sz){nodes++;if(!cand){if(sz>best){best=sz;bestSet=cur}return}
+    if(sz+pc(cand)<=best)return;
+    const v=31-Math.clz32(cand&-cand);
+    rec(cand&~(1<<v)&~nb[v],cur|(1<<v),sz+1);            // 取 v
+    rec(cand&~(1<<v),cur,sz);}                            // 不取 v
+  rec((1<<NV)-1,0,0);
+  return{set:Array.from({length:NV},(_,v)=>(bestSet>>v)&1),size:best,nodes}}
+// 度数 + 1 着色：每轮未着色点从「0..度数」中去掉已着色邻居的颜色，随机试一个；与未着色邻居撞色则下轮重试
+function localColor(g){let s=g.pri.reduce((a,b)=>a*31+b,7)%2147483647||1;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const c=new Array(NV).fill(-1),rd=new Array(NV).fill(0),hist=[c.slice()];let r=0;
+  while(c.some(x=>x<0)&&r<200){r++;const prop=new Array(NV).fill(-1);
+    for(let v=0;v<NV;v++)if(c[v]<0){const used=new Set(g.adj[v].map(([u])=>c[u])),av=[];for(let k=0;k<=g.adj[v].length;k++)if(!used.has(k))av.push(k);prop[v]=av[Math.floor(rnd()*av.length)]}
+    for(let v=0;v<NV;v++)if(prop[v]>=0&&g.adj[v].every(([u])=>prop[u]!==prop[v])){c[v]=prop[v];rd[v]=r}
+    hist.push(c.slice())}
+  return{c,rd,hist,R:r,maxDeg:Math.max(...g.adj.map(a=>a.length))}}
+// 二着色：从根出发按层传播奇偶，颜色 = 到根的跳数 mod 2
+function twoColor(g,root){const d=hopDist(g.adj,root),c=d.map(x=>x%2),bad=g.E.map(([a,b],e)=>c[a]===c[b]?e:-1).filter(e=>e>=0);return{d,c,bad,R:Math.max(...d)}}
+// 平滑：u ← (u + Σ 邻居) / (1 + 度数)
+function smoothStep(g,u){return u.map((x,v)=>(x+g.adj[v].reduce((s,[j])=>s+u[j],0))/(1+g.adj[v].length))}
+function smooth(g,k){let u=g.val.slice();for(let i=0;i<k;i++)u=smoothStep(g,u);return u}
+function influence(g,v,k){return Array.from({length:NV},(_,j)=>{let u=new Array(NV).fill(0);u[j]=1;for(let i=0;i<k;i++)u=smoothStep(g,u);return u[v]})}
+// 最短路：同步逐轮松弛，第 k 轮的估计只用到 k 跳以内的边
+function shortestRounds(g,src){let d=new Array(NV).fill(Infinity);d[src]=0;const hist=[d.slice()];
+  for(let k=1;k<=NV;k++){const n=d.slice();for(let v=0;v<NV;v++)for(const[u,e]of g.adj[v])if(d[u]+g.w[e]<n[v])n[v]=d[u]+g.w[e];hist.push(n);if(n.every((x,i)=>x===d[i]))break;d=n}
+  const fin=hist[hist.length-1],rd=fin.map((x,v)=>hist.findIndex(h=>h[v]===x));
+  const par=fin.map((x,v)=>{if(v===src)return-1;let best=-1,bh=1e9;for(const[u,e]of g.adj[v])if(fin[u]+g.w[e]===x&&rd[u]<bh){bh=rd[u];best=u}return best});
+  return{hist,fin,rd,par,R:Math.max(...rd)}}
+globalThis.__graphTest={makeGraph,hopDist,localMIS,maximumIS,localColor,twoColor,smooth,influence,shortestRounds,NV};
+if(typeof document==='undefined')return;
+
+/* ---------- 绘制 ---------- */
+const $=id=>document.getElementById(id);
+const PX=v=>40+(v%NC)*68,PY=v=>36+Math.floor(v/NC)*74;
+const PAL=['var(--acc)','var(--blue)','var(--green)','var(--amber)','var(--violet)','#d68fb8'];
+let pair='mis',K=12,diag=false,seed=5,sel=null,G,A={};
+function compute(){G=makeGraph(diag,seed);A.mis=localMIS(G);A.max=maximumIS(G);A.col=localColor(G);A.two=twoColor(G,0);A.sp=shortestRounds(G,0);
+  A.D=Math.max(...Array.from({length:NV},(_,v)=>Math.max(...hopDist(G.adj,v))));
+  const kmax=Math.max(A.mis.R,A.col.R,A.two.R,A.sp.R,A.D)+1;$('kk').max=kmax;if(K>kmax)K=kmax;$('kk').value=K;$('kv').textContent=K}
+function drawGraph(svg,opt){ // opt: fill(v), label(v), ring(v), edge(e) -> attr, ball:{d,r}, path:[...]
+  let h='';const ball=opt.ball;
+  G.E.forEach(([a,b],e)=>{const ea=opt.edge?opt.edge(e):null;const dim=ball&&!(ball.d[a]<=ball.r&&ball.d[b]<=ball.r);
+    h+=`<line x1="${PX(a)}" y1="${PY(a)}" x2="${PX(b)}" y2="${PY(b)}" stroke="${ea||'var(--faint)'}" stroke-width="${ea?2.4:1.3}" opacity="${dim?.3:1}"/>`;
+    if(opt.wt){const mx=(PX(a)+PX(b))/2,my=(PY(a)+PY(b))/2,vert=PX(a)===PX(b);h+=`<text x="${mx+(vert?9:0)}" y="${my+(vert?4:-5)}" fill="var(--mute)" opacity="${dim?.3:1}">${G.w[e]}</text>`}});
+  if(opt.path)for(let i=0;i+1<opt.path.length;i++){const a=opt.path[i],b=opt.path[i+1];h+=`<line x1="${PX(a)}" y1="${PY(a)}" x2="${PX(b)}" y2="${PY(b)}" stroke="var(--head)" stroke-width="3"/>`}
+  for(let v=0;v<NV;v++){const dim=ball&&ball.d[v]>ball.r,f=opt.fill(v);
+    h+=`<g class="nd" data-v="${v}" opacity="${dim?.28:1}"><circle cx="${PX(v)}" cy="${PY(v)}" r="15" fill="${f||'var(--card)'}" fill-opacity="${opt.alpha?opt.alpha(v):(f?.85:1)}" stroke="${v===sel?'var(--head)':(f||'var(--mute)')}" stroke-width="${v===sel?2.6:1.2}"/>`;
+    h+=`<text x="${PX(v)}" y="${PY(v)+4}" fill="${f&&!opt.alpha?'#191919':'var(--head)'}" style="font-weight:600">${opt.label(v)}</text></g>`;
+    if(ball&&ball.d[v]<=ball.r&&v!==sel)h+=`<text x="${PX(v)+14}" y="${PY(v)-14}" fill="var(--mute)" style="font-size:9.5px">${ball.d[v]}</text>`}
+  if(ball&&sel!=null)h+=`<text x="25" y="222" fill="var(--head)" style="text-anchor:start;font-size:12px">节点 ${sel} 的依赖半径 r = ${ball.r}${ball.tag||''}</text>`;
+  svg.innerHTML=h;
+  svg.querySelectorAll('.nd').forEach(n=>n.onclick=()=>{const v=+n.dataset.v;sel=sel===v?null:v;render()});
+}
+function pathTo(v){const p=[v];while(A.sp.par[p[p.length-1]]>=0)p.push(A.sp.par[p[p.length-1]]);return p}
+function render(){
+  const dv=sel!=null?hopDist(G.adj,sel):null;
+  const ecc=sel!=null?Math.max(...dv):0;
+  let L={},R={};
+  if(pair==='mis'){
+    const kk=Math.min(K,A.mis.R),st=A.mis.hist[kk];
+    $('hl').innerHTML='<em>极大独立集</em>：每轮只看一跳邻居（数字 = 优先级）';
+    $('hr').innerHTML='<em>最大独立集</em>：全局搜索';
+    L={fill:v=>st[v]===1?'var(--acc)':null,alpha:null,label:v=>G.pri[v],edge:null,
+       ball:sel!=null?{d:dv,r:st[sel]!==0?A.mis.rd[sel]:kk,tag:st[sel]!==0?' 跳（第 '+A.mis.rd[sel]+' 轮定）':' 跳（未定）'}:null};
+    L.fill2=st;
+    R={fill:v=>A.max.set[v]?'var(--acc)':null,label:v=>'',ball:sel!=null?{d:dv,r:ecc,tag:' 跳（整个连通分量）'}:null};
+    const sz=st.filter(x=>x===1).length,und=st.filter(x=>x===0).length;
+    $('rl').innerHTML=`第 ${kk} 轮后：|I| = <b>${sz}</b>，未定 ${und} 点\n全部定完 ${A.mis.R} 轮 = 最大决策半径；与直径 D = ${A.D} 无关`;
+    $('rr').innerHTML=`|I| = <b>${A.max.size}</b>（极大的结果是 ${A.mis.st.filter(x=>x===1).length}）\n分支定界 ${A.max.nodes} 个分支；改动任一点都可能改变别处的选择`;
+  }else if(pair==='col'){
+    const kk=Math.min(K,A.col.R),c=A.col.hist[kk],k2=Math.min(K,A.two.R);
+    $('hl').innerHTML='<em>度数 + 1 着色</em>：每轮随机试一个可用色，撞色重试';
+    $('hr').innerHTML='<em>二着色</em>：从根（左上）按层传播奇偶';
+    L={fill:v=>c[v]>=0?PAL[c[v]%PAL.length]:null,label:v=>c[v]>=0?c[v]:'',
+       ball:sel!=null?{d:dv,r:c[sel]>=0?A.col.rd[sel]:kk,tag:c[sel]>=0?' 跳（第 '+A.col.rd[sel]+' 轮定）':' 跳（未定）'}:null};
+    const badSet=new Set(A.two.bad);
+    R={fill:v=>A.two.d[v]<=k2?PAL[A.two.c[v]]:null,label:v=>A.two.d[v]<=k2?A.two.d[v]%2:'',
+       edge:e=>badSet.has(e)&&A.two.d[G.E[e][0]]<=k2&&A.two.d[G.E[e][1]]<=k2?'var(--head)':null,
+       ball:sel!=null?{d:dv,r:A.two.d[sel],tag:' 跳（到根的距离）'}:null};
+    const used=new Set(c.filter(x=>x>=0)).size;
+    $('rl').innerHTML=`第 ${kk} 轮后：用了 <b>${used}</b> 种颜色（上限 Δ + 1 = ${A.col.maxDeg+1}）\n全部定完 ${A.col.R} 轮，每轮每点只看一跳邻居`;
+    $('rr').innerHTML=A.two.bad.length?`传到第 ${k2} 轮；<b>冲突边 ${A.two.bad.length} 条</b>（白色）：奇环使二着色不存在\n冲突离根 ${Math.min(...A.two.bad.map(e=>Math.max(A.two.d[G.E[e][0]],A.two.d[G.E[e][1]])))} 跳，局部看不出来`:`传到第 ${k2} 轮；全部定完需要 ${A.two.R} 轮 = 根的离心距\n颜色取决于到根的路径奇偶；任何一处奇环都会使全局失败`;
+  }else{
+    const u=A.smooth=smooth(G,K),infl=sel!=null?influence(G,sel,K):null,ks=Math.min(K,A.sp.hist.length-1),d=A.sp.hist[ks];
+    $('hl').innerHTML='<em>平滑</em>：每步取自身与邻居的平均（数字 = 当前值）';
+    $('hr').innerHTML='<em>最短路</em>：从左上逐轮松弛（边上数字 = 边权）';
+    L={fill:v=>'var(--green)',alpha:v=>infl?.12+.88*Math.min(1,infl[v]/Math.max(...infl)):.12+.88*u[v],label:v=>u[v].toFixed(2).slice(1),
+       ball:sel!=null?{d:dv,r:K,tag:' 跳（= 步数 k）'}:null};
+    R={fill:v=>d[v]===Infinity?null:(d[v]===A.sp.fin[v]?'var(--blue)':'var(--amber)'),label:v=>d[v]===Infinity?'∞':d[v],wt:true,
+       path:sel!=null?pathTo(sel):null,ball:sel!=null?{d:dv,r:A.sp.rd[sel],tag:' 跳（最短路的边数）'}:null};
+    const fixed=d.filter((x,i)=>x===A.sp.fin[i]).length;
+    $('rl').innerHTML=`k = ${K} 步：每点的值只由 k 跳内的初值决定${sel!=null?'\n亮度 = 各点初值对 '+'所选点结果的权重':'\n依赖半径由算子步数决定，与图的大小无关'}`;
+    $('rr').innerHTML=`第 ${ks} 轮后：已是最终值 <b>${fixed}</b> / ${NV}（蓝），仍会变小的（黄）\n全部确定需要 ${A.sp.R} 轮 = 最短路的最大边数`;
+  }
+  drawGraph($('gl'),L);drawGraph($('gr'),R);
+  $('st').innerHTML=sel==null?`点选一个节点，两侧淡出它的决策没用到的节点，角标是到它的跳数。图直径 D = ${A.D}。`:`节点 ${sel}：左侧依赖半径 <b>${L.ball.r}</b> 跳，右侧 <b>${R.ball.r}</b> 跳；图直径 D = ${A.D}。再点一次取消。`;
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pair=b.dataset.p;document.querySelectorAll('[data-p]').forEach(c=>c.classList.toggle('on',c===b));render()});
+$('kk').oninput=()=>{K=+$('kk').value;$('kv').textContent=K;render()};
+$('dg').onchange=()=>{diag=$('dg').checked;compute();render()};
+$('rp').onclick=()=>{seed=(seed*48271)%2147483647;compute();render()};
+compute();render();
+})();
+</script>
+</body>
+</html>

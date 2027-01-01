@@ -949,6 +949,7 @@ cache          = fluid_compress(surface, vel)                    # 写盘前：S
 </table></div>
 <p>分析一个自由液面问题，按数据链的顺序依次确认四件事：surface 从哪里来、描述的是哪个界面；投影怎样使用 surface，是否需要 surfaceweights；开了压力自适应时，Fine-cell Bandwidth 和内部粗化是否合适；缓存压缩是否对 SDF 或速度做了截断。每个「带宽」分属几何表示、压力边界权重、求解格子分辨率、缓存优化中的一项。</p>
 <h2 id="窄带里的字段在哪儿有效">窄带里的字段在哪儿有效</h2>
+<p>窄带方法只在自由表面附近保留粒子，内部水体由 surface 距离场和速度场表示，深水区的粒子数因此大幅减少。但表面一侧仍需要足够厚的粒子层：液面由粒子重建，翻卷、飞溅等运动只由粒子携带，层厚不足时这些运动会伸出有粒子的区域。</p>
 <p>窄带域内只有 surface SDF 是真实的。vel、pressure、surfaceweights 只在 |φ| &lt; bandwidth 内有效；出了带是「未解算」（unresolved / inactive），不是物理上的零。带外存储为 background 或 inactive 的值，不能当作速度为 0、压力为 0 来读。哪些字段被激活、怎样外推，由各自模块、外推和存储方式决定，不能只凭一个 surface 带宽一概而论。带外深处的格子 surface 仍为负值，求解器把它当液体而不是空气。带外速度缺失的部分靠外推补齐，见 <a href="extrapolate.html">外推与补粒子</a>。</p>
 <p>窄带还可以前移到发射阶段。即使开了 Narrow Band，常规流程也先把容器整块填满粒子，到第 1 帧解算开始时 FLIP Solver 才删掉几百万个深层粒子，第 0 帧出现极端的内存峰值。在 SOP 侧的发射源阶段就用 SDF 作掩码，构造「窄带 SDF + 窄带粒子」写入 FLIP Object，只在窄带内撒粒子，第 0 帧就只有必要的粒子和体素，启动峰值内存下降，缓存大小也与模拟域的真实工作集一致。</p>
 <h2 id="fluid-compress写盘前的两个清理">Fluid Compress：写盘前的清理</h2>
@@ -1011,6 +1012,10 @@ if (chi(&quot;limitvel&quot;) &amp;&amp; d &gt; chf(&quot;velband&quot;)
         v@vel = {0, 0, 0};
 }</code></pre>
 <p>触发条件对应网络里的三个判断：深度超出窄带（cur_depth &gt; velband），速度模长平方大于阈值（dot(vel, vel) &gt; minspeed²），以及 limitvel 开关打开。</p>
+<h2 id="白水发射势">白水发射势</h2>
+<p>白水的发射位置由液面几何与速度场共同决定，可写成三个权重的乘积：</p>
+<pre class="txt"><code>emission = convexity_weight * vorticity_weight * speed_weight</code></pre>
+<p>convexity_weight 来自液面的局部凸度估计（定义见 <a href="../geo/gradient-normal.html#局部凸度估计">梯度与法线</a>，只保留正项以选取外凸处），vorticity_weight 来自 vorticity 的模长，speed_weight 来自速度模长，三者各自映射到 0 到 1。乘法要求三个条件同时满足：外凸、旋转强、速度快的液面才发射，正对应波峰破碎；任一项为 0 时发射为 0，平缓的凸起或缓慢的旋涡都不会发射。附着在物体表面的水滴需要另一套发射势：改用凹处（凸度估计保留负项）、朝向、高度和时间衰减。</p>
 </article>
 <nav class="pn"><a href="grid-layout.html"><span>←</span>同位与交错：值存在格子哪里</a><a class="n" href="../con/build-graph.html"><span>→</span>约束图怎么建</a></nav>
 </main>

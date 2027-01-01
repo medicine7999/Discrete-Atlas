@@ -132,6 +132,10 @@ figcaption{color:var(--mute)}
 <p>实例化时几何体只存一份顶点和索引缓冲区，所有实例引用这份数据，只在各自的变换矩阵、材质参数等少量属性上不同。渲染时的收益是减少绘制调用：一次实例化绘制产生 N 个对象，不必对每个对象单独发起一次调用。</p>
 <p>Copy to Points 是否实例化取决于 Pack and Instance 选项。不开时是独立复制，几何数据完整复制到每个目标点，占用完整内存；开启后先封装为 Packed Geometry 图元，复制的只是引用加变换矩阵，所有副本共享同一份几何数据。每个 packed 图元的位置就是它所在点的 position，旋转和缩放存在 intrinsic transform 里；Copy to Points 从目标点的 orient、normal、up、particle scale、scale 等属性组出这个矩阵。</p>
 <p>从线性代数看，独立复制是显式表达，数据冗余；实例是隐式表达，结果由一份基几何（引用）与一组系数矩阵（变换列表）的乘积构造。instance 一词取自面向对象编程：类的一个具体对象称为它的一个 instance。</p>
+<h2 id="代理点与模块约定">代理点与模块约定</h2>
+<p>实例化的布局阶段只需要代理点。代理的有效信息是 position、orient、scale、type、variant、floor 和所属建筑，预览时显示的方块只是可视化，不携带信息。模块必须统一原点、朝向和单位尺寸；复制前先把每个模块归一化到这一约定，代理的 scale 才能直接表示最终尺寸：Copy to Points 由 orient 与 scale 组出的变换矩阵作用在单位模块上，结果即目标尺寸，不需要逐个模块补偿。</p>
+<h3 id="尺寸变化的处理">尺寸变化的处理</h3>
+<p>目标尺寸与模块尺寸不一致时，整体缩放会把窗框和装饰一起拉伸。处理顺序是：优先选择尺寸最接近的变体；其次重复固定尺寸的模块，个数 count = floor(W / w)，剩余的 W − count · w 均分到各个间隔；必须拉伸时只移动中段，即在模块中部切开，把一侧端部的点整体平移 W − w，只有跨越切口的面被拉长，两端的轮廓保持原尺寸。</p>
 </article>
 <nav class="pn"><a href="volume-index.html"><span>←</span>Volume 的索引坐标与 VEX</a><a class="n" href="attr-cast.html"><span>→</span>属性存储精度</a></nav>
 </main>

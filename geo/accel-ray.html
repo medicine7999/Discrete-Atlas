@@ -214,9 +214,99 @@ figcaption{color:var(--mute)}
 <figure class="ixf box"><span class="tag">交互图 · 三种遍历对照</span><style>.ixf{margin:2.2em 0;padding:34px 0 10px}.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ixf iframe{display:block;width:100%;height:100%;border:0}.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding:10px 20px 0}</style><div class="ixw" style="--h:760px"><iframe src="../ix/stackless-bvh.html" title="BVH 三种遍历对照" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>同一棵十个叶子的 BVH、同一个查询框，切换带栈、父指针回溯、跳过指针三种遍历逐步走。三者测试的包围盒数和找到的叶子相同；区别在每线程状态（栈、两个指针、一个下标）和移动步数，父指针回溯多出向上爬的步骤。拖动红框可换查询范围。 <a href="../ix/stackless-bvh.html">单独打开</a></figcaption></figure>
 <h2 id="xyzdist">xyzdist 与 minpos：图元 BVH 上的最近点</h2>
 <p>xyzdist 求点到几何表面的最近距离（不是到最近的点），同时返回最近图元的编号和该图元上的参数坐标 uv，再用 primuv 在该精确位置插值任意属性；minpos 走同一套查询，直接返回最近位置。只需要位置时用 minpos；需要多个表面属性（normal、color diffuse）时用 xyzdist 查一次树，再用 primuv 取多个属性（见 <a href="../num/interp.html#几何体上的插值primuv">插值</a>）。常见用法 velocity = minpos(1, position) − position，生成一个指向表面的矢量场。</p>
-<p>xyzdist 基于按物体划分的 BVH：对图元包围盒建层次（一次 cook 中首次调用时建好并缓存复用），从根向下计算查询点到子节点盒子的最小距离，该下界已大于当前最近距离就跳过整棵子树，并优先展开近的子节点，使上界尽快收紧；到叶子再对候选图元求精确最近点。primfind 只做盒子重叠筛选，intersect 先用射线测盒子，再对图元精确求交。SideFX 没有公开 xyzdist 具体使用哪个类、是否用 SAH、叶子放几个图元，原理可以确定，实现细节不应写死。</p>
-<p>细算这一层：对候选图元求精确最近点，三角形按面内、边外、顶点外分区投影，结果用重心坐标表示 position = (1 − u − v)·p0 + u·p1 + v·p2；四边形用双线性 uv，非平面时需要迭代；polyline 的 u 是参数化坐标而不是弧长，需要弧长时用 primuvconvert；NURBS / Bezier 用切线迭代。射线查询（图元 BVH 求交）与半径搜索（点邻域）是两类结构，前者对图元建树，后者对点建树。</p>
-<p>与 SDF 比较：SDF 预先把距离离散到体素中，采样 O(1)，但有体素精度误差；xyzdist 每次对原始 mesh 精确求解，属性传递需要精确的图元编号和 uv 时只能用它。纯散点没有表面可查，用 nearpoint / pcfind；xyzdist 给出无符号距离，判断内外需要配合最近点法线做点积（尖角处不稳定），或采样 SDF、使用 Winding Number SOP。</p>
+<p>xyzdist 基于按物体划分的 BVH：对图元包围盒建层次（一次 cook 中首次调用时建好并缓存复用）。遍历时维护当前最优距离 d*：从根向下计算查询点到子节点盒子的最小可能距离，这个下界不小于 d* 时整棵子树被剪除；子节点按盒子距离由近到远访问，使 d* 尽快收缩，后面的盒子更容易被剪掉；到叶子再对候选图元求精确最近点。平均复杂度约为 O(log n)。传入最大搜索距离 maxdist 等于给 d* 设定初始上界，遍历开始时就能剪掉大量子树；范围内没有图元时返回的图元编号为 −1，下游使用图元编号和参数坐标之前必须先判断。primfind 只做盒子重叠筛选，intersect 先用射线测盒子，再对图元精确求交。SideFX 没有公开 xyzdist 具体使用哪个类、是否用 SAH、叶子放几个图元，原理可以确定，实现细节不应写死。</p>
+<figure class="f-hd-bvhprune box"><span class="tag">图 · 最近距离查询的剪枝</span><style>
+.f-hd-bvhprune{margin:2.2em 0;padding:34px 20px 18px}
+.f-hd-bvhprune svg{width:100%;height:auto;display:block}
+.f-hd-bvhprune .ib{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:6 4}
+.f-hd-bvhprune .ib.on{stroke:var(--acc)}
+.f-hd-bvhprune .ib.cut{fill:var(--plane);stroke:var(--faint)}
+.f-hd-bvhprune .lf{fill:none;stroke:var(--rule);stroke-width:1}
+.f-hd-bvhprune .lf.on{stroke:var(--acc);stroke-width:1.6;fill:var(--hov)}
+.f-hd-bvhprune .lf.cut{stroke:var(--mute);stroke-dasharray:3 3}
+.f-hd-bvhprune .lf.un{stroke:var(--faint)}
+.f-hd-bvhprune .cv{fill:none;stroke:var(--ink);stroke-width:2}
+.f-hd-bvhprune .vx{fill:var(--ink)}
+.f-hd-bvhprune .lbd{stroke:var(--mute);stroke-dasharray:3 3;stroke-width:1}
+.f-hd-bvhprune .lbp{fill:var(--mute)}
+.f-hd-bvhprune .bc{fill:none;stroke:var(--acc);stroke-dasharray:5 4;stroke-width:1.2}
+.f-hd-bvhprune .bl{stroke:var(--acc);stroke-width:1.4}
+.f-hd-bvhprune .cp{fill:var(--acc)}
+.f-hd-bvhprune .qp{fill:var(--acc);stroke:var(--paper);stroke-width:1.5}
+.f-hd-bvhprune .lb,.f-hd-bvhprune .la,.f-hd-bvhprune .lc{font:12.5px var(--sans,sans-serif);fill:var(--mute)}
+.f-hd-bvhprune .la{fill:var(--acc)}
+.f-hd-bvhprune .lc{fill:var(--faint)}
+.f-hd-bvhprune figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding-top:10px}
+</style><svg viewBox="0 0 640 310" style="width:100%" role="img" aria-label="一条折线被分成六个叶子包围盒、三个中间包围盒；查询点、当前最优距离圆，以及距离下界不小于当前最优值而被整棵剪掉的盒子">
+<rect class="ib cut" x="34.0" y="225.2" width="198.7" height="57.5"/>
+<rect class="ib on" x="220.7" y="171.1" width="198.6" height="88.8"/>
+<rect class="ib cut" x="407.3" y="179.6" width="198.7" height="96.5"/>
+<rect class="lf un" x="40.0" y="241.2" width="93.3" height="35.5"/>
+<rect class="lf un" x="133.3" y="231.2" width="93.4" height="21.7"/>
+<rect class="lf on" x="226.7" y="177.1" width="93.3" height="54.1"/>
+<rect class="lf cut" x="320.0" y="183.6" width="93.3" height="70.3"/>
+<rect class="lf un" x="413.3" y="248.2" width="93.4" height="21.9"/>
+<rect class="lf un" x="506.7" y="185.6" width="93.3" height="84.5"/>
+<polyline class="cv" points="40.0,241.2 71.1,275.9 102.2,276.7 133.3,252.9 164.4,236.8 195.6,237.3 226.7,231.2 257.8,203.6 288.9,177.1 320.0,183.6 351.1,219.9 382.2,250.3 413.3,253.9 444.4,248.2 475.6,256.7 506.7,270.1 537.8,258.8 568.9,219.6 600.0,185.6"/>
+<circle class="vx" cx="40.0" cy="241.2" r="2.2"/>
+<circle class="vx" cx="71.1" cy="275.9" r="2.2"/>
+<circle class="vx" cx="102.2" cy="276.7" r="2.2"/>
+<circle class="vx" cx="133.3" cy="252.9" r="2.2"/>
+<circle class="vx" cx="164.4" cy="236.8" r="2.2"/>
+<circle class="vx" cx="195.6" cy="237.3" r="2.2"/>
+<circle class="vx" cx="226.7" cy="231.2" r="2.2"/>
+<circle class="vx" cx="257.8" cy="203.6" r="2.2"/>
+<circle class="vx" cx="288.9" cy="177.1" r="2.2"/>
+<circle class="vx" cx="320.0" cy="183.6" r="2.2"/>
+<circle class="vx" cx="351.1" cy="219.9" r="2.2"/>
+<circle class="vx" cx="382.2" cy="250.3" r="2.2"/>
+<circle class="vx" cx="413.3" cy="253.9" r="2.2"/>
+<circle class="vx" cx="444.4" cy="248.2" r="2.2"/>
+<circle class="vx" cx="475.6" cy="256.7" r="2.2"/>
+<circle class="vx" cx="506.7" cy="270.1" r="2.2"/>
+<circle class="vx" cx="537.8" cy="258.8" r="2.2"/>
+<circle class="vx" cx="568.9" cy="219.6" r="2.2"/>
+<circle class="vx" cx="600.0" cy="185.6" r="2.2"/>
+<line class="lbd" x1="215.0" y1="120.0" x2="215.0" y2="225.2"/>
+<circle class="lbp" cx="215.0" cy="225.2" r="2.5"/>
+<line class="lbd" x1="215.0" y1="120.0" x2="407.3" y2="179.6"/>
+<circle class="lbp" cx="407.3" cy="179.6" r="2.5"/>
+<line class="lbd" x1="215.0" y1="120.0" x2="320.0" y2="183.6"/>
+<circle class="lbp" cx="320.0" cy="183.6" r="2.5"/>
+<circle class="bc" cx="215.0" cy="120.0" r="91.4"/>
+<line class="bl" x1="215.0" y1="120.0" x2="274.3" y2="189.6"/>
+<circle class="cp" cx="274.3" cy="189.6" r="4"/>
+<circle class="qp" cx="215.0" cy="120.0" r="4.5"/>
+<text class="lb" x="203.0" y="112.0" text-anchor="end">查询点</text>
+<text class="la" x="252.6" y="154.8">d*</text>
+<text class="la" x="284.3" y="207.6">最近点</text>
+<text class="lc" x="133.3" y="298.7" text-anchor="middle">剪除整棵子树</text>
+<text class="lc" x="506.6" y="292.1" text-anchor="middle">剪除整棵子树</text>
+<text class="la" x="273.4" y="253.2" text-anchor="middle">叶子：精确求解</text>
+<text class="lc" x="366.6" y="275.9" text-anchor="middle">剪除</text>
+<rect class="lf on" x="400" y="16" width="16" height="10"/><text class="lb" x="422" y="26">访问并精确求解的叶子</text>
+<rect class="lf cut" x="400" y="34" width="16" height="10"/><text class="lb" x="422" y="44">盒距下界 ≥ d*，剪除</text>
+<line class="lbd" x1="400" y1="57" x2="416" y2="57"/><text class="lb" x="422" y="62">查询点到盒子的最小距离</text>
+</svg><figcaption>一条 18 段折线（三维中的 mesh 表面在二维中的对应），每 3 段一个叶子盒，每 2 个叶子一个中间盒（虚线框，画大一圈以免与子盒重线），根盒包住全部。按盒距由近到远，先进入居中的那个中间盒，再进它的左叶子，求出最近点和 d*（红色虚线圆）。此后右叶子、左右两个中间盒的盒距下界（灰色细线）都大于 d*，整棵子树连同其中的叶子一次剪除，18 段里只有 3 段做了精确求解。</figcaption></figure>
+<p>叶子上的精确求解按图元类型分四种：</p>
+<ul>
+<li>三角形：把查询点投影到三角形所在平面，判断投影落在面内、某条边外侧还是某个顶点外侧的归属区域，分别取投影点、到该边的垂足、该顶点，得到解析最近点。</li>
+<li>非平面四边形：属于双线性曲面片，最近点没有闭式解，需要在 (u, v) 上迭代求解。</li>
+<li>折线：逐线段求垂足并钳制到线段端点之间，取距离最小的一段。</li>
+<li>有理样条曲线与曲面（NURBS、Bézier）：对参数做数值迭代逼近，常用切线迭代。</li>
+</ul>
+<p>结果以图元编号加图元参数坐标给出；参数坐标在三角形、四边形、曲线上的含义，以及用 primuv 在该处插值的方式，见 <a href="../num/interp.html#几何体上的插值primuv">插值</a>。射线查询（图元 BVH 求交）与半径搜索（点邻域）是两类结构，前者对图元建树，后者对点建树。</p>
+<h3 id="按查询对象选择方法">按查询对象选择方法</h3>
+<div class="tw"><table>
+<thead><tr><th>方法</th><th>查询对象</th><th>加速结构</th><th>特点</th></tr></thead>
+<tbody>
+<tr><td><code>xyzdist</code> / <code>minpos</code></td><td>图元表面</td><td>图元 BVH</td><td>精确，任意距离有效，可返回图元编号与参数坐标；结果是无符号距离</td></tr>
+<tr><td><code>nearpoint</code> / <code>pcfind</code></td><td>点</td><td>点 BVH</td><td>只找点，不找表面；只有点、没有图元的几何体只能用它</td></tr>
+<tr><td><code>intersect</code></td><td>射线与表面的交点</td><td>图元 BVH</td><td>结果取决于射线方向</td></tr>
+<tr><td><code>volumesample</code> 采样 SDF</td><td>预计算的距离</td><td>格点直接寻址</td><td>单次 O(1)，自带内外符号，精度受体素尺寸限制</td></tr>
+</tbody>
+</table></div>
+<p>SDF 预先把距离离散到体素中，采样 O(1)，但有体素精度误差；xyzdist 每次对原始 mesh 精确求解。对同一静态表面做海量查询时，先转成 SDF（见 <a href="sdf-boolean.html#mesh-转-sdf-的三步">mesh 转 SDF 的三步</a>）再采样通常更快，代价是失去图元编号和参数坐标；属性传递需要精确的图元编号和参数坐标时只能用 xyzdist。xyzdist 的无符号距离要判断内外，需要配合最近点法线做点积（尖角处不稳定），或采样 SDF、使用 Winding Number SOP。在 SDF 上求最近点用投影迭代，见 <a href="sdf-boolean.html#sdf-上的最近点投影">SDF 上的最近点投影</a>。</p>
 <h2 id="节点背后">节点背后各用哪种结构</h2>
 <p>按背后的结构归类（标“推测”的没有实证）：</p>
 <ul>

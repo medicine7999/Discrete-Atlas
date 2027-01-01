@@ -998,6 +998,8 @@ for 每个子步 dt:                          # TimeInc、gassubstep、DOP 框�
 }
 </script>
 </figure>
+<p>上面那串函数是网格与粒子合写的骨架。FLIP 的网格速度每个子步都由 p2g 从粒子重建，加到网格速度上的力必须排在 p2g 之后，否则会被覆盖（直接作用在粒子上的力可以在 p2g 之前）；粒子平流排在 g2p 之后。下图按这个顺序展开 FLIP 的一个子步：P2G、加力、边界、压力投影、G2P、粒子平流。</p>
+<figure class="ixf box"><span class="tag">交互图 · FLIP 一个子步</span><div class="ixw" style="--h:860px"><iframe src="../ix/flip-substep.html" title="FLIP 一个子步：MAC 网格与粒子" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>16 × 12 的二维交错网格（velocity 存在面上，pressure 存在格心）加 224 个粒子，按上排按钮逐环推进一个 FLIP 子步。P2G 时点任一粒子可看它的线性帐篷核覆盖哪些面、各面权重多大；加重力和边界之后流体格按散度着色，压力投影逐轮迭代，红蓝随残差消退，可切换冻结旧态、归并修正式迭代与即时回写式迭代比较收敛快慢；G2P 按 FLIP 比例混合 FLIP 候选与 PIC 候选，最后粒子沿网格速度平流。 <a href="../ix/flip-substep.html">单独打开</a></figcaption></figure>
 <h2 id="帧子步求解迭代三层时间结构">帧、子步、求解迭代三层时间结构</h2>
 <p>SOP 是无状态的纯函数：输入几何，输出几何，第 100 帧可以直接计算，不需要第 99 帧。DOP 有状态：内部保存位置、速度、形变梯度等状态，必须从第 1 帧逐步推到第 100 帧。模拟的核心形式是 x(n+1) = step(x(n), dt)：已知的是状态的变化率（力 → 加速度 → 速度 → 位置），即常微分方程 dx/dt = f(x)；时间积分把小变化逐段累加，切线一步外推 v += a·dt；x += v·dt 就是切片求和积分的原始定义。它与求面积的定积分不同：未来未知，只能根据当前状态一步步推进，重点在稳定性与精度。模拟器中需要推导的是微分部分（力、梯度、局部曲率矩阵），积分部分由求解器逐步累加。</p>
 <p>SOP 的 For-Each 也可以有状态，取决于 Block End 的 Gather Method：Merge Each Iteration 的各次迭代互相独立、最后合并，是无状态的 map；Feedback Each Iteration 把上一次迭代的输出作为下一次的输入，是有状态的 fold。两者的区别在于状态存在哪里、存多久：</p>
@@ -1044,6 +1046,7 @@ for 每个子步 dt:                          # TimeInc、gassubstep、DOP 框�
 <p>第三，场运算节点是 SOP 的 Volume 运算在子步循环里的对应物：Volume Source 是 merge field 加 gas calculate / gas linear combination 的组合；Cooling Rate 是绑定 temperature 场的 Gas Dissipate；Gas Dissipate 是一次数值衰减，可由 Wrangle 或 linear combination 加 Gas Blur 等价实现；Blur、Diffuse、Viscosity 都是邻域不平衡算子 ∇²。这些节点的理论归在 <a href="field-ops.html">逐体素运算、归约与衰减</a> 与 <a href="diffuse.html">扩散</a>，此处只记它们在子步中的位置。这也是 Clay Render 中“几何运算在求解框内外是同一个节点”这一设计的依据。</p>
 <p>Pyro 与 FLIP 共用若干算子：Gas Advect Field（Pyro 用它平流所有场；FLIP 只平流 surface 以外的附加场，主速度不经过它）；Gas Project Non Divergent（Pyro 是全域流体的标准投影；FLIP 有自由表面，用 Variational，液面是 p = 0 的定值边界）；Gas Enforce Boundary（FLIP 另加 Stick on Collision）；Gas Vortex Confinement（Pyro 用来补回被耗散的小涡，液体少用）；Gas Viscosity（Pyro 基本不用，是黏性液体的主力）。</p>
 <p>分辨率改变会引起一串连锁：体素变小，同样的速度一步跨过的格子更多，需要按单步跨格数增加子步，否则快速区出现锯齿拖影；网格越大，压力投影所需迭代越多，迭代不足则残留散度、体积膨胀；薄碰撞体在低分辨率下会漏烟；Sparse 的 Bounds Padding、活跃阈值是否按体素计，影响内存与速度。</p>
+<p>子步、约束迭代、体素尺寸、背景格点和粒子间距是不同的离散化，各自对应一类误差，不能互相替代：增加子步补不回体素过粗造成的漏烟，加密体素也修复不了约束迭代不足造成的拉伸。提高任何一项之前，先定位误差发生的阶段：碰撞、约束断裂、唤醒边界、初始重叠，还是重采样。收敛检查也逐项进行：只把其中一项加密一倍，结果不再变化，说明这一项已经收敛。</p>
 <h2 id="dop-框架画图按照-dop-的节点顺序">DOP 框架：按节点顺序画成树</h2>
 <p>子步的示意图应与 DOP 的节点顺序一致，画成树状，而不是箭头直线。函数流水线与 DOP 网络是同一结构的两种写法：流水线逐行写出函数调用；在 DOP 网络中这些调用是挂在 Solver 输入上的一棵树，gassubstep 从输入 1 开始依次执行接入的微解算器，树的顺序就是调用顺序。下面先列一套火焰场在 SOP、DOP、LOP 三个上下文中的对应与一个只保留核心项的精简 DOP，再列 SOP Pyro Solver 各标签页对应的内部机制，最后是 Pyro Solver 内部网络按节点顺序画成的子步树。</p>
 <p>一套火焰场跨三个上下文的对应：SOP 中 burn、temperature、particle scale 先经 Attribute Noise 加噪，velocity 不加噪，四者一起进入 Volume Rasterize Attributes（归一化）生成 Volume；DOP 把它们接成求解用的场；LOP 再把场绑定到渲染通道。</p>
@@ -1128,6 +1131,7 @@ for 每个子步 dt:                          # TimeInc、gassubstep、DOP 框�
     geo = 从 DOP 取出这个对象的 Geometry 数据
     geo = 自定义 SOP 网络(geo)
     把 geo 写回 DOP 的 Geometry 数据</code></pre>
+<p>SOP 层的 Solver SOP 是同一结构：每一帧以上一帧的输出几何为输入，因此能累积侵蚀、生长、损伤这类随时间叠加的状态（与无状态 SOP 的对照见 <a href="#帧子步求解迭代三层时间结构">三层时间结构</a>）。状态来源必须是单向的。DOP 外部的 Solver SOP 读取 DOP 的结果，而 DOP 又读取这个 SOP 时，两者构成循环依赖，每一方读到的都是对方上一帧的值，整体滞后一帧；连续逐帧播放时能工作，跳帧、修改参数或单独清除某一方的缓存后，两边的状态不再对应同一时刻，结果失去同步。把这一步放进 DOP 内部的 SOP Solver，或只保留一个方向的读取，循环即不存在。</p>
 <h2 id="timeinctimeinc-是一条流水线">TimeInc：@TimeInc 是一条流水线</h2>
 <p><code>@TimeInc</code> 是一条逐级相乘或相除的流水线。以具体数字逐级展开：</p>
 <pre class="txt"><code>第 1 级  FPS 决定一帧多长            1 / 24                    = 0.04167 秒

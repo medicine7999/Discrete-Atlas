@@ -182,6 +182,8 @@ figcaption{color:var(--mute)}
 </figure>
 <p>改变查询半径时，树结构本身不变，变化的是遍历在哪一层停止：整块在球外的节点在高层即被剪掉；整块在球内的节点整块收下，半径较大时连上层的大节点也会被整体包含；只有被球面切到的节点才继续下降到叶子。树可以在高层整块处理，均匀网格只有一层，所以网格的格子看上去不随半径变化。</p>
 <p>整块收下、不逐点测距，只在不要求排序、不截断数量时成立。带 maxpoints 时要在找到的点中取最近的 K 个，整块落在球内的节点里的点同样要逐点测距、进入有界堆排序，不能整块收下。</p>
+<p>放到三维、三种结构并排看：BVH 的盒子贴紧点、能跳过空隙；KD 树的单元铺满空间，稀疏区的单元很大；均匀格子只有一层，格子边长由 divsize 固定。</p>
+<figure class="ixf box"><span class="tag">交互图 · 三种结构的 3D 半径查询</span><div class="ixw" style="--h:760px"><iframe src="../ix/radius-query-3d.html" title="点 BVH、KD 树、均匀格子上的 3D 半径查询" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>同一份 Point Cloud（均匀背景加中心加密）、同一个查询球，分别在点 BVH（pcfind）、KD 树（pcopen）和均匀格子（pgfind）上查询，三个视图共用一台相机。红色是整块剪掉的节点，绿色是整块收下的节点，黄色是被球面切到、逐点测距的叶子；下方条形对比三种结构的测距次数，并核对三者找到的点数都等于暴力逐点结果。勾选 maxpoints 后整块收下的点也计入测距；勾选「显示遍历停下的层级」可以看到半径变大时上层大节点被整块处理；divsize 取在 r 附近时格子的测距最少。 <a href="../ix/radius-query-3d.html">单独打开</a></figcaption></figure>
 <h2 id="接口差异数组-vs-句柄">接口差异：数组 vs 句柄</h2>
 <p>pcfind 返回整数数组，在 Wrangle 中用数组接收：</p>
 <pre class="c"><code>int nearpts[] = pcfind(0, &quot;P&quot;, @P, radius, maxpts);</code></pre>

@@ -236,21 +236,21 @@ figcaption{color:var(--mute)}
 <td>Hard</td>
 <td>两端锚点必须重合，冲量求解</td>
 <td>rest length、CFM、ERP、Angular Motor</td>
-<td>不会自动断，可由 SOP Solver 删除 prim 断开</td>
+<td>不靠冲量累积；需要显式阈值，RBD Bullet Solver SOP 可按转角、锚点距离、力、扭矩判断断开，也可由 SOP Solver 删除 prim</td>
 <td>刚性连接、pin、hinge</td>
 </tr>
 <tr class="odd">
 <td>Soft</td>
 <td>隐式弹簧，用频率和阻尼比描述，与质量无关</td>
 <td>stiffness（Hz）、damping ratio、plasticity</td>
-<td>不会自动断</td>
+<td>同 Hard，需要显式阈值；另有塑性流动阈值，越过后改静止状态而不断开</td>
 <td>可弯曲、可永久形变的连接</td>
 </tr>
 <tr class="even">
 <td>Cone Twist</td>
 <td>独立的约束种类，旋转限制在椭圆锥内，用摆动 + 扭转描述</td>
 <td>max twist / out / up、softness、bias、relaxation、平移范围、Motor</td>
-<td>不会自动断，可按回写的 <code>angle</code>、<code>torque</code> 删除 prim 断开</td>
+<td>关系本身没有断裂阈值；按回写的 <code>angle</code>、<code>torque</code> 在 SOP Solver 中删除 prim 断开</td>
 <td>布娃娃关节、链条、车轮</td>
 </tr>
 <tr class="odd">
@@ -269,7 +269,7 @@ figcaption{color:var(--mute)}
 </tr>
 </tbody>
 </table></div>
-<p>Bullet 在解算步内只自动打断 Glue；Cone Twist、Hard 等约束不会自行断开，但都可以断：在 DOP 中接 SOP Solver，按回写的 <code>angle</code>、<code>torque</code> 删除 prim，做法见 <a href="breaking.html">断裂与阈值</a>。</p>
+<p>破碎中最常用的四类按作用与断裂方式区分：Glue 保持碎块整体性，依靠自身 <code>strength</code> 与累积冲量断开；Hard 严格限制相对位置或旋转，Soft 允许弹性位移并可设置塑性变形，两者都需要显式断裂阈值；Cone Twist 限制摆动与扭转范围，关系本身没有断裂阈值，只能在 DOP 中接 SOP Solver、按回写的 <code>angle</code>、<code>torque</code> 删除 prim。阈值的归一规则和先弯后断的组合判据见 <a href="breaking.html#例子自己删约束地震破坏工程">刚体约束的断裂判据</a>。</p>
 <p>Soft 的 Stiffness 等价于弹簧的固有频率，Damping Ratio 等价于弹簧的阻尼比：0 为无阻尼，1 为临界阻尼（恰好不振荡），0 到 1 之间为欠阻尼振荡，大于 1 为过阻尼。底层对应 Bullet 的 <code>btGeneric6DofSpring2Constraint</code>、面板默认 Stiffness 10 与 Damping Ratio 1，这两点未核实。与 Hard 的区别：Hard 通过 CFM / ERP 间接调节硬度，Soft 把这层换算隐藏在内部，直接以刚度和阻尼比调节。CFM 和 ERP 在矩阵中的位置见 <a href="matrix.html">约束的矩阵形式</a>。</p>
 <figure class="f-bullet-types box"><span class="tag">图 · 约束锁哪些自由度</span>
 <style>
@@ -356,10 +356,10 @@ const D2R = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const T = {
   pin: { nm: 'Pin', sb: '用 Hard 拼', dof: ['lock', 'lock', 'lock', 'free', 'free', 'free'],
     hou: 'constraint_name = Hard　constraint_type = position　condof = 3（不能平移）',
-    ess: 'Pin（球铰）= Hard + position：锚点必须重合，位置锁死，旋转自由', brk: '不会自己断，要在 SOP Solver 里删 prim' },
+    ess: 'Pin（球铰）= Hard + position：锚点必须重合，位置锁死，旋转自由', brk: '需显式阈值：RBD Bullet Solver SOP 按转角、锚点距离、力、扭矩判断，也可在 SOP Solver 里删 prim' },
   hinge: { nm: 'Hinge', sb: '用 Hard 拼', dof: ['lock', 'lock', 'lock', 'lock', 'lock', 'free'],
     hou: '两条 prim：Hard + position + condof 3；Hard + rotation + condof 2，condir = 转轴（这里是 z）',
-    ess: 'Hinge（合页）用 Hard 拼：位置锁死，旋转只留绕转轴一个；也可以沿转轴放两个 pin', brk: '不会自己断，要在 SOP Solver 里删 prim' },
+    ess: 'Hinge（合页）用 Hard 拼：位置锁死，旋转只留绕转轴一个；也可以沿转轴放两个 pin', brk: '需显式阈值：RBD Bullet Solver SOP 按转角、锚点距离、力、扭矩判断，也可在 SOP Solver 里删 prim' },
   slider: { nm: 'Slider', sb: '独立种类', dof: ['lim', 'lock', 'lock', 'lim', 'lock', 'lock'],
     hou: 'constraint_name = Slider（Slider 关系节点的 Data Name）',
     ess: '独立种类：只允许沿滑动轴平移（Slide Range 限位）和绕同一轴旋转（Max Rotation 限位），其余四个自由度锁死；只为真正限制的自由度建方程。这里 Max Rotation 设为 0', brk: '不会自己断' },
@@ -368,10 +368,10 @@ const T = {
     ess: '独立种类：旋转限制在椭圆锥内，拆成摆动 + 扭转（四元数），大角度也稳定；也可设平移范围，这里设为 0', brk: '不会自己断；可按回写的 angle、torque 在 SOP Solver 里删 prim' },
   hard: { nm: 'Hard', sb: '全锁', dof: ['lock', 'lock', 'lock', 'lock', 'lock', 'lock'],
     hou: 'constraint_name = Hard　constraint_type = all　condof = 3（位置、旋转都不能动）',
-    ess: 'Hard 全锁：3 个平移 + 3 个旋转都要满足，求解量最大；软硬通过 CFM / ERP 间接调', brk: '不会自己断，要在 SOP Solver 里删 prim' },
+    ess: 'Hard 全锁：3 个平移 + 3 个旋转都要满足，求解量最大；软硬通过 CFM / ERP 间接调', brk: '需显式阈值：RBD Bullet Solver SOP 按转角、锚点距离、力、扭矩判断，也可在 SOP Solver 里删 prim' },
   soft: { nm: 'Soft', sb: '隐式弹簧', dof: ['soft', 'soft', 'soft', 'soft', 'soft', 'soft'],
     hou: 'constraint_name = Soft　constraint_type = all（示例）　参数 stiffness（Hz）、damping ratio、plasticity',
-    ess: 'Soft：锁住的方向换成隐式弹簧，用频率和阻尼比描述，与质量无关；松手会弹回（图里用 1.5 Hz、阻尼比 0.3 示意）', brk: '不会自己断' },
+    ess: 'Soft：锁住的方向换成隐式弹簧，用频率和阻尼比描述，与质量无关；松手会弹回（图里用 1.5 Hz、阻尼比 0.3 示意）', brk: '需显式阈值：RBD Bullet Solver SOP 按转角、锚点距离、力、扭矩判断，也可在 SOP Solver 里删 prim' },
   glue: { nm: 'Glue', sb: '合成复合体', dof: ['glue', 'glue', 'glue', 'glue', 'glue', 'glue'],
     hou: 'constraint_name = Glue　参数 strength、half-life、传播次数',
     ess: 'Glue 不是约束方程：在强度范围内把 A、B 合成一个复合刚体，一起平移一起转；拖哪块都是整体在动', brk: '会：impact 是累积冲量，超过 strength 即断，进 broken 组' } };

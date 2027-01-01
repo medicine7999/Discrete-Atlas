@@ -1301,6 +1301,12 @@ f@velsurface = max(water_sdf, -net_domain);</code></pre>
 </table></div>
 <p>左墙 x ≈ −17 处约 −0.7 m 的深槽在 D 组同样存在（−0.76），由初始水体与沙滩底部在墙边的形状造成，与推力无关；推力造成的只有 A 组 x −10 到 0 那段波列，该段在 D 组是平的（约 −0.11）。结论：同一个 VDB，进 FORCES 在内部推水；进第 4 输入且带 surface，则改写水位、推不出浪；只带 vel 则毫无作用。要让第 4 输入正确工作，surface 必须是真正的水体（水面在 0、覆盖域外一圈；海洋工具架的 Ocean Evaluate 输出范围是计算域再向外约 15 个体素），且求解器为开口边界。</p>
 <p>用稀疏 VDB 表示推力场并不减少解算量：POP Advect by Volumes 是每个粒子采样一次速度场，开销与粒子数成正比，与场的大小关系不大；压力投影也不使用这个场。稀疏只节省内存以及场本身的生成与传递；而推力板开了 fill interior，22×20×0.6 m 的板内约 200 万体素全部有效，稀疏的优势体现不出来。真正的开销在每帧现做这个 VDB（mesh 形变 → 差分求速度 → mesh 转 VDB），实测约 0.16 s/帧，不到模拟的 10%。</p>
+<h2 id="开放水箱的静水边界">开放水箱的静水边界</h2>
+<p>压力边界配合固定水线，可以把计算域外视为静水。域的侧边界不再是封闭墙，而是给定压力的定值边界，压力取固定水线以下的静水压：</p>
+<pre class="txt"><code>pressure = max(0, −water_distance * fluid_density * gravity)
+# water_distance：到固定水线的有符号距离，水线以下为负
+# 水线以上 pressure = 0，水线以下随深度线性增加</code></pre>
+<p>这样波浪到达边界时可以流出，水位也不会因封闭边界的反射和进出流量不平衡而持续升降。仅有压力边界还不够：流体区域的边缘要再把高度、velocity 和 vorticity 在一段过渡带内衰减到 0，才能与域外的纯海面连续拼接。</p>
 <h2 id="碰撞体从哪来反作用力往哪去">碰撞体从哪来，反作用力往哪去</h2>
 <p>Static Object 把一段 SOP 几何加变换、碰撞与物理参数打包为 DOP 对象。它可以输出 Volume SDF（开启 Use Volume Based Collision Detection，先栅格化为 SDF，快而稳，FLIP / Pyro 使用这一方式），也可以直接用多边形表面做碰撞（关闭时，适合薄片、开孔复杂的 mesh）。在 FLIP / Pyro 中，Static Object 是 Gas Build Collision Mask 的输入源；在 Bullet / Cloth / POP 中则直接参与各自的碰撞解算。它附带的子数据有 Geometry、Position / Velocity（由变换或 SOP 形变推出）、Collision（在 FLIP / Pyro 中被采样为 <code>collision</code> SDF 与 <code>collisionvel</code>）、Physical（Bounce、Friction 等）。在 FLIP / Pyro 中的数据流：</p>
 <pre class="txt"><code>Static Object (SOP 几何)

@@ -629,6 +629,8 @@ void reduce;
 <h2 id="从微团到方程为什么看截面的通量">从微团到方程：为什么看截面的通量</h2>
 <p>所有流体力学偏微分方程都来自同一个做法：把连续介质切成极小的一块，对它施加质量、动量和能量守恒，这是定点视角的基础。考察微团截面上的通量，是为了把守恒律写成散度形式，其结构都是变化率 = 流入通量 − 流出通量。</p>
 <p>质量守恒：d/dt ∫_Ω ρ dV + ∮_∂Ω ρ·u·n dS = 0，ρ·u·n 是穿过截面的质量通量。写成微分形式为 ∂ρ/∂t + ∇·(ρu) = 0。不可压缩时 ρ 为常数，得到 ∇·u = 0，这就是 FLIP / PIC / MAC 网格最后都要求解压力的原因。</p>
+<p>积分形式与微分形式之间靠通量守恒定理连接：闭合面上的总通量等于面内散度之和。点源的场除源点外处处无散，散度全部集中在源上，所以下图的通量只取决于球面包住了哪些源。</p>
+<figure class="ixf box"><span class="tag">交互图 · 闭合球面的通量</span><div class="ixw" style="--h:780px"><iframe src="../ix/flux-sphere.html" title="点源、场线与闭合球面的通量" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>原点放一个单位正源，可再加一个 +1 或 −1 的源；用滑块移动、缩放闭合球面，读数是在球面上用 160 × 320 个中点数值积分出的通量。球包住源时 Φ / 4π 等于球内源强之和，与球的大小和位置无关；源在球外时穿入与穿出相抵，通量为 0。球面颜色是该点的 field·normal，拖动可旋转视角。 <a href="../ix/flux-sphere.html">单独打开</a></figcaption></figure>
 <p>动量守恒：对微团应用 F = ma，穿过微小截面的动量通量为 ρ·u·(u·n)，写成散度形式 ∂(ρu)/∂t + ∇·(ρ u⊗u) = 表面力 + 体积力。ρ 为常数且 ∇·u = 0 时，∇·(u⊗u) 展开为 (u·∇)u，即对流项；压力作用在微团表面，合力为 −∇p；黏性项为 μ·∇²u。</p>
 <p>完整的推导链，v 为速度，D 为应变率张量，ν = μ/ρ 为运动黏度：</p>
 <pre class="txt"><code>质量守恒          ∂ρ/∂t + ∇·(ρv) = 0

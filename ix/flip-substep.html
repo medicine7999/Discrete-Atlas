@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLIP 一个子步：MAC 网格与粒子</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.done{border-color:var(--green);color:var(--green)}
+button:disabled{opacity:.38;cursor:default}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+label{font-size:12.5px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+label b{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--head);min-width:2.6em}
+input[type=range]{width:110px;accent-color:var(--acc)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.gl{stroke:var(--line);stroke-width:1}
+.wall{fill:none;stroke:var(--rule);stroke-width:2}
+.solid{fill:#3a3936;stroke:var(--rule)}
+.fa{stroke:var(--mute);stroke-width:1.3}
+.fa.chg{stroke:var(--acc);stroke-width:1.7}
+.pt{stroke:none}
+.sel{fill:none;stroke:var(--head);stroke-width:1.6}
+.ker{fill:var(--accs);stroke:var(--acc);stroke-width:1.2;stroke-dasharray:5 3}
+.wl{stroke-linecap:round}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+.st b{color:var(--acc);font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:620px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 16px ui-monospace,Menlo,Consolas,monospace;color:var(--head)}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl" id="stages"></div>
+<div class="ctl">
+<button data-sv="jacobi">冻结旧态</button><button data-sv="gs" class="on">即时回写</button>
+<label>投影迭代轮数 <input id="it" type="range" min="1" max="200" step="1" value="40"><b id="itv">40</b></label>
+<label>FLIP 比例 <input id="fr" type="range" min="0" max="1" step="0.05" value="0.95"><b id="frv">0.95</b></label>
+<span class="sep"></span><button id="reset">重来</button>
+</div>
+<div class="pane"><svg id="sv"></svg>
+<div class="lg"><span><i style="background:rgba(255,115,105,.75)"></i>散度 &gt; 0（净流出）</span><span><i style="background:rgba(90,163,214,.75)"></i>散度 &lt; 0（净流入）</span><span><i style="background:#3a3936;border:1px solid rgba(255,255,255,.2)"></i>固体</span><span>面上短线：该面的法向 velocity（竖直面存水平分量，水平面存竖直分量）</span><span>虚线方块：所选粒子的线性帐篷核覆盖范围，连线粗细为权重</span></div>
+</div>
+<div class="kv"><div><span>子步</span><b id="k0">0</b></div><div><span>流体格最大 |散度|</span><b id="k1">—</b></div><div><span>本子步投影迭代</span><b id="k2">0</b></div><div><span>粒子动能 Σ½|velocity|²</span><b id="k3">—</b></div></div>
+<div class="st" id="st"></div>
+</div>
+<script>
+const FlipSim=(function(){
+const NX=16,NY=12,G=0.05;
+function tent(r){r=Math.abs(r);return r<1?1-r:0}
+function Sim(){this.reset()}
+Sim.prototype.reset=function(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  this.NX=NX;this.NY=NY;this.g=G;
+  this.solid=new Uint8Array(NX*NY);
+  for(let i=11;i<=12;i++)for(let j=0;j<=2;j++)this.solid[i+j*NX]=1;
+  this.P=[];
+  // 一块水：x 0..7、y 0..8 格，每格 2×2 个粒子加抖动
+  for(let i=0;i<7;i++)for(let j=0;j<8;j++)for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+    const x=i+0.25+0.5*a+(rnd()-0.5)*0.3,y=j+0.25+0.5*b+(rnd()-0.5)*0.3;
+    const cx=3.5,cy=4,w=0.05;
+    this.P.push({x,y,vx:-w*(y-cy)+0.12+(rnd()-0.5)*0.3,vy:w*(x-cx)+(rnd()-0.5)*0.3});
+  }
+  this.u=new Float64Array((NX+1)*NY);this.v=new Float64Array(NX*(NY+1));
+  this.uw=new Float64Array(this.u.length);this.vw=new Float64Array(this.v.length);
+  this.u0=new Float64Array(this.u.length);this.v0=new Float64Array(this.v.length);
+  this.p=new Float64Array(NX*NY);this.fluid=new Uint8Array(NX*NY);
+  this.stage=0;this.sub=0;this.iters=0;this.div0=0;this.uc=null;this.vc=null;
+  this.chgU=new Uint8Array(this.u.length);this.chgV=new Uint8Array(this.v.length);
+};
+const UI=(i,j)=>i+j*(NX+1), VI=(i,j)=>i+j*NX, CI=(i,j)=>i+j*NX;
+Sim.prototype.isSolid=function(i,j){return i<0||j<0||i>=NX||j>=NY||this.solid[CI(i,j)]===1};
+// 采样：u 面在 (i, j+0.5)，v 面在 (i+0.5, j)
+Sim.prototype.sampleU=function(arr,x,y){const i0=Math.floor(x),j0=Math.floor(y-0.5);let s=0;
+  for(let i=i0;i<=i0+1;i++)for(let j=j0;j<=j0+1;j++){if(i<0||i>NX||j<0||j>=NY)continue;const w=tent(x-i)*tent(y-j-0.5);s+=w*arr[UI(i,j)]}return s};
+Sim.prototype.sampleV=function(arr,x,y){const i0=Math.floor(x-0.5),j0=Math.floor(y);let s=0;
+  for(let i=i0;i<=i0+1;i++)for(let j=j0;j<=j0+1;j++){if(i<0||i>=NX||j<0||j>NY)continue;const w=tent(x-i-0.5)*tent(y-j);s+=w*arr[VI(i,j)]}return s};
+Sim.prototype.footprint=function(pt){const out=[];
+  const i0=Math.floor(pt.x),j0=Math.floor(pt.y-0.5);
+  for(let i=i0;i<=i0+1;i++)for(let j=j0;j<=j0+1;j++){if(i<0||i>NX||j<0||j>=NY)continue;const w=tent(pt.x-i)*tent(pt.y-j-0.5);if(w>0)out.push({c:'u',x:i,y:j+0.5,w})}
+  const k0=Math.floor(pt.x-0.5),l0=Math.floor(pt.y);
+  for(let i=k0;i<=k0+1;i++)for(let j=l0;j<=l0+1;j++){if(i<0||i>=NX||j<0||j>NY)continue;const w=tent(pt.x-i-0.5)*tent(pt.y-j);if(w>0)out.push({c:'v',x:i+0.5,y:j,w})}
+  return out};
+function extrap(arr,wt,nx,ny,idx){ // 无粒子覆盖的面取相邻有效面的平均，两层
+  const valid=new Uint8Array(arr.length);for(let k=0;k<arr.length;k++)valid[k]=wt[k]>1e-9?1:0;
+  for(let pass=0;pass<2;pass++){const nv=valid.slice();
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=idx(i,j);if(valid[k])continue;let s=0,c=0;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=nx||jj>=ny)return;const kk=idx(ii,jj);if(valid[kk]){s+=arr[kk];c++}});
+      if(c){arr[k]=s/c;nv[k]=1}}
+    valid.set(nv)}
+  return valid;
+}
+Sim.prototype.p2g=function(){
+  const u=this.u,v=this.v,uw=this.uw,vw=this.vw;u.fill(0);v.fill(0);uw.fill(0);vw.fill(0);
+  for(const pt of this.P){for(const f of this.footprint(pt)){
+    if(f.c==='u'){const k=UI(f.x,f.y-0.5);u[k]+=f.w*pt.vx;uw[k]+=f.w}else{const k=VI(f.x-0.5,f.y);v[k]+=f.w*pt.vy;vw[k]+=f.w}}}
+  for(let k=0;k<u.length;k++)u[k]=uw[k]>1e-9?u[k]/uw[k]:0;
+  for(let k=0;k<v.length;k++)v[k]=vw[k]>1e-9?v[k]/vw[k]:0;
+  this.uok=extrap(u,uw,NX+1,NY,UI);this.vok=extrap(v,vw,NX,NY+1,VI);
+  this.fluid.fill(0);for(const pt of this.P){const i=Math.floor(pt.x),j=Math.floor(pt.y);if(i>=0&&j>=0&&i<NX&&j<NY&&!this.solid[CI(i,j)])this.fluid[CI(i,j)]=1}
+  this.u0.set(u);this.v0.set(v);this.chgU.fill(1);this.chgV.fill(1);
+};
+Sim.prototype.gravity=function(){this.chgU.fill(0);this.chgV.fill(0);for(let k=0;k<this.v.length;k++){if(!this.vok[k])continue;this.v[k]-=this.g;this.chgV[k]=1}};
+Sim.prototype.boundary=function(){this.chgU.fill(0);this.chgV.fill(0);let n=0;
+  for(let j=0;j<NY;j++)for(let i=0;i<=NX;i++){if(this.isSolid(i-1,j)||this.isSolid(i,j)){const k=UI(i,j);if(this.u[k]!==0)n++;this.u[k]=0;this.chgU[k]=1}}
+  for(let j=0;j<=NY;j++)for(let i=0;i<NX;i++){if(this.isSolid(i,j-1)||this.isSolid(i,j)){const k=VI(i,j);if(this.v[k]!==0)n++;this.v[k]=0;this.chgV[k]=1}}
+  return n};
+Sim.prototype.divOf=function(u,v){const d=new Float64Array(NX*NY);
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){if(!this.fluid[CI(i,j)])continue;d[CI(i,j)]=u[UI(i+1,j)]-u[UI(i,j)]+v[VI(i,j+1)]-v[VI(i,j)]}return d};
+Sim.prototype.maxAbs=function(d){let m=0;for(let k=0;k<d.length;k++)if(this.fluid[k])m=Math.max(m,Math.abs(d[k]));return m};
+Sim.prototype.startProject=function(){this.p.fill(0);this.iters=0;this.rhs=this.divOf(this.u,this.v);this.div0=this.maxAbs(this.rhs);this.applyP()};
+// 有源平衡方程：Σ_非固体邻居 (p_i − p_j) = −div_i，空气格 p = 0，固体面不参与（法向速度保持 0）
+Sim.prototype.iterate=function(mode){const p=this.p,src=mode==='jacobi'?p.slice():p,out=p;
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const k=CI(i,j);if(!this.fluid[k])continue;let n=0,s=0;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const ii=i+a,jj=j+b;if(this.isSolid(ii,jj))return;n++;const kk=CI(ii,jj);if(this.fluid[kk])s+=src[kk]});
+    out[k]=n?(s-this.rhs[k])/n:0}
+  this.iters++;this.applyP()};
+Sim.prototype.applyP=function(){const u=this.u.slice(),v=this.v.slice(),p=this.p,F=this.fluid;
+  const pr=(i,j)=>F[CI(i,j)]?p[CI(i,j)]:0;
+  for(let j=0;j<NY;j++)for(let i=1;i<NX;i++){if(this.isSolid(i-1,j)||this.isSolid(i,j))continue;if(!F[CI(i-1,j)]&&!F[CI(i,j)])continue;u[UI(i,j)]-=pr(i,j)-pr(i-1,j)}
+  for(let j=1;j<NY;j++)for(let i=0;i<NX;i++){if(this.isSolid(i,j-1)||this.isSolid(i,j))continue;if(!F[CI(i,j-1)]&&!F[CI(i,j)])continue;v[VI(i,j)]-=pr(i,j)-pr(i,j-1)}
+  this.uc=u;this.vc=v;this.divNow=this.divOf(u,v)};
+Sim.prototype.endProject=function(){const cu=this.chgU,cv=this.chgV;cu.fill(0);cv.fill(0);
+  for(let k=0;k<this.u.length;k++)if(Math.abs(this.uc[k]-this.u[k])>1e-6)cu[k]=1;
+  for(let k=0;k<this.v.length;k++)if(Math.abs(this.vc[k]-this.v[k])>1e-6)cv[k]=1;
+  this.u.set(this.uc);this.v.set(this.vc)};
+// G2P：flip 为 FLIP 比例；FLIP 候选 = 粒子原速度 + 网格增量，PIC 候选 = 新网格速度插值
+Sim.prototype.g2p=function(flip){for(const pt of this.P){
+  const px=this.sampleU(this.u,pt.x,pt.y),py=this.sampleV(this.v,pt.x,pt.y);
+  const dx=px-this.sampleU(this.u0,pt.x,pt.y),dy=py-this.sampleV(this.v0,pt.x,pt.y);
+  pt.pic=[px,py];pt.flip=[pt.vx+dx,pt.vy+dy];pt.old=[pt.vx,pt.vy];
+  pt.vx=flip*pt.flip[0]+(1-flip)*px;pt.vy=flip*pt.flip[1]+(1-flip)*py}};
+Sim.prototype.advect=function(){const e=1e-3;for(const pt of this.P){
+  const vx=this.sampleU(this.u,pt.x,pt.y),vy=this.sampleV(this.v,pt.x,pt.y);
+  const mx=pt.x+0.5*vx,my=pt.y+0.5*vy;
+  let nx=pt.x+this.sampleU(this.u,mx,my),ny=pt.y+this.sampleV(this.v,mx,my);
+  nx=Math.min(NX-e,Math.max(e,nx));ny=Math.min(NY-e,Math.max(e,ny));
+  if(this.isSolid(Math.floor(nx),Math.floor(ny))){ // 进入固体：按分量退回
+    if(!this.isSolid(Math.floor(pt.x),Math.floor(ny)))nx=pt.x;else if(!this.isSolid(Math.floor(nx),Math.floor(pt.y)))ny=pt.y;else{nx=pt.x;ny=pt.y}}
+  pt.x=nx;pt.y=ny}this.sub++};
+Sim.prototype.energy=function(){let e=0;for(const pt of this.P)e+=0.5*(pt.vx*pt.vx+pt.vy*pt.vy);return e};
+return Sim;
+})();
+if(typeof module!=='undefined'&&typeof document==='undefined')module.exports=FlipSim;
+else (function(){
+const NS='http://www.w3.org/2000/svg',mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const S=new FlipSim(),NX=S.NX,NY=S.NY,CS=40,M=12,AS=45;
+const svg=document.getElementById('sv');svg.setAttribute('viewBox',`0 0 ${NX*CS+2*M} ${NY*CS+2*M}`);
+const X=x=>M+x*CS,Y=y=>M+(NY-y)*CS;
+const defs=mk('defs',{},svg);
+[['m0','#9b9a97'],['m1','#ff7369'],['m2','#5aa3d6'],['m3','#4dab9a'],['m4','#f1f1ef']].forEach(([id,c])=>{const m=mk('marker',{id,viewBox:'0 0 6 6',refX:5,refY:3,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'},defs);mk('path',{d:'M0 0L6 3L0 6z',fill:c},m)});
+const gC=mk('g',{},svg),gL=mk('g',{},svg),gF=mk('g',{},svg),gK=mk('g',{},svg),gP=mk('g',{},svg),gS=mk('g',{},svg);
+const cells=[];for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)cells.push(mk('rect',{x:X(i),y:Y(j+1),width:CS,height:CS,fill:'none'},gC));
+for(let i=0;i<=NX;i++)mk('line',{x1:X(i),y1:Y(0),x2:X(i),y2:Y(NY),class:'gl'},gL);
+for(let j=0;j<=NY;j++)mk('line',{x1:X(0),y1:Y(j),x2:X(NX),y2:Y(j),class:'gl'},gL);
+mk('rect',{x:X(0),y:Y(NY),width:NX*CS,height:NY*CS,class:'wall'},gL);
+const ua=[],va=[];
+for(let j=0;j<NY;j++)for(let i=0;i<=NX;i++)ua.push(mk('line',{class:'fa'},gF));
+for(let j=0;j<=NY;j++)for(let i=0;i<NX;i++)va.push(mk('line',{class:'fa'},gF));
+const pts=S.P.map((pt,n)=>{const c=mk('circle',{r:3.2,class:'pt'},gP);c.style.cursor='pointer';c.addEventListener('click',()=>{sel=n;draw()});return c});
+let sel=Math.floor(S.P.length*0.55),mode='gs',busy=false;
+const STG=[['P2G','p2g'],['加重力','grav'],['边界','bnd'],['压力投影','proj'],['G2P','g2p'],['粒子平流','adv']];
+const box=document.getElementById('stages'),bt=STG.map((s,n)=>{const b=mk('button',{},null);b.textContent=s[0];b.type='button';b.addEventListener('click',()=>run(n));box.appendChild(b);return b});
+const st=document.getElementById('st');let msg='';
+function speedCol(s){const t=Math.min(1,s/0.6);const a=[90,163,214],b=[255,115,105];return `rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*t)).join(',')})`}
+function arrow(el,x0,y0,vx,vy,cls,mid){const L=Math.hypot(vx,vy)*AS;if(L<0.8){el.setAttribute('visibility','hidden');return}
+  el.setAttribute('visibility','visible');el.setAttribute('x1',x0);el.setAttribute('y1',y0);el.setAttribute('x2',x0+vx*AS);el.setAttribute('y2',y0-vy*AS);el.setAttribute('class',cls);el.setAttribute('marker-end',`url(#${mid})`)}
+function draw(){
+  const showDiv=S.stage>=1&&S.stage<=4, d=S.stage===4&&S.divNow?S.divNow:(showDiv?S.divOf(S.u,S.v):null);
+  const sc=Math.max(S.div0||0,d?S.maxAbs(d):0,1e-6);
+  cells.forEach((r,k)=>{if(S.solid[k]){r.setAttribute('class','solid');r.setAttribute('fill','#3a3936');return}r.removeAttribute('class');
+    if(d&&S.fluid[k]){const t=Math.min(1,Math.abs(d[k])/sc);r.setAttribute('fill',d[k]>0?`rgba(255,115,105,${0.85*t})`:`rgba(90,163,214,${0.85*t})`)}
+    else r.setAttribute('fill',S.stage>=1&&S.stage<=5&&S.fluid[k]?'rgba(255,255,255,.035)':'none')});
+  const U=S.stage===4&&S.uc?S.uc:S.u,V=S.stage===4&&S.vc?S.vc:S.v,showF=S.stage>=1;
+  let k=0;for(let j=0;j<NY;j++)for(let i=0;i<=NX;i++,k++){if(!showF){ua[k].setAttribute('visibility','hidden');continue}
+    const c=S.stage===4&&S.uc?Math.abs(S.uc[k]-S.u[k])>1e-6:(S.chgU[k]&&S.stage!==1);arrow(ua[k],X(i),Y(j+0.5),U[k],0,c?'fa chg':'fa',c?'m1':'m0')}
+  k=0;for(let j=0;j<=NY;j++)for(let i=0;i<NX;i++,k++){if(!showF){va[k].setAttribute('visibility','hidden');continue}
+    const c=S.stage===4&&S.vc?Math.abs(S.vc[k]-S.v[k])>1e-6:(S.chgV[k]&&S.stage!==1);arrow(va[k],X(i+0.5),Y(j),0,V[k],c?'fa chg':'fa',c?'m1':'m0')}
+  S.P.forEach((pt,n)=>{pts[n].setAttribute('cx',X(pt.x));pts[n].setAttribute('cy',Y(pt.y));pts[n].setAttribute('fill',speedCol(Math.hypot(pt.vx,pt.vy)))});
+  gK.innerHTML='';gS.innerHTML='';const p=S.P[sel];
+  if(S.stage===1||S.stage===0||S.stage===5){ // 核覆盖
+    mk('rect',{x:X(p.x-1),y:Y(p.y+1),width:2*CS,height:2*CS,class:'ker'},gK);
+    S.footprint(p).forEach(f=>mk('line',{x1:X(p.x),y1:Y(p.y),x2:X(f.x),y2:Y(f.y),class:'wl',stroke:f.c==='u'?'#5aa3d6':'#4dab9a','stroke-width':0.6+4*f.w,'stroke-opacity':0.35+0.6*f.w},gK))}
+  mk('circle',{cx:X(p.x),cy:Y(p.y),r:6.5,class:'sel'},gS);
+  if(S.stage===5&&p.pic){const l=(v,c,m)=>mk('line',{x1:X(p.x),y1:Y(p.y),x2:X(p.x)+v[0]*AS,y2:Y(p.y)-v[1]*AS,stroke:c,'stroke-width':2,'marker-end':`url(#${m})`},gS);
+    l(p.old,'#9b9a97','m0');l(p.pic,'#5aa3d6','m2');l(p.flip,'#4dab9a','m3');l([p.vx,p.vy],'#f1f1ef','m4')}
+  else{const v=[p.vx,p.vy];if(Math.hypot(...v)*AS>1)mk('line',{x1:X(p.x),y1:Y(p.y),x2:X(p.x)+v[0]*AS,y2:Y(p.y)-v[1]*AS,stroke:'#f1f1ef','stroke-width':2,'marker-end':'url(#m4)'},gS)}
+  bt.forEach((b,n)=>{b.disabled=busy||!(n===S.stage||(n===3&&S.stage===4));b.classList.toggle('on',n===S.stage&&!busy);b.classList.toggle('done',n<S.stage)});
+  document.getElementById('k0').textContent=S.sub;
+  document.getElementById('k1').textContent=d?S.maxAbs(d).toFixed(4):'—';
+  document.getElementById('k2').textContent=S.iters;
+  document.getElementById('k3').textContent=S.energy().toFixed(3);
+  st.innerHTML=msg;
+}
+function run(n){if(busy)return;
+  if(n===0){S.p2g();let nu=0,nv=0;S.uw.forEach(w=>{if(w>1e-9)nu++});S.vw.forEach(w=>{if(w>1e-9)nv++});S.stage=1;S.iters=0;S.div0=0;
+    msg=`P2G：${S.P.length} 个粒子按线性帐篷核撒到面上，${nu} 个竖直面、${nv} 个水平面有权重，其余面由相邻有效面外推。\n粒子所在的格记为流体格（${S.fluid.reduce((a,b)=>a+b,0)} 个），这时的面速度另存一份作 u_old。点任一粒子看它的核覆盖。`}
+  else if(n===1){S.gravity();S.stage=2;msg=`加重力：流体附近的水平面上，竖直分量减去 g·Δt = ${S.g}（格/子步）。加力只改速度，不管散度。`}
+  else if(n===2){const c=S.boundary();S.stage=3;msg=`边界：墙和固体块的面上法向速度置 0，有 ${c} 个面的值被改掉。贴着底部和固体的流体格散度明显变大。`}
+  else if(n===3){if(S.stage===3)S.startProject();S.stage=4;busy=true;const K=+document.getElementById('it').value,start=S.iters;
+    const step=()=>{const per=S.iters-start<12?1:3;for(let q=0;q<per&&S.iters-start<K;q++)S.iterate(mode);
+      msg=`压力投影（${mode==='gs'?'即时回写式迭代':'冻结旧态、归并修正式迭代'}）：第 ${S.iters} 轮，最大 |散度| 从 ${S.div0.toFixed(4)} 降到 <b>${S.maxAbs(S.divNow).toFixed(4)}</b>（${(100*S.maxAbs(S.divNow)/Math.max(S.div0,1e-12)).toFixed(1)}%）。\n每轮信息只沿五点模板走一格，红蓝先在局部抵消，远处的残差要更多轮才消掉。再点“压力投影”可以继续迭代。`;
+      if(S.iters-start<K){draw();requestAnimationFrame(step)}else{busy=false;draw()}};
+    draw();requestAnimationFrame(step);return}
+  else if(n===4){S.endProject();const e0=S.energy();S.g2p(+document.getElementById('fr').value);S.stage=5;
+    msg=`G2P：每个粒子两个候选，FLIP 候选 = 原速度 + 网格增量 (u_new − u_old)，PIC 候选 = 新网格速度在粒子处的插值，按 FLIP 比例混合。\n粒子动能 ${e0.toFixed(3)} → <b>${S.energy().toFixed(3)}</b>。所选粒子：灰 = 原速度，青 = PIC 候选，绿 = FLIP 候选，白 = 混合结果。`}
+  else if(n===5){S.advect();S.stage=0;S.iters=0;S.div0=0;S.divNow=null;S.chgU.fill(0);S.chgV.fill(0);
+    msg=`粒子平流：粒子沿网格速度走一步（两点试探积分），子步 ${S.sub} 结束。下一子步从 P2G 重新开始。`}
+  draw()}
+document.querySelectorAll('[data-sv]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.sv;document.querySelectorAll('[data-sv]').forEach(x=>x.classList.toggle('on',x===b))}));
+['it','fr'].forEach(id=>{const e=document.getElementById(id);e.addEventListener('input',()=>{document.getElementById(id+'v').textContent=id==='fr'?(+e.value).toFixed(2):e.value})});
+document.getElementById('reset').addEventListener('click',()=>{if(busy)return;S.reset();sel=Math.floor(S.P.length*0.55);msg='';draw()});
+msg='16 × 12 的交错网格，墙在四周，右下是一块固体。粒子带着上一步留下的速度（含少量逐粒子差异）。按上排按钮逐环推进；速度单位为格/子步。';
+draw();
+})();
+</script>
+</body>
+</html>

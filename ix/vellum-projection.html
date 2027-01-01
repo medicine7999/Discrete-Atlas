@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>位置层约束投影分步</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+label{font:12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:inline-flex;align-items:center;gap:6px;min-height:34px}
+label b{color:var(--head);font-weight:600;min-width:2.6em}
+input[type=range]{accent-color:var(--acc);width:96px}
+input[type=checkbox]{accent-color:var(--acc)}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+svg{display:block;width:100%;height:auto}
+svg text{font:12px ui-monospace,Menlo,Consolas,monospace}
+.st{font:13px/1.7 ui-sans-serif,sans-serif;color:var(--ink);margin-top:10px;min-height:1.7em}
+.st b{color:var(--acc);font:600 13px ui-monospace,Menlo,Consolas,monospace;margin-right:8px}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:720px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv span{display:block;font-size:11.5px;color:var(--mute)}
+.kv b{font:600 14px ui-monospace,Menlo,Consolas,monospace;color:var(--head)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button data-s="1">1 初始</button><button data-s="2">2 自由预测</button><button data-s="3">3 约束投影</button><button data-s="4" class="on">4 割线速度</button>
+<span class="sep"></span>
+<label>迭代 N <input type="range" id="it" min="1" max="40" step="1" value="20"><b id="itv"></b></label>
+<label>柔度 α̃ <input type="range" id="al" min="0" max="3" step="0.1" value="0"><b id="alv"></b></label>
+<span class="sep"></span>
+<label>h·|velocity| / R <input type="range" id="sv" min="0.05" max="0.8" step="0.01" value="0.45"><b id="svv"></b></label>
+<label><input type="checkbox" id="vl"> 叠加速度层</label>
+</div>
+<div class="grid">
+<div class="pane"><h4>mesh：x_12（质量 4）与它的 4 条边约束；上排 5 点固定，其余点质量 1</h4><svg id="ms" viewBox="0 0 480 400"></svg></div>
+<div class="pane"><h4>约束流形 C(x) = 0（圆弧，R = 1，h = 1）</h4><svg id="mf" viewBox="0 100 340 215"></svg></div>
+</div>
+<div class="lg"><span><i style="background:var(--amber)"></i>上一帧 x₀</span><span><i style="border:1.5px dashed var(--acc)"></i>预测 x* 与被拉伸的边</span><span><i style="background:var(--acc)"></i>投影修正</span><span><i style="background:var(--green)"></i>投影后 x₁ 与割线速度</span><span><i style="background:var(--blue)"></i>邻点（空心为 x₀ 处）</span></div>
+<div class="st" id="st"></div>
+<div class="kv">
+<div><span>x_12 四条边最大 |C|</span><b id="k1">—</b></div>
+<div><span>全部约束最大 |C|</span><b id="k2">—</b></div>
+<div><span>流形上割线速度法向分量 / ½·h·κ·|velocity|²</span><b id="k3">—</b></div>
+<div><span id="k4l">切向速度损失（数值阻尼）</span><b id="k4">—</b></div>
+</div>
+</div>
+<script>
+(function(){
+/* ---------- 纯计算：mesh 上的位置层一步 ---------- */
+const RAW={a:[37,71],b:[118,55],c:[164,57],d:[253,56],e:[288,70],f:[104,114],g:[239,143],h:[320,135],i:[34,146],j:[32,200],k:[295,205],l:[39,258],m:[122,260],n:[236,247],o:[302,269],x7:[191,121],x11:[102,211],x13:[228,179],x17:[186,247],x12:[184,197]};
+const KEYS=Object.keys(RAW),ID={};KEYS.forEach((k,i)=>ID[k]=i);
+const X0=KEYS.map(k=>[20+(RAW[k][0]-30)*1.5,20+(RAW[k][1]-40)*1.5]);
+const EK=[['a','b'],['b','c'],['c','d'],['d','e'],['a','i'],['i','j'],['j','l'],['b','f'],['f','i'],['f','x7'],['f','x11'],['c','x7'],['x7','g'],['d','g'],['g','h'],['e','h'],['g','x13'],['h','k'],['x13','k'],['x13','n'],['j','x11'],['x11','m'],['l','m'],['m','x17'],['x17','n'],['n','o'],['k','o'],['x12','x7'],['x12','x11'],['x12','x13'],['x12','x17']];
+const ED=EK.map(([u,v])=>[ID[u],ID[v],Math.hypot(X0[ID[u]][0]-X0[ID[v]][0],X0[ID[u]][1]-X0[ID[v]][1])]);
+const PIN=['a','b','c','d','e'];
+const W=KEYS.map(k=>PIN.includes(k)?0:(k==='x12'?.25:1)); // x_12 质量为其余可动点的 4 倍
+const C12=ED.map((e,i)=>i).filter(i=>KEYS[ED[i][0]]==='x12');
+const V0=KEYS.map(k=>k==='x12'?[44,-66]:[0,0]);
+const H=1;
+function residual(x,list){let m=0;for(const i of list){const[a,b,r]=ED[i];const C=Math.hypot(x[a][0]-x[b][0],x[a][1]-x[b][1])-r;if(W[a]+W[b]>0)m=Math.max(m,Math.abs(C))}return m}
+function stepXPBD(N,at){
+  const xs=X0.map((p,i)=>[p[0]+H*V0[i][0],p[1]+H*V0[i][1]]);
+  const x=xs.map(p=>p.slice()),lam=new Float64Array(ED.length),hist=[xs.map(p=>p.slice())];
+  for(let it=0;it<N;it++){
+    for(let c=0;c<ED.length;c++){
+      const[a,b,r]=ED[c],ws=W[a]+W[b];if(!ws)continue;
+      const dx=x[a][0]-x[b][0],dy=x[a][1]-x[b][1],L=Math.hypot(dx,dy)||1e-9,C=L-r;
+      const dl=(-C-at*lam[c])/(ws+at);lam[c]+=dl;
+      const nx=dx/L,ny=dy/L;
+      x[a][0]+=W[a]*dl*nx;x[a][1]+=W[a]*dl*ny;x[b][0]-=W[b]*dl*nx;x[b][1]-=W[b]*dl*ny;
+    }
+    hist.push(x.map(p=>p.slice()));
+  }
+  const vel=x.map((p,i)=>[(p[0]-X0[i][0])/H,(p[1]-X0[i][1])/H]);
+  return{xs,x1:x,hist,vel};
+}
+/* ---------- 纯计算：圆弧流形上的一步（R = 1，h = 1） ---------- */
+function manifold(s){ // s = h·|velocity|/R
+  const xs=[1,s];                       // 局部坐标：x₀ = (1,0)，切向为 +y，圆心在原点
+  const r=Math.hypot(xs[0],xs[1]),x1=[xs[0]/r,xs[1]/r];
+  const v=[x1[0]-1,x1[1]];              // 割线速度（h = 1）
+  return{xs,x1,vn:-v[0],vt:v[1],approx:.5*s*s,loss:s-v[1],drift:r-1,driftApprox:.5*s*s};
+}
+globalThis.__vellumTest={stepXPBD,residual,manifold,ED,W,X0,C12,ID};
+if(typeof document==='undefined')return;
+
+/* ---------- 绘制 ---------- */
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const ms=$('ms'),mf=$('mf');
+const DEF=c=>'<defs>'+['acc','green','mute'].map(k=>`<marker id="ah${c}-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--${k})" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>`).join('')+'</defs>';
+const f1=v=>v.toFixed(1),f3=v=>v.toFixed(3);
+function seg(p,q,r1,r2,attr,mk){const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<r1+r2+1)return'';
+ return`<line x1="${f1(p[0]+dx/L*r1)}" y1="${f1(p[1]+dy/L*r1)}" x2="${f1(q[0]-dx/L*r2)}" y2="${f1(q[1]-dy/L*r2)}" ${attr}${mk?` marker-end="url(#${mk}-${(attr.match(/var\(--(\w+)\)/)||[0,'mute'])[1]})"`:''}/>`}
+const dot=(p,r,c)=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="${c}"/>`;
+const ring=(p,r,c,da)=>`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" fill="none" stroke="${c}" stroke-width="1.5"${da?' stroke-dasharray="2.5 2"':''}/>`;
+const T=(x,y,t,c,ex)=>`<text x="${f1(x)}" y="${f1(y)}" fill="${c}" ${ex||''}>${t}</text>`;
+let S=4,N=20,AT=0,SV=.45,VL=false,anim=null,showIt=null;
+const caps={1:'x₀ 满足全部边约束，x_12 带着上一帧速度 velocity。',2:'忽略约束自由预测 x* = x₀ + h·velocity：x_12 的 4 条边都被拉伸（红色虚线），其余点没有速度，留在原处。',3:'逐条边按逆质量加权修正（即时回写式约束迭代），x_12 被推回，邻点也被同一批约束拉动（空心圈是它们的 x₀），所以 x₁ 不回到 x₀，而是落在新的平衡位置。',4:'用位置差反推速度 velocity = (x₁ − x₀)/h：方向是割线，终点落在约束上；x* → x₁ 被投影掉的那段不再出现在速度里。'};
+function draw(){
+  const R=stepXPBD(N,AT),i12=ID.x12;
+  const it=showIt==null?N:showIt;
+  const xc=S===1?X0:S===2?R.xs:R.hist[it];
+  let h=DEF('m');
+  // 边
+  ED.forEach(([a,b],c)=>{const is12=a===i12||b===i12;
+    let at='stroke="var(--faint)" stroke-width="1"';
+    if(is12)at=S===2?'stroke="var(--acc)" stroke-width="1.7" stroke-dasharray="5 3"':'stroke="var(--blue)" stroke-width="2"';
+    else if(W[a]+W[b]>0&&S>=3)at='stroke="var(--mute)" stroke-width="1.1"';
+    h+=seg(xc[a],xc[b],is12?9:6.5,KEYS[b]==='x12'?9:6.5,at)});
+  // 可动邻点的 x₀ 幽灵
+  if(S>=3)KEYS.forEach((k,i)=>{if(W[i]&&k!=='x12'&&Math.hypot(xc[i][0]-X0[i][0],xc[i][1]-X0[i][1])>1.5){h+=ring(X0[i],5,'var(--blue)',true)+seg(X0[i],xc[i],5,6,'stroke="var(--blue)" stroke-width="1" opacity=".7"')}});
+  // 点
+  KEYS.forEach((k,i)=>{if(k==='x12')return;
+    if(W[i])h+=dot(xc[i],6.5,'var(--blue)');else h+=`<circle cx="${f1(xc[i][0])}" cy="${f1(xc[i][1])}" r="5" fill="var(--card)" stroke="var(--faint)" stroke-width="1"/>`;
+    if(/^x/.test(k))h+=T(xc[i][0]+9,xc[i][1]-9,'x_'+k.slice(1),'var(--mute)');});
+  const x0=X0[i12],xs=R.xs[i12],x1=R.hist[it][i12];
+  h+=dot(x0,7.5,'var(--amber)')+T(x0[0]-14,x0[1]+24,'x₀','var(--amber)');
+  if(S===1)h+=seg(x0,[x0[0]+V0[i12][0]*.8,x0[1]+V0[i12][1]*.8],10,0,'stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 3"','ahm')+T(x0[0]+V0[i12][0]*.8+6,x0[1]+V0[i12][1]*.8,'velocity','var(--mute)');
+  if(S>=2)h+=seg(x0,xs,10,9,'stroke="var(--acc)" stroke-width="1.2" stroke-dasharray="4 3" opacity=".7"','ahm')+ring(xs,7,'var(--acc)',true)+T(xs[0]+10,xs[1]-6,'x*','var(--acc)');
+  if(S>=3){h+=seg(xs,x1,9,10,'stroke="var(--acc)" stroke-width="2"','ahm')+dot(x1,7.5,'var(--green)')+T(x1[0]+11,x1[1]+16,'x₁','var(--green)')}
+  if(S===4)h+=seg(x0,x1,10,10,'stroke="var(--green)" stroke-width="2.6"','ahm');
+  ms.innerHTML=h;
+  drawManifold();
+  // 读数
+  $('k1').textContent=f1(residual(xc,C12));
+  $('k2').textContent=f1(residual(xc,ED.map((e,i)=>i)));
+  $('st').innerHTML=`<b>${S}/4</b>${caps[S]}${S>=3?`　（已迭代 ${it} 轮，x_12 位移 |x₁ − x₀| = ${f1(Math.hypot(x1[0]-x0[0],x1[1]-x0[1]))}，|x* − x₀| = ${f1(Math.hypot(xs[0]-x0[0],xs[1]-x0[1]))}）`:''}`;
+}
+function drawManifold(){
+  const M=manifold(SV),R=200,O=[170,382],ang0=-Math.PI/2-0.62; // x₀ 所在方向
+  const e=[Math.cos(ang0),Math.sin(ang0)],t=[-e[1],e[0]];      // e 径向向外，t 切向（向右上）
+  const P=q=>[O[0]+R*(q[0]*e[0]+q[1]*t[0]),O[1]+R*(q[0]*e[1]+q[1]*t[1])];
+  const x0=P([1,0]),xs=P(M.xs),x1=P(M.x1);
+  let h=DEF('f');
+  h+=`<path d="M22 247 A200 200 0 0 1 318 247" fill="none" stroke="var(--mute)" stroke-width="1.6"/>`+T(28,272,'C(x) = 0','var(--mute)');
+  const ta=P([1,-.45]),tb=P([1,1.0]);
+  h+=`<line x1="${f1(ta[0])}" y1="${f1(ta[1])}" x2="${f1(tb[0])}" y2="${f1(tb[1])}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 4"/>`+T(ta[0]-6,ta[1]+16,'x₀ 切线','var(--faint)');
+  h+=dot(x0,6.5,'var(--amber)')+T(x0[0]-22,x0[1]+20,'x₀','var(--amber)');
+  if(S===1)h+=seg(x0,xs,9,0,'stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 3"','ahf')+T((x0[0]+xs[0])/2-26,(x0[1]+xs[1])/2-8,'h·velocity','var(--mute)');
+  if(S>=2)h+=seg(x0,xs,9,8,'stroke="var(--acc)" stroke-width="1.3" stroke-dasharray="4 3"','ahf')+ring(xs,6,'var(--acc)',true)+T(xs[0]+9,xs[1]-6,'x*','var(--acc)');
+  if(S>=3)h+=seg(xs,x1,8,9,'stroke="var(--acc)" stroke-width="2"','ahf')+dot(x1,6.5,'var(--green)')+T(x1[0]+10,x1[1]+18,'x₁','var(--green)');
+  if(S===4){const a=P([M.x1[0]-.25*M.x1[1],M.x1[1]+.25*M.x1[0]]),b=P([M.x1[0]+.45*M.x1[1],M.x1[1]-.45*M.x1[0]]);
+    h+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/>`;
+    h+=seg(x0,x1,8,9,'stroke="var(--green)" stroke-width="2.4"','ahf')+T(20,300,'velocity = (x₁ − x₀)/h：割线，带指向圆心的分量','var(--green)');}
+  if(VL){const xv=xs,r=Math.hypot(M.xs[0],M.xs[1]),foot=P([M.xs[0]/r,M.xs[1]/r]);
+    h+=`<line x1="${f1(xv[0])}" y1="${f1(xv[1])}" x2="${f1(foot[0])}" y2="${f1(foot[1])}" stroke="var(--blue)" stroke-width="1.4" stroke-dasharray="2 2"/>`+dot(xv,4.5,'var(--blue)')+T(xv[0]-150,xv[1]-14,'速度层 x₁ = x₀ + h·v*，漂移','var(--blue)');}
+  mf.innerHTML=h;
+  $('k3').textContent=f3(M.vn)+' / '+f3(M.approx);
+  if(VL){$('k4l').textContent='速度层漂移 C(x₁) / ½·h²·κ·|velocity|²';$('k4').textContent=f3(M.drift)+' / '+f3(M.driftApprox)}
+  else{$('k4l').textContent='切向速度损失（数值阻尼）';$('k4').textContent=f3(M.loss)+'（占 '+(100*M.loss/SV).toFixed(1)+'%）'}
+}
+function setStep(s){S=s;document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===s));
+  if(anim){clearInterval(anim);anim=null}showIt=null;
+  if(s===3){showIt=0;draw();anim=setInterval(()=>{showIt++;if(showIt>=N){showIt=null;clearInterval(anim);anim=null}draw()},Math.max(40,900/N));return}
+  draw()}
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>setStep(+b.dataset.s));
+const sync=()=>{N=+$('it').value;AT=+$('al').value;SV=+$('sv').value;VL=$('vl').checked;$('itv').textContent=N;$('alv').textContent=AT.toFixed(1);$('svv').textContent=SV.toFixed(2);if(anim){clearInterval(anim);anim=null;showIt=null}draw()};
+['it','al','sv'].forEach(id=>$(id).oninput=sync);$('vl').onchange=sync;
+sync();
+})();
+</script>
+</body>
+</html>

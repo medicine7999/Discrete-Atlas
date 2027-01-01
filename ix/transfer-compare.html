@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PIC / FLIP / APIC / MLS-MPM 粒子—格子往返对照</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+label{font-size:12.5px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+label b{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--head);min-width:2em}
+input[type=range]{width:100px;accent-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+.pane h4{margin:0 0 4px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--head);letter-spacing:.03em}
+.pane h4 span{color:var(--mute);font-weight:400}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.gl{stroke:var(--line);stroke-width:1}
+.cell0{fill:rgba(255,255,255,.03);stroke:var(--rule);stroke-dasharray:4 3}
+.nd{fill:var(--card);stroke:var(--mute);stroke-width:1.2}
+.pt{fill:var(--head)}
+.pt.sel{fill:var(--acc)}
+.rd{font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:var(--mute);margin-top:4px}
+.rd b{color:var(--head);font-weight:600}
+.rd b.lo{color:var(--acc)}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+.lg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mute);margin-top:8px}
+.lg i{display:inline-block;width:14px;height:3px;vertical-align:3px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button data-f="rot" class="on">刚体转动</button><button data-f="shear">剪切</button><span class="sep"></span>
+<button id="nz">逐粒子噪声：关</button>
+<label>往返次数 <input id="rt" type="range" min="1" max="10" step="1" value="1"><b id="rtv">1</b></label>
+<span class="sep"></span>
+<label>MPM Δt <input id="dt" type="range" min="0.05" max="0.5" step="0.05" value="0.2"><b id="dtv">0.20</b></label>
+<button id="fstep">F ← (I + Δt·C)F</button><button id="freset">F 归位</button>
+</div>
+<div class="grid">
+<div class="pane"><h4>PIC <span>只带速度</span></h4><svg id="s0" viewBox="0 0 240 240"></svg><div class="rd" id="r0"></div></div>
+<div class="pane"><h4>FLIP <span>带增量</span></h4><svg id="s1" viewBox="0 0 240 240"></svg><div class="rd" id="r1"></div></div>
+<div class="pane"><h4>APIC <span>多带仿射矩阵 C</span></h4><svg id="s2" viewBox="0 0 240 240"></svg><div class="rd" id="r2"></div></div>
+<div class="pane"><h4>MLS-MPM <span>C 兼作速度梯度</span></h4><svg id="s3" viewBox="0 0 240 240"></svg><div class="rd" id="r3"></div></div>
+</div>
+<div class="lg"><span><i style="background:#9b9a97"></i>往返前的粒子 velocity</span><span><i style="background:#ff7369"></i>往返后的粒子 velocity</span><span><i style="background:#5aa3d6"></i>格点 velocity（P2G 结果）</span><span><i style="background:#4dab9a"></i>C 给出的局部速度 C·r</span><span><i style="background:#d9a54a"></i>粒子小方块经 F 变形</span></div>
+<div class="st" id="st"></div>
+</div>
+<script>
+const Transfer=(function(){
+// 3×3 个格点在 (-1..1)²，格距 1；粒子都在中间格内，二次 B 样条核正好用满这 3×3 个格点。D⁻¹ = 4/Δx²
+function wts(x){const fx=x+1;return[0.5*(1.5-fx)**2,0.75-(fx-1)**2,0.5*(fx-0.5)**2]}
+function particles(){const P=[];P.push({x:0.04,y:-0.05});
+  for(let k=0;k<6;k++){const a=k*Math.PI/3+0.35+0.12*Math.sin(3*k),r=0.3+0.07*Math.cos(2*k+1);P.push({x:r*Math.cos(a),y:r*Math.sin(a)})}return P}
+function field(kind,p){return kind==='rot'?[-p.y,p.x]:[p.y,0]}
+function noiseOf(k){const s=Math.sin(12.9898*(k+1))*43758.5453;const t=Math.sin(78.233*(k+3))*24634.6345;return[0.18*(2*(s-Math.floor(s))-1),0.18*(2*(t-Math.floor(t))-1)]}
+function init(kind,noise){return particles().map((p,k)=>{const v=field(kind,p),n=noise?noiseOf(k):[0,0];return{x:p.x,y:p.y,vx:v[0]+n[0],vy:v[1]+n[1],C:[0,0,0,0]}})}
+function p2g(P,affine){const m=new Float64Array(9),gx=new Float64Array(9),gy=new Float64Array(9);
+  for(const p of P){const wx=wts(p.x),wy=wts(p.y);for(let a=0;a<3;a++)for(let b=0;b<3;b++){const w=wx[a]*wy[b],k=a+3*b,dx=a-1-p.x,dy=b-1-p.y;
+    let vx=p.vx,vy=p.vy;if(affine){vx+=p.C[0]*dx+p.C[1]*dy;vy+=p.C[2]*dx+p.C[3]*dy}m[k]+=w;gx[k]+=w*vx;gy[k]+=w*vy}}
+  for(let k=0;k<9;k++){gx[k]/=m[k];gy[k]/=m[k]}return{m,gx,gy}}
+function g2p(P,g,mode,old){for(const p of P){const wx=wts(p.x),wy=wts(p.y);let vx=0,vy=0,c=[0,0,0,0],ox=0,oy=0;
+  for(let a=0;a<3;a++)for(let b=0;b<3;b++){const w=wx[a]*wy[b],k=a+3*b,dx=a-1-p.x,dy=b-1-p.y;vx+=w*g.gx[k];vy+=w*g.gy[k];
+    if(old){ox+=w*old.gx[k];oy+=w*old.gy[k]}c[0]+=4*w*g.gx[k]*dx;c[1]+=4*w*g.gx[k]*dy;c[2]+=4*w*g.gy[k]*dx;c[3]+=4*w*g.gy[k]*dy}
+  if(mode==='flip'){p.vx+=vx-ox;p.vy+=vy-oy}else{p.vx=vx;p.vy=vy}
+  if(mode==='apic')p.C=c}}
+// 一次往返：P2G → 网格上不做任何修改（u_new = u_old）→ G2P
+function roundTrip(P,mode){const g=p2g(P,mode==='apic');const old={gx:g.gx.slice(),gy:g.gy.slice()};g2p(P,g,mode,mode==='flip'?old:null);return g}
+function prepareAPIC(P,kind){ // APIC 起始时粒子的 C 取精确的速度梯度（上一步留下的）
+  const C=kind==='rot'?[0,-1,1,0]:[0,1,0,0];P.forEach(p=>p.C=C.slice())}
+function angMom(P){let cx=0,cy=0;P.forEach(p=>{cx+=p.x;cy+=p.y});cx/=P.length;cy/=P.length;let L=0;P.forEach(p=>{L+=(p.x-cx)*p.vy-(p.y-cy)*p.vx});return L}
+function residual(P){ // 粒子速度对最小二乘仿射场的残差均方根：网格表示不了的部分
+  let r=0;for(const comp of ['vx','vy']){let A=[[0,0,0],[0,0,0],[0,0,0]],bb=[0,0,0];
+    P.forEach(p=>{const f=[1,p.x,p.y];for(let i=0;i<3;i++){bb[i]+=f[i]*p[comp];for(let j=0;j<3;j++)A[i][j]+=f[i]*f[j]}});
+    const s=solve3(A,bb);P.forEach(p=>{const e=p[comp]-(s[0]+s[1]*p.x+s[2]*p.y);r+=e*e})}return Math.sqrt(r/P.length)}
+function solve3(A,b){const M=A.map((r,i)=>r.concat([b[i]]));for(let i=0;i<3;i++){let piv=i;for(let k=i+1;k<3;k++)if(Math.abs(M[k][i])>Math.abs(M[piv][i]))piv=k;[M[i],M[piv]]=[M[piv],M[i]];
+  for(let k=0;k<3;k++){if(k===i)continue;const f=M[k][i]/M[i][i];for(let j=i;j<4;j++)M[k][j]-=f*M[i][j]}}return M.map((r,i)=>r[3]/r[i])}
+function run(kind,noise,trips){const out={};for(const mode of ['pic','flip','apic']){const P=init(kind,noise);if(mode==='apic')prepareAPIC(P,kind);
+  const L0=angMom(P),R0=residual(P),V0=P.map(p=>[p.vx,p.vy]);let g;for(let t=0;t<trips;t++)g=roundTrip(P,mode);
+  out[mode]={P,V0,g,L0,L:angMom(P),R0,R:residual(P)}}return out}
+function stepF(F,C,dt){const A=[1+dt*C[0],dt*C[1],dt*C[2],1+dt*C[3]];return[A[0]*F[0]+A[1]*F[2],A[0]*F[1]+A[1]*F[3],A[2]*F[0]+A[3]*F[2],A[2]*F[1]+A[3]*F[3]]}
+return{run,init,roundTrip,angMom,residual,stepF,wts,prepareAPIC};
+})();
+if(typeof module!=='undefined'&&typeof document==='undefined')module.exports=Transfer;
+else (function(){
+const NS='http://www.w3.org/2000/svg',mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const S=90,O=120,X=x=>O+x*S,Y=y=>O-y*S,AS=110;
+let kind='rot',noise=false,trips=1,dt=0.2,R=null,Fs=null,nF=0;
+const svgs=[0,1,2,3].map(i=>document.getElementById('s'+i));
+svgs.forEach(sv=>{const d=mk('defs',{},sv);[['a0','#9b9a97'],['a1','#ff7369'],['a2','#5aa3d6'],['a3','#4dab9a']].forEach(([id,c])=>{const m=mk('marker',{id:id+sv.id,viewBox:'0 0 6 6',refX:5,refY:3,markerWidth:4.5,markerHeight:4.5,orient:'auto'},d);mk('path',{d:'M0 0L6 3L0 6z',fill:c},m)})});
+function base(sv){[...sv.querySelectorAll('g')].forEach(g=>g.remove());const g=mk('g',{},sv);
+  for(let k=-1;k<=1;k++){mk('line',{x1:X(-1.3),y1:Y(k),x2:X(1.3),y2:Y(k),class:'gl'},g);mk('line',{x1:X(k),y1:Y(-1.3),x2:X(k),y2:Y(1.3),class:'gl'},g)}
+  mk('rect',{x:X(-0.5),y:Y(0.5),width:S,height:S,class:'cell0'},g);return g}
+function arr(g,sv,x,y,vx,vy,c,w){if(Math.hypot(vx,vy)*AS<1)return;mk('line',{x1:X(x),y1:Y(y),x2:X(x)+vx*AS,y2:Y(y)-vy*AS,stroke:['#9b9a97','#ff7369','#5aa3d6','#4dab9a'][c],'stroke-width':w||1.6,'marker-end':`url(#a${c}${sv.id})`},g)}
+function pct(a,b){return Math.abs(b)<1e-12?'—':(100*a/b).toFixed(1)+'%'}
+function draw(){R=Transfer.run(kind,noise,trips);
+  ['pic','flip','apic'].forEach((m,i)=>{const sv=svgs[i],g=base(sv),r=R[m];
+    for(let a=0;a<3;a++)for(let b=0;b<3;b++){const k=a+3*b;arr(g,sv,a-1,b-1,r.g.gx[k],r.g.gy[k],2,1.4);mk('circle',{cx:X(a-1),cy:Y(b-1),r:4,class:'nd'},g)}
+    r.P.forEach((p,k)=>{arr(g,sv,p.x,p.y,r.V0[k][0],r.V0[k][1],0,1.4);arr(g,sv,p.x,p.y,p.vx,p.vy,1,1.8);
+      if(m==='apic'){const o=0.11;[[o,0],[-o,0],[0,o],[0,-o]].forEach(([dx,dy])=>{arr(g,sv,p.x+dx,p.y+dy,p.C[0]*dx+p.C[1]*dy,p.C[2]*dx+p.C[3]*dy,3,1.1)})}
+      mk('circle',{cx:X(p.x),cy:Y(p.y),r:3.2,class:'pt'},g)});
+    const keep=r.L/r.L0,lo=Math.abs(keep-1)>0.05;
+    document.getElementById('r'+i).innerHTML=`角动量保留 <b class="${lo?'lo':''}">${pct(r.L,r.L0)}</b><br>网格表示不了的残差 ${r.R0.toFixed(3)} → <b>${r.R.toFixed(3)}</b>`});
+  drawMPM();
+  const c=R.apic.P[0].C;const w=(c[2]-c[1])/2;
+  document.getElementById('st').textContent=`中心粒子的 C = [[${c[0].toFixed(3)}, ${c[1].toFixed(3)}], [${c[2].toFixed(3)}, ${c[3].toFixed(3)}]]；对称部分是拉伸与剪切，反对称部分 (C₂₁ − C₁₂)/2 = ${w.toFixed(3)} 是角速度。\n网格在两次传递之间不做修改，所以 FLIP 的增量为 0：粒子速度原样保留，${noise?'噪声也一起留着，网格从未校正它；':''}PIC 每往返一次都把粒子速度换成格点的加权平均。`}
+function drawMPM(){const sv=svgs[3],g=base(sv),P=R.apic.P;if(!Fs)Fs=P.map(()=>[1,0,0,1]);const h=0.1;
+  P.forEach((p,k)=>{const F=Fs[k],cs=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([a,b])=>[p.x+F[0]*a+F[1]*b,p.y+F[2]*a+F[3]*b]);
+    mk('polygon',{points:[[-h,-h],[h,-h],[h,h],[-h,h]].map(([a,b])=>X(p.x+a)+','+Y(p.y+b)).join(' '),fill:'none',stroke:'#5f5e5b','stroke-dasharray':'3 2'},g);
+    mk('polygon',{points:cs.map(q=>X(q[0])+','+Y(q[1])).join(' '),fill:'rgba(217,165,74,.18)',stroke:'#d9a54a','stroke-width':1.3},g);
+    mk('line',{x1:X(p.x),y1:Y(p.y),x2:X(p.x+F[0]*h),y2:Y(p.y+F[2]*h),stroke:'#d9a54a','stroke-width':1.6},g);
+    mk('circle',{cx:X(p.x),cy:Y(p.y),r:2.6,class:'pt'},g)});
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)mk('circle',{cx:X(a),cy:Y(b),r:4,class:'nd'},g);
+  const F=Fs[0],det=F[0]*F[3]-F[1]*F[2],ang=Math.atan2(F[2],F[0])*180/Math.PI;
+  document.getElementById('r3').innerHTML=`已推进 <b>${nF}</b> 步，中心粒子 det F = <b>${det.toFixed(3)}</b><br>第一列转角 ${ang.toFixed(1)}°`}
+document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x===b));Fs=null;nF=0;draw()}));
+const nz=document.getElementById('nz');nz.addEventListener('click',()=>{noise=!noise;nz.classList.toggle('on',noise);nz.textContent='逐粒子噪声：'+(noise?'开':'关');draw()});
+const rt=document.getElementById('rt');rt.addEventListener('input',()=>{trips=+rt.value;document.getElementById('rtv').textContent=trips;draw()});
+const dte=document.getElementById('dt');dte.addEventListener('input',()=>{dt=+dte.value;document.getElementById('dtv').textContent=dt.toFixed(2)});
+document.getElementById('fstep').addEventListener('click',()=>{Fs=Fs.map((F,k)=>Transfer.stepF(F,R.apic.P[k].C,dt));nF++;drawMPM()});
+document.getElementById('freset').addEventListener('click',()=>{Fs=null;nF=0;drawMPM()});
+draw();
+})();
+</script>
+</body>
+</html>

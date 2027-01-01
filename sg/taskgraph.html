@@ -438,6 +438,7 @@ if (!reduce && 'IntersectionObserver' in window) {
 </table></div>
 <p>Batch 与 Single Work Item 都是一个进程跑完，区别在于 batch 保留了逐帧子项，是“一个进程运行、逐帧记账”，因此能部分恢复。</p>
 <p>PDG 不知道第 2 帧依赖第 1 帧，逐帧模式下 item 的依赖为空。结果不会出错：实测每个新进程都从头解算，6 帧计数模拟在逐帧、2 帧一批、全部一批三种方式下数值都正确。代价是第 n 帧要把 1 到 n 全部重算，240 帧总共要算 1 + 2 + … + 240 = 240 × 241 / 2 = 28920 帧。分批同理，第二批的新进程同样从第 1 帧算起。所以模拟使用 All Frames in One Batch。</p>
+<p>帧方向不能拆，空间方向在一定条件下可以拆。彼此作用可以忽略的粒子可按离哪个空间种子最近分块（最近点分区），每块作为一个 wedge 独立求解，块内仍是 All Frames in One Batch，最后合并。块编号必须连续且完整覆盖全部粒子：wedge 按编号逐个取块，编号有缺口或范围不全，就有粒子不被求解。跨块的碰撞、压力和邻域平滑较强时，块边界两侧互相看不到对方，独立分块会在边界上产生接缝，不能直接使用。</p>
 <p>Evaluate Using 选 Frame Range 时用 TOP 上的范围，选 ROP Node Configuration 时用 ROP 自身的范围。模拟需要跨多个节点串行时用 Feedback 块。</p>
 <h2 id="恢复靠文件">7. 恢复：依靠文件</h2>
 <pre class="txt"><code>cook 前: 检查 item 的期望输出文件
@@ -494,6 +495,7 @@ if (!reduce && 'IntersectionObserver' in window) {
 </table></div>
 <p>Resume 查找的是第一个缺口，缺口之后的帧即使存在也会重写。没有 sim cache 时，它只省写文件，不省解算：实测新进程从第 4 帧开始写，结果仍然正确，说明前 3 帧在内存中又算了一遍。所以只有 DOP 网络已写 sim cache 时，才对模拟开启这一选项。</p>
 <p>这个参数只对 batch 有意义。未开 All Frames in One Batch 且 Frames per Batch = 1 时它不可用；开启 Single Work Item，或 Evaluate Using 选 ROP Node Configuration、Custom Range 时也不可用。分布式解算时可用。</p>
+<p>恢复依靠文件，分层也依靠文件。主求解、二次特效、着色准备各层单独缓存，下游只读取上一层写出的磁盘结果，层与层之间的依赖就是这些文件。主求解改变后，要沿依赖图重算它的全部派生层；只改粉尘或着色时，只有这一层及其下游失效，不应重新触发主刚体求解。在 PDG 中，这条依赖要由图的连接表达，它不会从读写路径推断（见 <a href="#依赖谁必须等谁">依赖</a>）。隔离只在下游真正只读文件时成立：节点的显示标记落在上游求解链上、对象引用指向求解节点、缓存节点的磁盘读取被关闭而改为透传输入时，Houdini 都会沿节点连接重新 cook 上游求解。</p>
 <h2 id="使用原则">8. 使用原则</h2>
 <ul>
 <li>先定粒度：一个 work item 应是能独立失败、独立重跑的单位。</li>

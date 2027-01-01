@@ -422,8 +422,8 @@ draw();
 </table></div>
 <p>B 样条与 P2G 同属一类：权重由一个非线性函数算出；差分与 Volume Mix 是另一类，权重是写死的常数。</p>
 <h2 id="几何体上的插值primuv">几何体上的插值：primuv</h2>
-<p>primuv(geo, attr, prim, uvw)：在一个 prim 内按参数坐标取属性值，内部按 prim 类型插值。常与 xyzdist 配合：xyzdist 找到最近的 prim 和 uv，primuv 再取该处的属性（见 <a href="../geo/accel-ray.html#xyzdist">加速结构与射线求交</a>）。</p>
-<p>线：polyline 先由 u 确定所在段，段内做 lerp；u 默认按段数等分，不是按弧长，需要弧长参数时用 primuvconvert 转换。NURBS / Bézier 曲线即上一节的求值。面：三角形用重心坐标 (1 − u − v)A + uB + vC，可以看作两次 lerp；四边形是双线性，先沿 u 方向做两次 lerp，再沿 v 方向做一次，共三次。体：Volume 采样（volumesample）是三线性，4 + 2 + 1 = 7 次 lerp。uvsample 按 UV 属性（纹理坐标）定位再插值；prim_attribute 是 primuv 的旧写法。</p>
+<p>primuv(geo, attr, prim, uvw)：在一个 prim 内按参数坐标取属性值，内部按 prim 类型插值。常与 xyzdist 配合：xyzdist 找到最近的 prim 和参数坐标，primuv 再在同一位置插值任意属性（见 <a href="../geo/accel-ray.html#xyzdist">加速结构与射线求交</a>）。这是把 mesh 属性精确传递到 Point Cloud 或 Volume 的基础：对每个点或每个体素中心查一次 xyzdist，再用 primuv 取所需的各个属性，树只查一次。</p>
+<p>线：曲线图元只有 u 有意义，v 被忽略。polyline 先由 u 确定所在段，段内做 lerp；u 默认按段数等分，不是按弧长，需要弧长参数时用 primuvconvert 转换。NURBS / Bézier 曲线即上一节的求值。面：三角形用重心坐标 position = (1 − u − v)·p0 + u·p1 + v·p2，可以看作两次 lerp；四边形的参数域是 [0, 1] × [0, 1]，双线性插值先沿 u 方向做两次 lerp，再沿 v 方向做一次，共三次。体：Volume 采样（volumesample）是三线性，4 + 2 + 1 = 7 次 lerp。uvsample 按 UV 属性（纹理坐标）定位再插值；prim_attribute 是 primuv 的旧写法。</p>
 <p>USD 的 interpolation 与 primuv 描述同一件事。USD 中每个 primvar（法线、UV、颜色等）都带一个 interpolation 标记，它同时回答两个问题：值存在哪里，以及在面内部如何插值。Houdini 的四种属性类型与之一一对应：</p>
 <div class="tw"><table>
 <colgroup>

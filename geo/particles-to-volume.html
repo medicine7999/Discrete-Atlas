@@ -131,7 +131,7 @@ figcaption{color:var(--mute)}
 <p>粒子半径 + (窄带格数 × 体素尺寸) ≥ ½ × 体素尺寸</p>
 <p>即粒子球加上向外扩展的窄带至少要覆盖半个体素，否则粒子落在体素中心之间时会被遗漏。</p>
 <p>参数含义：Point Radius Scale 把 particle scale 乘上该系数，得到粒子球的实际半径 r；Half-Band Voxels 决定在粒子球外填充几格体素（开启 Use World Space for Band 时改用 Half-Band，以世界单位计）。VDB From Particles 没有权重参数。按权重平均距离的是 Gas Particle to SDF 的 Average Position 方式：参与平均的粒子由半径（乘 Scale Multiplier 后）是否覆盖采样点决定，权重不改变搜索范围。</p>
-<p>VDB From Particles 的输出。Distance VDB：每个体素记录到最近粒子的距离，可以是有符号（SDF）或无符号。Fog VDB：以 particle scale 为半径的球内为 1、球外为 0，不做权重累加。Mask VDB：最大半径与最小半径两个水平集表面做 CSG 差得到的 fog，用于约束后续平滑，防止表面细节被抹除。Point Attributes：另行生成属性 VDB，只写入粒子附近的体素。Minimum Radius in Voxels：半径小于该值的粒子被忽略，文档建议不低于 1.5，否则容易出现锯齿。</p>
+<p>VDB From Particles 的输出。Distance VDB：每个体素记录到最近粒子的距离，可以是有符号（SDF）或无符号。Fog VDB：以 particle scale 为半径的球内为 1、球外为 0，不做权重累加。Mask VDB：最大半径与最小半径两个水平集表面做 CSG 差得到的 fog，用于约束后续平滑，防止表面细节被抹除。Point Attributes：另行生成属性 VDB，只写入粒子附近的体素。Minimum Radius in Voxels：以体素计的粒子半径小于该值时，粒子被直接忽略；文档建议不低于 1.5，否则容易出现锯齿。以体素计的半径为 particle scale × Point Radius Scale / 体素尺寸，所有粒子都低于阈值时，节点输出空 Volume 而不报错。排查空 Volume 应比较这个比值与最小半径阈值，而不是只检查输入点数。</p>
 <p>DOP 中对应的节点是 Gas Particle to SDF：</p>
 <div class="tw"><table>
 <colgroup>
@@ -190,6 +190,7 @@ figcaption{color:var(--mute)}
 </tr>
 </tbody>
 </table></div>
+<p>归一化平均的结果表示局部平均，不随点数直接增加：同一区域的点数加倍，值不变，只是更平滑。按时间步归一的源同理，总发射强度不应随子步数改变。在这两种归一下，调整点数或分辨率主要改变源的形状与速度分布，不应用作亮度或发射量的控制；亮度与发射量由归一化之外的强度系数决定。</p>
 <p>节点对照：</p>
 <div class="tw"><table>
 <colgroup>
@@ -233,6 +234,168 @@ figcaption{color:var(--mute)}
 </tbody>
 </table></div>
 <p>VDB From Particles 的 Fog 输出虽然也是密度，但它是球内为 1、球外为 0 的顶帽核，不做权重累加；需要按粒子数量得到密度时应走这条线。Gas Particle to Field 的完整参数以及 PIC / FLIP / APIC 见 <a href="../gas/p2g.html">粒子与网格之间搬速度</a>；各节点背后对应哪种核，见 <a href="vdb-nodes.html#各节点背后的核函数与算子">VDB 节点一览</a>。</p>
+
+<h2 id="尺度链点间距栅格体素散布半径与求解格点">尺度链：点间距、栅格体素、散布半径与求解格点</h2>
+<p>点间距、栅格体素与散布半径按顺序匹配：点间距不大于栅格体素，否则体素之间出现空洞；散布半径（Filter 核的半径）至少为 1.5 到 2 个栅格体素。半径过小，每个点只落在一两个体素上，得到珠状的源；半径过大，核把噪波细节抹平。要更平滑的源，方向是增大散布半径，而不是继续缩小体素：缩小体素使以体素计的半径更小，珠状反而更明显。</p>
+<p>栅格化得到的源 Volume 还要进入求解格点。细体素源在粗求解体素中心直接做三线性插值，只读取相邻的 8 个源体素，不会自动对整个粗体素内的源体素求平均。源远细于求解格点时，大部分源体素没有被读到，小尺度结构随它落在采样点上还是采样点之间而时有时无，产生漏采样、逐帧闪烁和锯齿；源过粗时，插值把相邻求解格的值混在一起，结果模糊。源体素取求解体素的 0.5 到 1 倍较合适：网格对齐、取 0.5 倍时，粗体素中心恰好位于 8 个源体素的公共角点，三线性权重各为 1/8，读到的正是粗体素内全部源体素的平均；取 1 倍时逐格对应。插值本身见 <a href="../num/interp.html">插值：嵌套 lerp</a>。</p>
+<figure class="f-hd-resample box"><span class="tag">图 · 细源在粗格点上的三线性重采样</span>
+<style>
+.f-hd-resample{margin:2.2em 0;padding:34px 20px 18px}
+.f-hd-resample svg{width:100%;height:auto;display:block}
+.f-hd-resample .sg{stroke:var(--rule);stroke-width:1.4;fill:none}
+.f-hd-resample .fg{stroke:var(--line);stroke-width:1;fill:none}
+.f-hd-resample .cell{fill:var(--plane);stroke:var(--acc);stroke-width:1.6}
+.f-hd-resample .no{fill:none;stroke:var(--faint);stroke-width:1.2}
+.f-hd-resample .rd{fill:var(--acc)}
+.f-hd-resample .wl{stroke:var(--acc);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
+.f-hd-resample .ctr{fill:var(--paper);stroke:var(--ink);stroke-width:1.8}
+.f-hd-resample .tt{font:12px var(--sans);fill:var(--ink)}
+.f-hd-resample .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-hd-resample .zh{font:11.5px var(--sans);fill:var(--mute)}
+</style>
+<svg viewBox="0 0 696 302" role="img" aria-label="三种源体素与求解体素尺寸比下，求解格点中心做二维双线性插值时读到的源格点">
+<text class="tt" x="120.0" y="32" text-anchor="middle">源体素 = 0.25 × 求解体素</text>
+<rect class="cell" x="72" y="94" width="48" height="48"/>
+<line class="fg" x1="24.0" y1="46" x2="24.0" y2="238"/>
+<line class="fg" x1="24" y1="46.0" x2="216" y2="46.0"/>
+<line class="fg" x1="36.0" y1="46" x2="36.0" y2="238"/>
+<line class="fg" x1="24" y1="58.0" x2="216" y2="58.0"/>
+<line class="fg" x1="48.0" y1="46" x2="48.0" y2="238"/>
+<line class="fg" x1="24" y1="70.0" x2="216" y2="70.0"/>
+<line class="fg" x1="60.0" y1="46" x2="60.0" y2="238"/>
+<line class="fg" x1="24" y1="82.0" x2="216" y2="82.0"/>
+<line class="fg" x1="72.0" y1="46" x2="72.0" y2="238"/>
+<line class="fg" x1="24" y1="94.0" x2="216" y2="94.0"/>
+<line class="fg" x1="84.0" y1="46" x2="84.0" y2="238"/>
+<line class="fg" x1="24" y1="106.0" x2="216" y2="106.0"/>
+<line class="fg" x1="96.0" y1="46" x2="96.0" y2="238"/>
+<line class="fg" x1="24" y1="118.0" x2="216" y2="118.0"/>
+<line class="fg" x1="108.0" y1="46" x2="108.0" y2="238"/>
+<line class="fg" x1="24" y1="130.0" x2="216" y2="130.0"/>
+<line class="fg" x1="120.0" y1="46" x2="120.0" y2="238"/>
+<line class="fg" x1="24" y1="142.0" x2="216" y2="142.0"/>
+<line class="fg" x1="132.0" y1="46" x2="132.0" y2="238"/>
+<line class="fg" x1="24" y1="154.0" x2="216" y2="154.0"/>
+<line class="fg" x1="144.0" y1="46" x2="144.0" y2="238"/>
+<line class="fg" x1="24" y1="166.0" x2="216" y2="166.0"/>
+<line class="fg" x1="156.0" y1="46" x2="156.0" y2="238"/>
+<line class="fg" x1="24" y1="178.0" x2="216" y2="178.0"/>
+<line class="fg" x1="168.0" y1="46" x2="168.0" y2="238"/>
+<line class="fg" x1="24" y1="190.0" x2="216" y2="190.0"/>
+<line class="fg" x1="180.0" y1="46" x2="180.0" y2="238"/>
+<line class="fg" x1="24" y1="202.0" x2="216" y2="202.0"/>
+<line class="fg" x1="192.0" y1="46" x2="192.0" y2="238"/>
+<line class="fg" x1="24" y1="214.0" x2="216" y2="214.0"/>
+<line class="fg" x1="204.0" y1="46" x2="204.0" y2="238"/>
+<line class="fg" x1="24" y1="226.0" x2="216" y2="226.0"/>
+<line class="fg" x1="216.0" y1="46" x2="216.0" y2="238"/>
+<line class="fg" x1="24" y1="238.0" x2="216" y2="238.0"/>
+<line class="sg" x1="24" y1="46" x2="24" y2="238"/>
+<line class="sg" x1="24" y1="46" x2="216" y2="46"/>
+<line class="sg" x1="72" y1="46" x2="72" y2="238"/>
+<line class="sg" x1="24" y1="94" x2="216" y2="94"/>
+<line class="sg" x1="120" y1="46" x2="120" y2="238"/>
+<line class="sg" x1="24" y1="142" x2="216" y2="142"/>
+<line class="sg" x1="168" y1="46" x2="168" y2="238"/>
+<line class="sg" x1="24" y1="190" x2="216" y2="190"/>
+<line class="sg" x1="216" y1="46" x2="216" y2="238"/>
+<line class="sg" x1="24" y1="238" x2="216" y2="238"/>
+<line class="wl" x1="96.0" y1="118.0" x2="90.0" y2="112.0"/>
+<line class="wl" x1="96.0" y1="118.0" x2="90.0" y2="124.0"/>
+<line class="wl" x1="96.0" y1="118.0" x2="102.0" y2="112.0"/>
+<line class="wl" x1="96.0" y1="118.0" x2="102.0" y2="124.0"/>
+<circle class="no" cx="78.0" cy="100.0" r="3.2"/>
+<circle class="no" cx="78.0" cy="112.0" r="3.2"/>
+<circle class="no" cx="78.0" cy="124.0" r="3.2"/>
+<circle class="no" cx="78.0" cy="136.0" r="3.2"/>
+<circle class="no" cx="90.0" cy="100.0" r="3.2"/>
+<circle class="rd" cx="90.0" cy="112.0" r="3.2"/>
+<circle class="rd" cx="90.0" cy="124.0" r="3.2"/>
+<circle class="no" cx="90.0" cy="136.0" r="3.2"/>
+<circle class="no" cx="102.0" cy="100.0" r="3.2"/>
+<circle class="rd" cx="102.0" cy="112.0" r="3.2"/>
+<circle class="rd" cx="102.0" cy="124.0" r="3.2"/>
+<circle class="no" cx="102.0" cy="136.0" r="3.2"/>
+<circle class="no" cx="114.0" cy="100.0" r="3.2"/>
+<circle class="no" cx="114.0" cy="112.0" r="3.2"/>
+<circle class="no" cx="114.0" cy="124.0" r="3.2"/>
+<circle class="no" cx="114.0" cy="136.0" r="3.2"/>
+<circle class="ctr" cx="96.0" cy="118.0" r="5"/>
+<text class="lt" x="120.0" y="260" text-anchor="middle">读 4 个，漏 12 个</text>
+<text class="zh" x="120.0" y="280" text-anchor="middle">三维：读 8 个，漏 56 个</text>
+<text class="tt" x="348.0" y="32" text-anchor="middle">源体素 = 0.5 × 求解体素</text>
+<rect class="cell" x="300" y="94" width="48" height="48"/>
+<line class="fg" x1="252.0" y1="46" x2="252.0" y2="238"/>
+<line class="fg" x1="252" y1="46.0" x2="444" y2="46.0"/>
+<line class="fg" x1="276.0" y1="46" x2="276.0" y2="238"/>
+<line class="fg" x1="252" y1="70.0" x2="444" y2="70.0"/>
+<line class="fg" x1="300.0" y1="46" x2="300.0" y2="238"/>
+<line class="fg" x1="252" y1="94.0" x2="444" y2="94.0"/>
+<line class="fg" x1="324.0" y1="46" x2="324.0" y2="238"/>
+<line class="fg" x1="252" y1="118.0" x2="444" y2="118.0"/>
+<line class="fg" x1="348.0" y1="46" x2="348.0" y2="238"/>
+<line class="fg" x1="252" y1="142.0" x2="444" y2="142.0"/>
+<line class="fg" x1="372.0" y1="46" x2="372.0" y2="238"/>
+<line class="fg" x1="252" y1="166.0" x2="444" y2="166.0"/>
+<line class="fg" x1="396.0" y1="46" x2="396.0" y2="238"/>
+<line class="fg" x1="252" y1="190.0" x2="444" y2="190.0"/>
+<line class="fg" x1="420.0" y1="46" x2="420.0" y2="238"/>
+<line class="fg" x1="252" y1="214.0" x2="444" y2="214.0"/>
+<line class="fg" x1="444.0" y1="46" x2="444.0" y2="238"/>
+<line class="fg" x1="252" y1="238.0" x2="444" y2="238.0"/>
+<line class="sg" x1="252" y1="46" x2="252" y2="238"/>
+<line class="sg" x1="252" y1="46" x2="444" y2="46"/>
+<line class="sg" x1="300" y1="46" x2="300" y2="238"/>
+<line class="sg" x1="252" y1="94" x2="444" y2="94"/>
+<line class="sg" x1="348" y1="46" x2="348" y2="238"/>
+<line class="sg" x1="252" y1="142" x2="444" y2="142"/>
+<line class="sg" x1="396" y1="46" x2="396" y2="238"/>
+<line class="sg" x1="252" y1="190" x2="444" y2="190"/>
+<line class="sg" x1="444" y1="46" x2="444" y2="238"/>
+<line class="sg" x1="252" y1="238" x2="444" y2="238"/>
+<line class="wl" x1="324.0" y1="118.0" x2="312.0" y2="106.0"/>
+<line class="wl" x1="324.0" y1="118.0" x2="312.0" y2="130.0"/>
+<line class="wl" x1="324.0" y1="118.0" x2="336.0" y2="106.0"/>
+<line class="wl" x1="324.0" y1="118.0" x2="336.0" y2="130.0"/>
+<circle class="rd" cx="312.0" cy="106.0" r="4"/>
+<circle class="rd" cx="312.0" cy="130.0" r="4"/>
+<circle class="rd" cx="336.0" cy="106.0" r="4"/>
+<circle class="rd" cx="336.0" cy="130.0" r="4"/>
+<circle class="ctr" cx="324.0" cy="118.0" r="5"/>
+<text class="lt" x="348.0" y="260" text-anchor="middle">读 4 个，权重各 1/4</text>
+<text class="zh" x="348.0" y="280" text-anchor="middle">三维：恰为格内 8 个的平均</text>
+<text class="tt" x="576.0" y="32" text-anchor="middle">源体素 = 2 × 求解体素</text>
+<rect class="cell" x="528" y="94" width="48" height="48"/>
+<line class="fg" x1="480.0" y1="46" x2="480.0" y2="238"/>
+<line class="fg" x1="480" y1="46.0" x2="672" y2="46.0"/>
+<line class="fg" x1="576.0" y1="46" x2="576.0" y2="238"/>
+<line class="fg" x1="480" y1="142.0" x2="672" y2="142.0"/>
+<line class="fg" x1="672.0" y1="46" x2="672.0" y2="238"/>
+<line class="fg" x1="480" y1="238.0" x2="672" y2="238.0"/>
+<line class="sg" x1="480" y1="46" x2="480" y2="238"/>
+<line class="sg" x1="480" y1="46" x2="672" y2="46"/>
+<line class="sg" x1="528" y1="46" x2="528" y2="238"/>
+<line class="sg" x1="480" y1="94" x2="672" y2="94"/>
+<line class="sg" x1="576" y1="46" x2="576" y2="238"/>
+<line class="sg" x1="480" y1="142" x2="672" y2="142"/>
+<line class="sg" x1="624" y1="46" x2="624" y2="238"/>
+<line class="sg" x1="480" y1="190" x2="672" y2="190"/>
+<line class="sg" x1="672" y1="46" x2="672" y2="238"/>
+<line class="sg" x1="480" y1="238" x2="672" y2="238"/>
+<line class="wl" x1="552.0" y1="118.0" x2="528.0" y2="94.0"/>
+<line class="wl" x1="552.0" y1="118.0" x2="528.0" y2="190.0"/>
+<line class="wl" x1="552.0" y1="118.0" x2="624.0" y2="94.0"/>
+<line class="wl" x1="552.0" y1="118.0" x2="624.0" y2="190.0"/>
+<circle class="rd" cx="528.0" cy="94.0" r="4"/>
+<circle class="rd" cx="528.0" cy="190.0" r="4"/>
+<circle class="rd" cx="624.0" cy="94.0" r="4"/>
+<circle class="rd" cx="624.0" cy="190.0" r="4"/>
+<circle class="ctr" cx="552.0" cy="118.0" r="5"/>
+<text class="lt" x="576.0" y="260" text-anchor="middle">权重 0.56 · 0.19 · 0.19 · 0.06</text>
+<text class="zh" x="576.0" y="280" text-anchor="middle">插值跨出本格：模糊</text>
+</svg>
+<figcaption>粗线是求解格点，细线是源 Volume 的体素，红框是一个求解体素，带描边的大圆圈是它的中心。实心点是双线性插值读到的源样本，空心点是落在这个求解体素里却没被读到的源样本（二维示意，三维时为三线性、8 个样本）。源体素取求解体素的 0.5 倍时，读到的恰好是格内全部源样本的等权平均；再细就漏采，再粗就把相邻求解格的值混进来。</figcaption>
+</figure>
 </article>
 <nav class="pn"><a href="sdf-boolean.html"><span>←</span>SDF 与布尔</a><a class="n" href="../gas/field-ops.html"><span>→</span>逐体素运算、归约与衰减</a></nav>
 </main>

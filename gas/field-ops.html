@@ -1313,6 +1313,11 @@ sel(13);
 </table></div>
 <pre class="c"><code>speed = fit(clamp(speed, minv, maxv), minv, maxv, 0, 1);</code></pre>
 <p>许多微解算器带有 Stencil Field 参数，只有 Stencil Field 值大于 0.5 的体素才会被当前算子更新。典型用法是以 speed 这类标量为遮罩，把扰动、湍流、黏性限制在高速区或低速区，见 <a href="forces.html">加力</a>。</p>
+<p>speed 也是给速度设上限的依据。按长度缩放速度之前必须判断长度：先计算 speed，只有 speed 大于一个极小值时才乘以 min(speed, max_speed) / speed，否则保留零向量。直接除以长度，会在速度为零的体素上得到 0/0 的 NaN。</p>
+<pre class="c"><code>float max_speed = chf(&quot;max_speed&quot;);
+float speed = length(v@vel);
+if (speed &gt; 1e-6)
+    v@vel *= min(speed, max_speed) / speed;</code></pre>
 <h2 id="gas-dissipatewrangle-衰减加-gas-blur">Gas Dissipate：Wrangle 衰减加 Gas Blur</h2>
 <p>Gas Dissipate 是数值衰减（Wrangle）与平滑（Gas Blur）的组合。gasfieldwrangle 对体素做纯标量计算，用时间步 timestep = <code>@TimeInc</code> 和消散率 rate 修改 <code>f@vol</code>；gasblur 作为低通滤波器，在物质被削减时抹平边缘的突变，使烟的消散边缘柔和。四种 Mode：</p>
 <pre class="c"><code>float timestep = @TimeInc;
@@ -1329,6 +1334,7 @@ decay = min(f@vol, rate * control * timestep); f@vol -= decay;
 // Mode 3  Half-Life：指数衰减，rate 是半衰期，每过一个半衰期减半
 decay = pow(0.5, timestep / (rate * control)); f@vol *= decay;</code></pre>
 <p>最后按上下限钳制：开启下限时 <code>f@vol = max(f@vol, 下限)</code>，开启上限时 <code>f@vol = min(f@vol, 上限)</code>。Mode 0 和 Mode 3 乘以一个与 Δt 挂钩的系数，结果与子步的切分方式无关；Mode 1 和 Mode 2 按 Δt 线性扣减。Pyro Solver 与 SOP Pyro 都不暴露这一 Mode 选项。</p>
+<p>速率参数要以世界单位和秒定义，结果才与体素尺寸、帧率、子步无关。逐帧侵蚀距离场是典型例子：按“每帧推进若干体素”设定时，实际腐蚀速度为 voxel_size × voxels_per_frame × fps（世界单位/秒），体素尺寸或帧率一变，速度随之改变；改用世界单位的腐蚀速率 corrosion_rate（单位/秒）后，每帧侵蚀距离为 corrosion_rate / fps，每个子步为 corrosion_rate × Δt。距离场的梯度长度为 1（见 <a href="../geo/sdf-boolean.html#梯度长度为-1">SDF 与布尔</a>），给整个场加上这一距离，零等值面就向内推进同样的距离；这与 Mode 1 一样是按 Δt 的线性更新。</p>
 <p>这四种 Mode 与 Gas Burn 的四种消耗模式一一对应，见 <a href="burn.html">燃烧链</a>。</p>
 <p>节点内部（<code>/obj/dopnet1/gasdissipate1</code>）的网络，按数据流顺序：</p>
 <div class="tw"><table>

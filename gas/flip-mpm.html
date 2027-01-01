@@ -904,6 +904,8 @@ figcaption{color:var(--mute)}
 <p>material(F) 是一个可插拔接口：弹性、雪、沙、塑性只差这一个函数。由此可以分出几条支线：自定义材质；FLIP 全局压力求解与 MPM 局部回弹的混合；把 F 换成别的历史记忆量。落到代码上，连续介质力学的内容全部封装在 material 中，求解器骨架只剩两样：上面的 F 更新式 F_new = (I + dt·速度梯度)·F_old，和 material 函数。</p>
 <p>从传输层看，MPM 相对 FLIP 只多两件事：G2P 时多积分一个 F，P2G 时把由 F 换算的应力一并撒到网格，其余与 FLIP 相同。工程上有三处不能直接沿用 FLIP：网格与插值核（MPM 用同位网格加二次或三次 B 样条，线性核的梯度在格边不连续，粒子跨格时力会跳变，不稳定）；粒子不能随意增删（每个粒子携带 F 和初始体积 V0，FLIP 的 reseed 基本不可用）；子步可能是 FLIP 的几倍到几十倍，单步跨格数条件要按材料声速重写。</p>
 <p>Houdini 的 MPM 是 MLS-MPM：houdini/ocl/sim/mpm.cl（3372 行）加 include/mpm_internal.h，NanoVDB 稀疏网格，mass_grid 是标量、vel_grid 是 vec3，节点在体素中心（coord + 0.5），同位；二次 B 样条 quadratic_stencil 覆盖 3×3×3；F = F·(I + dt·C)；应力用 SVD 加 fixed corotated，材料分支有 elastic、chunky、liquid、viscous、sandy。affine = stress + mass·C（stress 中已乘 −dt·V0·D_inv），D_inv = 4·dx_inv²（二次 B 样条惯性张量的逆），P2G 就是一行 grid_vel += weight · (p_mass·p_vel + affine·diff)，借用 C 这个属性存放 affine 以节省显存。</p>
+<p>传输层上 APIC 与 MLS-MPM 共用同一个仿射矩阵 C：APIC 用它把粒子周围的线性速度场交给网格，MLS-MPM 再把它当作速度梯度更新 F。</p>
+<figure class="ixf box"><span class="tag">交互图 · 粒子—格子往返</span><style>.ixf{margin:2.2em 0;padding:34px 0 10px}.ixf .ixw{height:var(--h,720px);min-height:260px;resize:vertical;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ixf iframe{display:block;width:100%;height:100%;border:0}.ixf figcaption{font-size:14px;line-height:1.6;color:var(--mute);padding:10px 20px 0}</style><div class="ixw" style="--h:560px"><iframe src="../ix/transfer-compare.html" title="PIC、FLIP、APIC、MLS-MPM 粒子—格子往返对照" loading="lazy" onload="try{var d=this.contentDocument;if(d){var h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>200)this.parentNode.style.height=Math.min(h+4,2400)+'px'}}catch(e){}"></iframe></div><figcaption>3 × 3 个格点、7 个粒子，粒子速度取刚体转动或剪切场（可加逐粒子噪声），做一次或多次 P2G → G2P 往返，网格在两次传递之间不做修改。PIC 只交出速度，转动被格点平均抹掉，角动量大幅损失；FLIP 只取回增量，增量为 0 时粒子速度连同噪声原样保留；APIC 每个粒子多带一个 2×2 仿射矩阵 C，转动与剪切往返无损，噪声被滤掉。MLS-MPM 一栏用同一个 C 当速度梯度做 F ← (I + Δt·C)F，粒子周围的小方块随之旋转或剪切，det F 偏离 1 是显式一步更新的误差。 <a href="../ix/transfer-compare.html">单独打开</a></figcaption></figure>
 <h2 id="分叉">分叉在哪</h2>
 <p>传输层是共用的：P2G → 网格更新 → G2P、插值核、PIC / FLIP 混合或 APIC、边界与碰撞的处理思路。分叉在解算层：FLIP 解全局压力方程（隐式、全局，内存与收敛是瓶颈），MPM 逐粒子计算应力（局部、显式，单步便宜，dt 受材料声速限制）；网格布局为 MAC 对同位，标准 MPM 的质量、动量、速度、力、压强全部存在同一组节点上（网格布局的取舍见 <a href="grid-layout.html">同位与交错</a>）；插值上 FLIP 的粒子只作速度载体，一阶权重足够，MPM 的粒子携带形变梯度与应力，需要从网格速度求梯度，用二阶权重保证物理量平滑传递；MPM 粒子多存一个 3×3 的 F，塑性还要 SVD 加回映。检验很直接：MPM 做水只能弱可压，会有体积抖动；FLIP 做不了雪的压实与断裂。</p>
 <p>区别不在于“逐粒子”这一形式，而在于产生力的那个量能否逐粒子确定：不可压 FLIP 的力是压力，要满足全场散度为零，只能解全局方程，变密度时 density 只是方程中的系数；MPM 的力就是本构(F)。变密度 FLIP 中质量 density 的真值同样存在粒子上，形式上接近 MPM 的逐粒子状态，但它只进入全局压力方程作系数，不在局部产生力（两种密度的区分见 <a href="p2g.html">粒子与网格之间搬速度</a>）。原始的可压 FLIP 用状态方程 p = k(ρ/ρ0 − 1) 局部显式地求压力，结构上与 MPM 同构（密度对应体积意义上的 F，状态方程对应本构），所以可压 FLIP 到 MPM 几乎是平滑过渡；不可压 FLIP 以全局投影代替状态方程，两者才真正分开。MPM 产生的力同样依赖网格上的惯性：节点质量 m_i = Σ w · m_p，v_i += dt · f_i / m_i。区别在惯性进入的时机：显式 MPM 先算好力，最后除以惯性；不可压 FLIP 中惯性参与决定力本身（u − dt·∇p/ρ 必须无散，ρ 作为系数进入压力方程联立）。隐式 MPM 要解 (M + dt²·K)Δv = …，结构上又接近 FLIP 的压力求解。</p>
@@ -913,7 +915,19 @@ figcaption{color:var(--mute)}
 <p>MPM 不复用 Gas Integrator 的 OpenCL 模式，而用 OpenCL 节点重写，因为两者积分的对象不同：Gas Integrator 是粒子积分器，用点属性 force、mass 更新 velocity、position；MPM 的力积分在网格上，velocity_grid = momentum_grid / mass_grid，velocity_grid += dt · (f_internal + f_external) / mass_grid，粒子位置要等到 G2P 才移动，还要处理质量接近 0 的阈值、只计算活跃体素、跳过睡眠区。数据布局是 MPM 自己维护的稀疏网格。自写 kernel 还能做融合：一次读入、全部算完、一次写出，内存流量降到几分之一。</p>
 <p>同样点数下，MPM 与 Vellum 的每帧耗时接近（约 11 万粒子 0.65 秒，对约 12 万点 0.68 秒），但 MPM 每个粒子每个子步的工作量重得多（P2G 原子累加、网格力积分与碰撞、常带 SVD 的形变梯度更新、G2P，网格体素数常多于粒子数，子步数由单步跨格数和材料刚度自适应），Vellum 每个约束只做几次 XPBD 投影；生产中 MPM 镜头慢，主要因为规模（几百万粒子）和材料，而非效率低。</p>
 <p>以 MPM 做布料（Bifrost）与 Vellum 比较：MPM 的所有接触都在背景网格上，同一格只有一个速度场，层与层之间天然不穿透，不需要自碰撞检测；短板全部来自网格分辨率：接触间隔约一个格子的空气层（Bifrost 的斗篷浮在肩上，要把 Detail Size Scale 调到 0.3 到 0.4）、细褶皱需要极细的网格、P2G / G2P 往返的数值耗散使运动发闷、贴近的两层被一起拖动表现出黏性、钉住、缝合、撕裂等美术控制较差。Vellum 的短板正相反：极端挤压、多层堆叠、高速时自碰撞会穿透和抖动。服装、旗帜、窗帘用 Vellum；大量布料揉成团、被沙土掩埋、与雪或流体双向耦合用 MPM。Houdini 22 的 MPM 没有专门的布料工作流。</p>
-<p>MPM 在 Houdini 生产中的位置：黏性流体不需要它（FLIP 加黏性即可），一般的弹塑性体也不必用它，雪和沙在可控性上更适合 Vellum。MPM 不可替代的只有两类：体积压实的塑性（雪被踩实变密，Vellum grain 的半径固定，不会被压成更密的材料）；大规模多材料混合（泥石流中水、泥、石的耦合，上千万粒子）。MPM 难以调到满意的原因：外观受网格分辨率限制，容易呈软泥状；硬化系数、临界压缩与临界拉伸等参数不直观；计算慢。</p>
+<h2 id="连续介质方法与颗粒约束方法">连续介质方法与颗粒约束方法</h2>
+<p>MPM 在粒子上保存局部拉伸矩阵（形变梯度 F）与塑性状态并计算应力，在背景格点上更新动量；Vellum grains 是颗粒约束方法，每个颗粒是半径固定的球，颗粒之间只有距离、摩擦与粘结约束。</p>
+<div class="tw"><table>
+<thead><tr class="header"><th></th><th>MPM</th><th>Vellum grains</th></tr></thead>
+<tbody>
+<tr class="odd"><td>适合</td><td>会成团、压实和塑性破碎的雪与泥土；体积压实（雪被踩实变密）；大规模多材料混合（泥石流中水、泥、石的耦合，上千万粒子）；对快速碰撞更宽容</td><td>松散粉末；需要明确控制分团边界的情况</td></tr>
+<tr class="even"><td>弱点</td><td>计算量大；结果依赖背景格点分辨率，换分辨率通常要重新调参，外观受分辨率限制、容易呈软泥状；硬化系数、临界压缩与临界拉伸等参数不直观</td><td>维持大块粘结材料时更容易散开；颗粒半径固定，不会被压成更密的材料</td></tr>
+</tbody>
+</table></div>
+<p>黏性流体不需要 MPM（FLIP 加黏性即可），一般的弹塑性体也不必用它。MPM 不可替代的是体积压实的塑性与大规模多材料混合两类。</p>
+<h3 id="雪的破碎谱">雪的破碎谱</h3>
+<p>雪的形态取决于颗粒间的粘结机制。接近 0 摄氏度的湿雪受液桥粘结，放置一段时间的雪在颗粒接触处形成烧结颈，二者都容易成块；低温新降的干雪和深霜层颗粒间几乎没有粘结，接近松散颗粒。完整镜头往往同时包含硬壳、团块、颗粒和雪雾，跨越从弹塑性固体到松散颗粒再到悬浮体积的整个范围。</p>
+<p>MPM 的雪模型中，临界压缩 θc 与临界拉伸 θs 决定何时进入塑性：形变梯度的奇异值被夹在 [1 − θc, 1 + θs] 之内（见 <a href="#一步">MPM 一步</a>），超出部分转入塑性部分 Fp。hardening（硬化系数 ξ）决定压实后的硬化程度：弹性参数按 μ = μ0·e^(ξ·(1 − Jp))、λ = λ0·e^(ξ·(1 − Jp)) 缩放，Jp = det(Fp)，被压实（Jp &lt; 1）后材料变硬。三者相互耦合：θc 小则容易压实，ξ 大则压实后迅速变硬，θs 小则容易拉断，因此应成组调整。</p>
 </article>
 <nav class="pn"><a href="p2g.html"><span>←</span>粒子与网格之间搬速度：PIC / FLIP / APIC</a><a class="n" href="extrapolate.html"><span>→</span>外推与补粒子：Extrapolate、reseed、droplet</a></nav>
 </main>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>体素格展平成一维数组</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.sl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)}
+.sl input{width:110px;accent-color:var(--acc)}
+.sl b{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:var(--head);min-width:1.4em}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:12px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+svg{display:block;width:100%;height:auto}
+.c rect{fill:var(--bg);stroke:var(--faint);stroke-width:1;cursor:pointer}
+.c text{font:10.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);text-anchor:middle;pointer-events:none}
+.c.cur rect{fill:var(--accs);stroke:var(--acc);stroke-width:2}
+.c.cur text{fill:var(--head)}
+.c.ni rect{stroke:var(--amber);stroke-width:2}
+.c.nj rect{stroke:var(--green);stroke-width:2}
+.c.nk rect{stroke:var(--blue);stroke-width:2}
+.c.wrapx rect{stroke:var(--faint);stroke-width:1.6;stroke-dasharray:3 2}
+.ax{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.ax.h{fill:var(--head)}
+.kb{stroke:var(--blue);stroke-width:2}
+.jb{stroke:var(--rule);stroke-width:1}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:6px}
+.sw{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border:2px solid}
+.st{font:12.5px/1.75 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.st b{color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<label class="sl">nx <input id="nx" type="range" min="2" max="8" value="6"><b id="nxv"></b></label>
+<label class="sl">ny <input id="ny" type="range" min="2" max="5" value="4"><b id="nyv"></b></label>
+<label class="sl">nz <input id="nz" type="range" min="1" max="4" value="3"><b id="nzv"></b></label>
+</div>
+<div class="pane"><h4>体素格：按 k 分层摆开，每层 i 向右、j 向上；点任一格</h4><svg id="gr"></svg>
+<div class="lg"><span><i class="sw" style="border-color:var(--acc)"></i>当前体素</span><span><i class="sw" style="border-color:var(--amber)"></i>i ± 1（下标 ± 1）</span><span><i class="sw" style="border-color:var(--green)"></i>j ± 1（下标 ± nx）</span><span><i class="sw" style="border-color:var(--blue)"></i>k ± 1（下标 ± nx·ny）</span><span><i class="sw" style="border-color:var(--faint);border-style:dashed"></i>下标 ± 1 但跨行，不是邻居</span></div></div>
+<div class="pane"><h4>内存里的一维数组：格内数字是下标；细竖线分行（j），蓝线分层（k）；也可以点这里</h4><svg id="ar"></svg></div>
+<div class="st" id="st"></div>
+</div>
+<script id="algo">
+// 纯计算：展平与还原、六个面邻居的下标偏移。无 DOM 依赖。
+var VF=(function(){
+const index=(i,j,k,nx,ny)=>i+j*nx+k*nx*ny;
+const coord=(n,nx,ny)=>{const i=n%nx,j=Math.floor(n/nx)%ny,k=Math.floor(n/(nx*ny));return [i,j,k]};
+function neighbours(i,j,k,nx,ny,nz){
+  const o=[];const add=(di,dj,dk,t)=>{const a=i+di,b=j+dj,c=k+dk;if(a>=0&&a<nx&&b>=0&&b<ny&&c>=0&&c<nz)o.push({n:index(a,b,c,nx,ny),t,off:di+dj*nx+dk*nx*ny})};
+  add(-1,0,0,'ni');add(1,0,0,'ni');add(0,-1,0,'nj');add(0,1,0,'nj');add(0,0,-1,'nk');add(0,0,1,'nk');return o}
+// 下标 ± 1 落到相邻行的情形（i 在行首或行尾）
+function wrapped(i,j,k,nx,ny,nz){const n=index(i,j,k,nx,ny),N=nx*ny*nz,o=[];if(i===0&&n-1>=0)o.push(n-1);if(i===nx-1&&n+1<N)o.push(n+1);return o}
+return {index,coord,neighbours,wrapped};
+})();
+if(typeof module!=='undefined')module.exports=VF;
+</script>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const $=id=>document.getElementById(id),gr=$('gr'),ar=$('ar');
+let cur=null;
+const D=()=>({nx:+$('nx').value,ny:+$('ny').value,nz:+$('nz').value});
+function draw(){
+  const {nx,ny,nz}=D(),N=nx*ny*nz;$('nxv').textContent=nx;$('nyv').textContent=ny;$('nzv').textContent=nz;
+  if(cur===null||cur>=N)cur=VF.index(Math.min(3,nx-1),Math.min(2,ny-1),Math.min(1,nz-1),nx,ny);
+  const [ci,cj,ck]=VF.coord(cur,nx,ny),nb=VF.neighbours(ci,cj,ck,nx,ny,nz),wr=VF.wrapped(ci,cj,ck,nx,ny,nz);
+  const cls=n=>{if(n===cur)return 'c cur';const h=nb.find(x=>x.n===n);if(h)return 'c '+h.t;if(wr.includes(n))return 'c wrapx';return 'c'};
+  // 分层格子
+  const cs=26,gap=30,lw=nx*cs,W=Math.max(480,nz*lw+(nz-1)*gap+40),H=ny*cs+46,x0=(W-(nz*lw+(nz-1)*gap))/2;
+  gr.setAttribute('viewBox',`0 0 ${W} ${H}`);gr.innerHTML='';
+  for(let k=0;k<nz;k++){const ox=x0+k*(lw+gap);
+    const t=mk('text',{class:'ax'+(k===ck?' h':''),x:ox+lw/2,y:14,'text-anchor':'middle'},gr);t.textContent=`k = ${k}`;
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const n=VF.index(i,j,k,nx,ny),g=mk('g',{class:cls(n)},gr);
+      const x=ox+i*cs,y=22+(ny-1-j)*cs;mk('rect',{x:x+1,y:y+1,width:cs-2,height:cs-2,rx:3},g);mk('text',{x:x+cs/2,y:y+cs/2+4},g).textContent=n;
+      g.addEventListener('click',()=>{cur=n;draw()})}
+    const tx=mk('text',{class:'ax',x:ox,y:H-6},gr);tx.textContent='i →';
+    if(k===0){const ty=mk('text',{class:'ax',x:ox-6,y:24,'text-anchor':'end'},gr);ty.textContent='j ↑'}}
+  // 一维数组：固定格宽，按行折返
+  const aw=24,per=Math.floor(480/aw),rows=Math.ceil(N/per),rh=40;
+  ar.setAttribute('viewBox',`0 0 480 ${rows*rh+8}`);ar.innerHTML='';
+  for(let n=0;n<N;n++){const r=Math.floor(n/per),c=n%per,x=c*aw,y=6+r*rh,g=mk('g',{class:cls(n)},ar);
+    mk('rect',{x:x+1,y:y+1,width:aw-2,height:24,rx:3},g);mk('text',{x:x+aw/2,y:y+17},g).textContent=n;
+    g.addEventListener('click',()=>{cur=n;draw()});
+    if(n>0&&n%nx===0)mk('line',{class:n%(nx*ny)===0?'kb':'jb',x1:x,y1:y-2,x2:x,y2:y+28},ar);
+    if(n%(nx*ny)===0){const t=mk('text',{class:'ax',x:x+2,y:y+37},ar);t.textContent=`k=${n/(nx*ny)}`}}
+  // 读数
+  const fm=`${ci} + ${cj}·${nx} + ${ck}·${nx}·${ny}`;
+  let s=`(i, j, k) = (${ci}, ${cj}, ${ck})   →   下标 = i + j·nx + k·nx·ny = ${fm} = <b>${cur}</b>\n`;
+  s+=`下标 ${cur}   →   i = ${cur} mod ${nx} = ${ci}，j = ⌊${cur} / ${nx}⌋ mod ${ny} = ${cj}，k = ⌊${cur} / ${nx*ny}⌋ = ${ck}\n`;
+  s+=`面邻居：${nb.map(x=>`${x.off>0?'+':''}${x.off} → ${x.n}`).join('，')}`;
+  if(wr.length)s+=`\n下标 ${wr.join('、')} 与 ${cur} 相差 1，但 i 已到行${ci===0?'首':'尾'}，它在另一行，不是邻居`;
+  $('st').innerHTML=s;
+}
+['nx','ny','nz'].forEach(id=>$(id).addEventListener('input',()=>{cur=null;draw()}));
+draw();
+})();
+</script>
+</body>
+</html>

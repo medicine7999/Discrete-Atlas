@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二维平移 = 齐次三维里的剪切</title>
+<script id="theme-v2-js">(function(){var r=document.documentElement;r.dataset.gn="dark";r.dataset.theme="dark";r.dataset.mode="dark";r.style.colorScheme="dark"})();</script>
+<style>
+:root{--bg:#202020;--card:#272727;--ink:#d4d4d2;--head:#f1f1ef;--mute:#9b9a97;--faint:#5f5e5b;--line:rgba(255,255,255,.11);--rule:rgba(255,255,255,.2);--acc:#ff7369;--accs:rgba(255,115,105,.16);--blue:#5aa3d6;--green:#4dab9a;--amber:#d9a54a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 ui-sans-serif,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{padding:16px 18px 20px;max-width:980px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+button{font:13px ui-sans-serif,sans-serif;padding:6px 12px;min-height:34px;border:1px solid var(--rule);border-radius:6px;background:none;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.pane h4{margin:0 0 6px;font:600 12.5px ui-sans-serif,sans-serif;color:var(--mute);letter-spacing:.04em}
+svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+#v3{cursor:grab}
+.gl{stroke:var(--line);stroke-width:1}
+.gl0{stroke:var(--faint);stroke-width:1}
+.gt{stroke:rgba(77,171,154,.32);stroke-width:1}
+.gt0{stroke:rgba(255,255,255,.14);stroke-width:1}
+.pl{fill:none;stroke:var(--faint);stroke-width:1}
+.pl1{fill:rgba(77,171,154,.06);stroke:var(--faint);stroke-width:1}
+.fs{fill:var(--accs);stroke:var(--acc);stroke-width:1.6;stroke-linejoin:round}
+.fs0{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-dasharray:4 3}
+.fd{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 3}
+.v1{stroke:var(--acc);stroke-width:2.2;fill:none}
+.v2{stroke:var(--blue);stroke-width:2.2;fill:none}
+.v3{stroke:var(--green);stroke-width:2.2;fill:none}
+.v1t{stroke:var(--acc);stroke-width:1.2;fill:none;opacity:.8}
+.v2t{stroke:var(--blue);stroke-width:1.2;fill:none;opacity:.8}
+.e3{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 3;fill:none}
+.sh{stroke:var(--green);stroke-width:1;stroke-dasharray:3 3;fill:none;opacity:.7}
+.ar1{fill:var(--acc)}.ar2{fill:var(--blue)}.ar3{fill:var(--green)}.ar0{fill:var(--mute)}
+.hd{cursor:grab}
+.hd circle.k{fill:transparent}
+.lb{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.lb1{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.lb2{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--blue)}
+.lb3{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--green)}
+.og{fill:var(--green)}
+.mx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+@media (max-width:620px){.mx{grid-template-columns:1fr}}
+.mx div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.mx span{display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px}
+.mx pre{margin:0;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;color:var(--head);white-space:pre}
+.c1{color:var(--acc)}.c2{color:var(--blue)}.c3{color:var(--green)}.c0{color:var(--faint)}
+.st{font:12.5px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);margin-top:10px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="ctl">
+<button data-p="id">单位阵</button><button data-p="rot">旋转 30°</button><button data-p="shear">剪切</button><button data-p="scale">非均匀缩放</button><button data-p="tr" class="on">平移</button><button data-p="all">旋转 + 缩放 + 平移</button>
+<span class="sep"></span>
+<button id="play">平移来回滑动</button><button id="view">重置视角</button>
+</div>
+<div class="grid">
+<div class="pane"><h4>二维平面（即 w = 1 平面的俯视）：拖三个圆点</h4><svg id="v2" viewBox="0 0 360 360"></svg></div>
+<div class="pane"><h4>齐次三维 (x, y, w)：拖动旋转，滚轮缩放</h4><svg id="v3" viewBox="0 0 420 360"></svg></div>
+</div>
+<div class="mx">
+<div><span>二维仿射 = 3×3 线性映射（列：x 轴落点 · y 轴落点 · 原点落点）</span><pre id="m3"></pre></div>
+<div><span>同一结构在三维：4×4（z 轴不动）</span><pre id="m4"></pre></div>
+</div>
+<div class="st" id="st"></div>
+</div>
+<script>
+(function(){
+/*CORE*/
+// 3×3 齐次矩阵按列存：列1 = (a, b, 0)，列2 = (c, d, 0)，列3 = (tx, ty, 1)
+function apply3(M,p){return [M.a*p[0]+M.c*p[1]+M.tx*p[2], M.b*p[0]+M.d*p[1]+M.ty*p[2], p[2]];}
+function affine2(M,q){return [M.a*q[0]+M.c*q[1]+M.tx, M.b*q[0]+M.d*q[1]+M.ty];}
+function mat4(M){return [[M.a,M.c,0,M.tx],[M.b,M.d,0,M.ty],[0,0,1,0],[0,0,0,1]];}
+function apply4(R,p){return R.map(r=>r[0]*p[0]+r[1]*p[1]+r[2]*p[2]+r[3]*p[3]);}
+function det2(M){return M.a*M.d-M.b*M.c;}
+/*END*/
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const V2=$('v2'),V3=$('v3');
+let M={a:1,b:0,c:0,d:1,tx:1,ty:0.5};
+const F=[[0,0],[0.3,0],[0.3,0.55],[0.75,0.55],[0.75,0.82],[0.3,0.82],[0.3,1.1],[0.9,1.1],[0.9,1.4],[0,1.4]];
+const R=2.5;
+// ---------- 2D ----------
+const S2=56,C2=[180,180];
+const p2=q=>[C2[0]+q[0]*S2,C2[1]-q[1]*S2];
+const inv2=(x,y)=>[(x-C2[0])/S2,(C2[1]-y)/S2];
+const f1=v=>v.toFixed(1);
+function arrow(x0,y0,x1,y1,cls,acls,hs){hs=hs||8;const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<1e-6)return '';const ux=dx/L,uy=dy/L;const bx=x1-ux*hs,by=y1-uy*hs;
+ return `<path class="${cls}" d="M${f1(x0)} ${f1(y0)}L${f1(bx)} ${f1(by)}"/><path class="${acls}" d="M${f1(x1)} ${f1(y1)}L${f1(bx-uy*hs*.45)} ${f1(by+ux*hs*.45)}L${f1(bx+uy*hs*.45)} ${f1(by-ux*hs*.45)}Z"/>`;}
+function draw2(){
+ let s=`<defs><clipPath id="c2"><rect x="0" y="0" width="360" height="360"/></clipPath></defs><g clip-path="url(#c2)">`;
+ for(let i=-3;i<=3;i++){const a=p2([i,-3.3]),b=p2([i,3.3]),c=p2([-3.3,i]),d=p2([3.3,i]);s+=`<path class="${i?'gl':'gl0'}" d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}M${f1(c[0])} ${f1(c[1])}L${f1(d[0])} ${f1(d[1])}"/>`;}
+ for(let i=-6;i<=6;i++){const a=p2(affine2(M,[i,-6])),b=p2(affine2(M,[i,6])),c=p2(affine2(M,[-6,i])),d=p2(affine2(M,[6,i]));s+=`<path class="${i?'gt':'gt0'}" d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}M${f1(c[0])} ${f1(c[1])}L${f1(d[0])} ${f1(d[1])}"/>`;}
+ s+=`<path class="fs0" d="${F.map((q,k)=>(k?'L':'M')+p2(q).map(f1).join(' ')).join('')}Z"/>`;
+ s+=`<path class="fs" d="${F.map((q,k)=>(k?'L':'M')+p2(affine2(M,q)).map(f1).join(' ')).join('')}Z"/>`;
+ const o=p2([M.tx,M.ty]),e1=p2([M.tx+M.a,M.ty+M.b]),e2=p2([M.tx+M.c,M.ty+M.d]),z=p2([0,0]);
+ s+=arrow(z[0],z[1],o[0],o[1],'v3','ar3',9);
+ s+=arrow(o[0],o[1],e1[0],e1[1],'v1','ar1',10)+arrow(o[0],o[1],e2[0],e2[1],'v2','ar2',10);
+ s+=`</g>`;
+ s+=`<text class="lb" x="${p2([3,0])[0]-8}" y="${p2([0,0])[1]+14}">x</text><text class="lb" x="${p2([0,0])[0]+6}" y="${p2([0,3])[1]+4}">y</text>`;
+ s+=`<text class="lb3" x="${f1((z[0]+o[0])/2+6)}" y="${f1((z[1]+o[1])/2+14)}">t</text>`;
+ const hd=(id,q,cls)=>`<g class="hd" data-h="${id}"><circle class="k" cx="${f1(q[0])}" cy="${f1(q[1])}" r="16"/><circle class="${cls}" cx="${f1(q[0])}" cy="${f1(q[1])}" r="5.5"/></g>`;
+ s+=hd('e1',e1,'ar1')+hd('e2',e2,'ar2')+hd('t',o,'og');
+ V2.innerHTML=s;
+}
+// ---------- 3D ----------
+let yaw=-0.62,pitch=0.42,S3=44;const C3=[210,214];
+function pj(p){const cy=Math.cos(yaw),sy=Math.sin(yaw);const xr=p[0]*cy-p[1]*sy,yr=p[0]*sy+p[1]*cy;return [C3[0]+S3*xr,C3[1]-S3*(p[2]*2.1*Math.cos(pitch)+yr*Math.sin(pitch))];}
+const P=p=>pj(p).map(f1).join(' ');
+function seg(a,b,cls){return `<path class="${cls}" d="M${P(a)}L${P(b)}"/>`;}
+function arr3(a,b,cls,acls){const A=pj(a),B=pj(b);return arrow(A[0],A[1],B[0],B[1],cls,acls,9);}
+function draw3(){
+ let s='';
+ const sq=w=>`M${P([-R,-R,w])}L${P([R,-R,w])}L${P([R,R,w])}L${P([-R,R,w])}Z`;
+ s+=`<path class="pl" d="${sq(0)}"/>`;
+ const lin=q=>[M.a*q[0]+M.c*q[1],M.b*q[0]+M.d*q[1]];
+ for(let i=-2;i<=2;i++){const a=lin([i,-2]),b=lin([i,2]),c=lin([-2,i]),d=lin([2,i]);s+=seg([...a,0],[...b,0],i?'gl':'gl0')+seg([...c,0],[...d,0],i?'gl':'gl0');}
+ s+=`<path class="fd" d="${F.map((q,k)=>(k?'L':'M')+P([...lin(q),0])).join('')}Z"/>`;
+ // 原始竖直线段 (x, y, 0)→(x, y, 1) 经映射后倾斜：方向 = 第 3 列
+ for(const q of [[-2,-2],[2,-2],[2,2],[-2,2]]){const a=lin(q);s+=seg([...a,0],[a[0]+M.tx,a[1]+M.ty,1],'sh');}
+ s+=seg([0,0,0],[0,0,1],'e3');
+ s+=arr3([0,0,0],[M.a,M.b,0],'v1','ar1')+arr3([0,0,0],[M.c,M.d,0],'v2','ar2');
+ s+=`<path class="pl1" d="${sq(1)}"/>`;
+ for(let i=-2;i<=2;i++){const a=affine2(M,[i,-2]),b=affine2(M,[i,2]),c=affine2(M,[-2,i]),d=affine2(M,[2,i]);s+=seg([...a,1],[...b,1],i?'gt':'gt0')+seg([...c,1],[...d,1],i?'gt':'gt0');}
+ s+=`<path class="fs0" d="${F.map((q,k)=>(k?'L':'M')+P([...q,1])).join('')}Z"/>`;
+ s+=`<path class="fs" d="${F.map((q,k)=>(k?'L':'M')+P([...affine2(M,q),1])).join('')}Z"/>`;
+ s+=arr3([M.tx,M.ty,1],[M.tx+M.a,M.ty+M.b,1],'v1t','ar1')+arr3([M.tx,M.ty,1],[M.tx+M.c,M.ty+M.d,1],'v2t','ar2');
+ s+=arr3([0,0,0],[M.tx,M.ty,1],'v3','ar3');
+ const lab=(p,t,c)=>{const q=pj(p);return `<text class="${c}" x="${f1(q[0]+5)}" y="${f1(q[1]-5)}">${t}</text>`;};
+ s+=lab([R,-R,0],'w = 0','lb')+lab([R,-R,1],'w = 1','lb')+lab([0,0,1],'e₃','lb');
+ s+=lab([M.a,M.b,0],'列1','lb1')+lab([M.c,M.d,0],'列2','lb2')+lab([M.tx,M.ty,1],'列3','lb3');
+ V3.innerHTML=s;
+}
+// ---------- 读数 ----------
+const n2=v=>(Math.abs(v)<5e-3?0:v).toFixed(2).padStart(6);
+function readout(){
+ const r=[[M.a,M.c,M.tx],[M.b,M.d,M.ty],[0,0,1]];
+ $('m3').innerHTML=r.map((row,i)=>`[${row.map((v,j)=>`<span class="${i===2?'c0':['c1','c2','c3'][j]}" style="display:inline">${n2(v)}</span>`).join(' ')} ]`).join('\n');
+ const R4=mat4(M);
+ $('m4').innerHTML=R4.map((row,i)=>`[${row.map((v,j)=>{const c=i===3?'c0':j===0&&i<2?'c1':j===1&&i<2?'c2':j===3&&i<3?'c3':'c0';return `<span class="${c}" style="display:inline">${n2(v)}</span>`}).join(' ')} ]`).join('\n');
+ const pt=apply3(M,[1,1,1]),dv=apply3(M,[1,1,0]),p4=apply4(R4,[1,1,0.5,1]),d4=apply4(R4,[1,1,0.5,0]);
+ const fm=a=>'('+a.map(v=>(Math.abs(v)<5e-3?0:v).toFixed(2)).join(', ')+')';
+ $('st').textContent=`点   (1, 1, 1) → ${fm(pt)}　方向 (1, 1, 0) → ${fm(dv)}　平移只作用在 w = 1 上\n`+
+  `三维点 (1, 1, 0.5, 1) → ${fm(p4)}　三维方向 (1, 1, 0.5, 0) → ${fm(d4)}\n`+
+  `左上 2×2 行列式 = ${det2(M).toFixed(3)}（面积倍数）　第 3 列 = e₃ 的落点 = (${M.tx.toFixed(2)}, ${M.ty.toFixed(2)}, 1)，w = 1 平面整体滑动 (${M.tx.toFixed(2)}, ${M.ty.toFixed(2)})`;
+}
+function draw(){draw2();draw3();readout();}
+// ---------- 交互 ----------
+const snap=v=>Math.max(-R,Math.min(R,Math.round(v*20)/20));
+let drag=null;
+const svgPt=(svg,e)=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
+V2.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-h]');if(!g)return;drag=g.dataset.h;V2.setPointerCapture(e.pointerId);stop();clearOn();e.preventDefault();});
+V2.addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(V2,e),q=inv2(p.x,p.y);
+ if(drag==='t'){M.tx=snap(q[0]);M.ty=snap(q[1]);}
+ else if(drag==='e1'){M.a=snap(q[0]-M.tx);M.b=snap(q[1]-M.ty);}
+ else{M.c=snap(q[0]-M.tx);M.d=snap(q[1]-M.ty);}
+ draw();});
+const end=()=>{drag=null;};V2.addEventListener('pointerup',end);V2.addEventListener('pointercancel',end);
+let orb=null;
+V3.addEventListener('pointerdown',e=>{orb=[e.clientX,e.clientY,yaw,pitch];V3.setPointerCapture(e.pointerId);V3.style.cursor='grabbing';});
+V3.addEventListener('pointermove',e=>{if(!orb)return;yaw=orb[2]+(e.clientX-orb[0])*0.01;pitch=Math.max(0.05,Math.min(1.45,orb[3]+(e.clientY-orb[1])*0.008));draw3();});
+const oend=()=>{orb=null;V3.style.cursor='';};V3.addEventListener('pointerup',oend);V3.addEventListener('pointercancel',oend);
+V3.addEventListener('wheel',e=>{e.preventDefault();S3=Math.max(22,Math.min(90,S3*Math.exp(-e.deltaY*0.0012)));draw3();},{passive:false});
+const c30=Math.cos(Math.PI/6),s30=Math.sin(Math.PI/6);
+const PRE={id:{a:1,b:0,c:0,d:1,tx:0,ty:0},rot:{a:c30,b:s30,c:-s30,d:c30,tx:0,ty:0},shear:{a:1,b:0,c:0.8,d:1,tx:0,ty:0},scale:{a:1.6,b:0,c:0,d:0.6,tx:0,ty:0},tr:{a:1,b:0,c:0,d:1,tx:1,ty:0.5},all:{a:1.3*c30,b:1.3*s30,c:-0.7*s30,d:0.7*c30,tx:-1,ty:0.6}};
+function clearOn(){document.querySelectorAll('[data-p]').forEach(b=>b.classList.remove('on'));}
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{stop();M=Object.assign({},PRE[b.dataset.p]);clearOn();b.classList.add('on');draw();}));
+let raf=null,ph=0,base=null;
+function stop(){if(raf){cancelAnimationFrame(raf);raf=null;$('play').classList.remove('on');$('play').textContent='平移来回滑动';}}
+function tick(){ph+=0.025;M.tx=Math.max(-R,Math.min(R,base[0]+1.2*Math.sin(ph)));M.ty=Math.max(-R,Math.min(R,base[1]+0.5*Math.sin(ph*0.5)));draw();raf=requestAnimationFrame(tick);}
+$('play').addEventListener('click',()=>{if(raf){stop();return;}base=[M.tx,M.ty];ph=0;$('play').classList.add('on');$('play').textContent='停止';raf=requestAnimationFrame(tick);});
+$('view').addEventListener('click',()=>{yaw=-0.62;pitch=0.42;S3=44;draw3();});
+draw();
+})();
+</script>
+</body>
+</html>
